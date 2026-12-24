@@ -37,7 +37,7 @@ final class Export {
             case TIFF: tiff(b, o); break;
             case PDF: pdf(b, o); break;
             case SVG: svg(d, papier && d.papierAn, o); break;
-            case ORA: Store.ora(d, b, o); break;
+            case ORA: { boolean an = d.papierAn; d.papierAn = an && papier; try { Store.ora(d, b, o); } finally { d.papierAn = an; } } break;
             case BMP: bmp(b, o); break;
             case GIF: gif(b, o); break;
         }
@@ -96,9 +96,9 @@ final class Export {
             if (!l.sichtbar || sch && !basis.sichtbar) continue;
             o.write("<g id=\"" + Store.xml(l.name).replace(' ', '_') + "\" opacity=\"" + l.deckkraft + "\" style=\"mix-blend-mode:" + Layer.CSS[l.modus] + "\">\n");
             if (l.vec != null && !sch) for (Layer.VStroke s : l.vec) o.write(String.format("<path fill=\"#%06x\" d=\"%s\"/>\n", s.farbe & 0xFFFFFF, s.svg()));
-            else {
+            else synchronized (l) {
                 Bitmap b = l.bmp;
-                if (sch) { b = l.bmp.copy(Bitmap.Config.ARGB_8888, true); Paint p = new Paint(); p.setBlendMode(BlendMode.DST_IN); new Canvas(b).drawBitmap(basis.bmp, 0, 0, p); }
+                if (sch) synchronized (basis) { b = l.bmp.copy(Bitmap.Config.ARGB_8888, true); Paint p = new Paint(); p.setBlendMode(BlendMode.DST_IN); new Canvas(b).drawBitmap(basis.bmp, 0, 0, p); }
                 ByteArrayOutputStream z = new ByteArrayOutputStream();
                 pruefe(b.compress(Bitmap.CompressFormat.PNG, 100, z));
                 o.write("<image width=\"" + d.w + "\" height=\"" + d.h + "\" xlink:href=\"data:image/png;base64," + Base64.encodeToString(z.toByteArray(), Base64.NO_WRAP) + "\"/>\n");
@@ -123,7 +123,7 @@ final class Export {
         for (int i = 0; i < 2; i++) { o.writeInt(300 << 16); o.writeShort(1); o.writeShort(1); }
         List<EbeneRoh> e = new ArrayList<>();
         if (papier) { Bitmap p = Px.neu(d.w, d.h); p.eraseColor(d.papier); e.add(roh("Papier", p, 0, 1, true, false, false)); p.recycle(); }
-        for (int i = 0; i < d.ebenen.size(); i++) { Layer l = d.ebenen.get(i); e.add(roh(l.name, l.bmp, l.modus, l.deckkraft, l.sichtbar, l.alphaSperre, l.schnitt && i > 0)); }
+        for (int i = 0; i < d.ebenen.size(); i++) { Layer l = d.ebenen.get(i); synchronized (l) { e.add(roh(l.name, l.bmp, l.modus, l.deckkraft, l.sichtbar, l.alphaSperre, l.schnitt && i > 0)); } }
         ByteArrayOutputStream kopf = new ByteArrayOutputStream();
         DataOutputStream k = new DataOutputStream(kopf);
         k.writeShort(papier ? e.size() : -e.size());

@@ -73,10 +73,10 @@ final class CanvasView extends View {
         if (d.nass != null && d.nass.nass) {
             boolean gr = d.nass.gross(); // grosse nasse Flaechen: halbe Bildrate, damit der Stift fluessig bleibt
             bildNr++;
-            if (!gr) { d.nass.schritt(); d.nass.schritt(); d.nass.zeichnen(); }
+            if (!gr) { d.nass.schritt(); d.nass.schritt(); d.nass.strichZeichnen(); }
             else if (!en.laeuft || bildNr % 4 == 0) {
                 d.nass.schritt();
-                if ((bildNr & 1) == 0 || !d.nass.nass) d.nass.zeichnen();
+                if ((bildNr & 1) == 0 || !d.nass.nass) d.nass.strichZeichnen();
             }
             postInvalidateOnAnimation();
         } else if (d.nass != null && !en.laeuft) d.trocknen();
@@ -129,7 +129,7 @@ final class CanvasView extends View {
     private int probe;
     private float px, py;
     private long stiftZeit;
-    private boolean stiftUnten, malt, hand;
+    private boolean stiftUnten, malt, hand, pipette, fuellt;
     private int uebersteuert;
     private final float[] q = new float[2];
 
@@ -178,7 +178,8 @@ final class CanvasView extends View {
         for (int i = 0; i < e.getPointerCount(); i++) if (Pen.stift(e, i)) { pi = i; break; }
         boolean maus = !Pen.stift(e, pi);
         stiftZeit = e.getEventTime();
-        if (a == MotionEvent.ACTION_DOWN) {
+        // manche Geraete melden den Stift als weiteren Zeiger, wenn schon ein Finger liegt
+        if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN && e.getActionIndex() == pi) {
             if (malt) abbruch();
             if (gz > 0) fingerEnde();
             if (!maus) stiftDa(e);
@@ -298,7 +299,7 @@ final class CanvasView extends View {
 
     private void probeZeigen(float x, float y) {
         px = x; py = y; q[0] = x; q[1] = y; inv.mapPoints(q);
-        probe = d.farbeAn((int) q[0], (int) q[1]);
+        probe = d.farbeAn((int) Math.floor(q[0]), (int) Math.floor(q[1]));
         if (probe != 0) wirt.farbe(probe, false);
         invalidate();
     }
@@ -312,11 +313,11 @@ final class CanvasView extends View {
     private Brush aktiv;
 
     private void ab(Engine.Pt p, float x, float y, int akt) {
-        malt = true; uebersteuert = akt; start = ende = p; sx = x; sy = y; maxDruck = p.p; maxTilt = p.tilt; lineal = false;
+        malt = true; uebersteuert = akt; start = ende = p; sx = x; sy = y; maxDruck = p.p; maxTilt = p.tilt; lineal = pipette = fuellt = false;
         hand = akt == 4 || werkzeug == Werkzeug.HAND;
         if (hand) return;
         if (trafo != null) { trafo.ab(x, y); return; }
-        if (akt == 2 || werkzeug == Werkzeug.PIPETTE) { probeZeigen(x, y); return; }
+        if (akt == 2 || werkzeug == Werkzeug.PIPETTE) { pipette = true; probeZeigen(x, y); return; }
         if (akt == 1 || werkzeug == Werkzeug.PINSEL) {
             aktiv = akt == 1 ? radierer : pinsel;
             if (!ebeneOk(aktiv)) { malt = false; return; }
@@ -326,23 +327,30 @@ final class CanvasView extends View {
             zeigen();
             return;
         }
-        if (werkzeug == Werkzeug.FUELLEN) {
-            malt = false;
-            if (!d.akt().sichtbar) { wirt.hinweis("Diese Ebene ist ausgeblendet."); return; }
-            if (d.akt().vec != null) { wirt.hinweis("Füllen geht nur auf Pixel-Ebenen."); return; }
-            if (d.fuellen((int) p.x, (int) p.y, farbe, toleranz)) { wirt.ereignis("fuellen"); wirt.zustand(); invalidate(); }
-            return;
-        }
+        if (werkzeug == Werkzeug.FUELLEN) { fuellt = true; return; } // erst beim Abheben: ein zweiter Finger zoomt, statt zu fuellen
         zug = new Path(); zug.moveTo(p.x, p.y);
         invalidate();
+    }
+
+    private void fuellen(Engine.Pt p) {
+        if (!d.akt().sichtbar) { wirt.hinweis("Diese Ebene ist ausgeblendet."); return; }
+        if (d.akt().vec != null) { wirt.hinweis("Füllen geht nur auf Pixel-Ebenen."); return; }
+        if (d.fuellen((int) Math.floor(p.x), (int) Math.floor(p.y), farbe, toleranz)) { wirt.ereignis("fuellen"); wirt.zustand(); invalidate(); }
+    }
+
+    private boolean platz() {
+        if (d.ebenen.size() < d.maxEbenen()) return true;
+        wirt.hinweis("Mehr Ebenen passen bei dieser Bildgröße nicht in den Speicher. Führe Ebenen zusammen.");
+        return false;
     }
 
     private boolean ebeneOk(Brush b) {
         Layer l = d.akt();
         if (!l.sichtbar) { wirt.hinweis("Diese Ebene ist ausgeblendet. Blende sie ein oder wähle eine andere."); return false; }
-        if (b.art == Brush.Art.VEKTOR && l.vec == null) { d.neueEbene(true); wirt.hinweis("Neue Vektor-Ebene angelegt"); wirt.zustand(); }
+        if (b.art == Brush.Art.VEKTOR && l.vec == null) { if (!platz()) return false; d.neueEbene(true); wirt.hinweis("Neue Vektor-Ebene angelegt"); wirt.zustand(); }
         else if (l.vec != null && b.art != Brush.Art.VEKTOR && b.art != Brush.Art.RADIERER) {
             if (b.art == Brush.Art.WISCH) { wirt.hinweis("Wischen geht nur auf Pixel-Ebenen."); return false; }
+            if (!platz()) return false;
             d.neueEbene(false); wirt.hinweis("Neue Pixel-Ebene angelegt"); wirt.zustand();
         }
         return true;
@@ -353,7 +361,8 @@ final class CanvasView extends View {
         ende = p;
         if (hand) { m.postTranslate(x - sx, y - sy); sx = x; sy = y; neueSicht(); return; }
         if (trafo != null) { trafo.zieh(x, y); invalidate(); return; }
-        if (probe != 0) { probeZeigen(x, y); return; }
+        if (pipette) { probeZeigen(x, y); return; }
+        if (fuellt) return;
         if (en.laeuft) {
             if (Math.hypot(x - ruheX, y - ruheY) > 5 * dp) { ruheX = x; ruheY = y; removeCallbacks(ruhe); if (!lineal) postDelayed(ruhe, 650); }
             if (!lineal) en.weiter(p);
@@ -409,7 +418,8 @@ final class CanvasView extends View {
         malt = false;
         if (hand) return;
         if (trafo != null) { trafo.auf(); wirt.ereignis("trafo"); return; }
-        if (probe != 0) { wirt.farbe(probe, true); wirt.ereignis("pipette"); probe = 0; invalidate(); return; }
+        if (pipette) { if (probe != 0) { wirt.farbe(probe, true); wirt.ereignis("pipette"); } probe = 0; invalidate(); return; }
+        if (fuellt) { fuellen(start); return; }
         if (en.laeuft) {
             if (lineal) en.gerade = true;
             en.ende();
@@ -509,8 +519,8 @@ final class CanvasView extends View {
             int[] z = new int[d.w];
             int l = d.w, t = -1, re = 0, u = 0;
             for (int y = 0; y < d.h; y++) {
-                Px.get(b, z, 0, d.w, 0, y, d.w, 1);
-                for (int x = 0; x < d.w; x++) if (z[x] != 0) { if (x < l) l = x; if (x >= re) re = x + 1; if (t < 0) t = y; u = y + 1; }
+                b.getPixels(z, 0, d.w, 0, y, d.w, 1); // nur Deckung zaehlt; Px.get wuerde das evtl. gerade gespeicherte Bild umschalten
+                for (int x = 0; x < d.w; x++) if (z[x] >>> 24 != 0) { if (x < l) l = x; if (x >= re) re = x + 1; if (t < 0) t = y; u = y + 1; }
             }
             if (t >= 0) r.set(l, t, re, u);
         }

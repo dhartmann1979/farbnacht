@@ -34,6 +34,8 @@ final class Engine {
         Layer.VStroke v;
         boolean gefuellt;
         boolean voll() { return gefuellt; }
+        /** Lage dieser Symmetrie-Kopie: gespiegelte Kopien drehen den Pinselwinkel um. */
+        boolean gespiegelt; float dreh;
     }
 
     private int kopien() { return symmetrie == 0 ? 1 : symmetrie < 3 ? 2 : symmetrie == 3 ? 4 : symmetrie; }
@@ -43,7 +45,7 @@ final class Engine {
         float cx = d.w / 2f, cy = d.h / 2f;
         if (symmetrie < 4) {
             boolean sx = symmetrie == 1 || symmetrie == 3 && (i & 1) == 1, sy = symmetrie == 2 || symmetrie == 3 && (i & 2) == 2;
-            return new Pt(sx ? d.w - p.x : p.x, sy ? d.h - p.y : p.y, p.p, p.tilt, p.ori);
+            return new Pt(sx ? d.w - p.x : p.x, sy ? d.h - p.y : p.y, p.p, p.tilt, sx != sy ? -p.ori : p.ori);
         }
         double a = 2 * Math.PI * i / symmetrie, c = Math.cos(a), s = Math.sin(a);
         return new Pt((float) (cx + (p.x - cx) * c - (p.y - cy) * s), (float) (cy + (p.x - cx) * s + (p.y - cy) * c), p.p, p.tilt, p.ori + (float) a);
@@ -53,14 +55,18 @@ final class Engine {
         b = brush; this.farbe = farbe; l = d.akt();
         laeuft = true; vekWeg = false;
         z = new Zug[kopien()];
-        for (int i = 0; i < z.length; i++) z[i] = new Zug();
+        for (int i = 0; i < z.length; i++) {
+            z[i] = new Zug();
+            z[i].gespiegelt = i > 0 && symmetrie < 4 && i < 3;
+            z[i].dreh = symmetrie > 3 ? (float) (2 * Math.PI * i / symmetrie) : 0;
+        }
         if (b.art == Brush.Art.AQUARELL) {
             if (d.nass != null && d.nass.ebene != l) d.trocknen();
             if (d.nass == null) d.nass = new Wet(d, l, 1 - b.wasser);
             d.nass.merken();
         } else {
             d.trocknen();
-            if (b.art == Brush.Art.VEKTOR || l.vec != null) { vorVek = l.vec; }
+            if (b.art == Brush.Art.VEKTOR || l.vec != null) { if (l.vec == null) l.vec = new ArrayList<>(); vorVek = l.vec; } // Probestrich: leere Pixel-Ebene wird zur Vektor-Ebene
             else e = new TileEdit(d, l);
         }
         weiter(p);
@@ -68,6 +74,7 @@ final class Engine {
 
     /** Neuer Eingabepunkt: glaetten, dann als quadratische Kurve durch die Mittelpunkte ziehen. */
     void weiter(Pt roh) {
+        if (b.art == Brush.Art.AQUARELL && d.nass == null) { d.nass = new Wet(d, l, 1 - b.wasser); d.nass.merken(); } // mitten im Strich getrocknet
         for (int i = 0; i < z.length; i++) {
             Zug q = z[i];
             Pt p = spiegel(roh, i);
@@ -151,7 +158,7 @@ final class Engine {
             } else {
                 if (q.v == null) q.v = new Layer.VStroke(farbe | 0xFF000000);
                 q.v.punkt(p.x, p.y, Math.max(.3f, r));
-                d.live = z.length == 1 ? q.v : sammel();
+                if (z.length == 1) d.live = q.v;
                 d.ungueltig(p.x - r * 2 - 4, p.y - r * 2 - 4, p.x + r * 2 + 4, p.y + r * 2 + 4);
             }
             return;
@@ -159,7 +166,7 @@ final class Engine {
         switch (b.art) {
             case AQUARELL: d.nass.tupfer(p.x, p.y, r, b.haerte, druck, b.wasser, b.fluss, farbe); break;
             case OEL: case WISCH: borsten(q, p, r, druck); break;
-            default: stempel(p, r, druck);
+            default: stempel(q, p, r, druck);
         }
     }
 
@@ -170,10 +177,10 @@ final class Engine {
     }
 
     /** Maskenpinsel: schreibt Deckung als float, erst beim Zusammenrechnen wird auf 8 Bit gerundet. */
-    private void stempel(Pt p, float r, float druck) {
+    private void stempel(Zug zug, Pt p, float r, float druck) {
         float cx = p.x, cy = p.y;
         if (b.streuung > 0) { cx += (zufall.nextFloat() - .5f) * r * 4 * b.streuung; cy += (zufall.nextFloat() - .5f) * r * 4 * b.streuung; }
-        float rund = b.rund, wi = (float) Math.toRadians(-b.winkel);
+        float rund = b.rund, wi = (float) Math.toRadians(zug.gespiegelt ? b.winkel : -b.winkel) + zug.dreh;
         if (b.neigung > 0 && p.tilt > .02f) { rund = Math.min(rund, 1 - .55f * p.tilt * b.neigung); wi = p.ori; }
         float cos = (float) Math.cos(wi), sin = (float) Math.sin(wi), ry = Math.max(.5f, r * rund);
         float aus = r < .5f ? r * 2 : 1;
@@ -187,9 +194,9 @@ final class Engine {
         float korn = b.korn, inv = 1 / r, inv2 = 1 / ry;
         for (int ty = y0 / S; ty <= y1 / S; ty++) for (int tx = x0 / S; tx <= x1 / S; tx++) {
             TileEdit.Tile k = e.mitMaske(tx, ty);
-            k.neu = true;
             float[] m = k.maske;
             int ax = Math.max(x0, tx * S), bx = Math.min(x1, tx * S + S - 1), ay = Math.max(y0, ty * S), by = Math.min(y1, ty * S + S - 1);
+            k.beruehrt(ax - tx * S, ay - ty * S, bx - tx * S, by - ty * S);
             for (int y = ay; y <= by; y++) {
                 int i = (y - ty * S) * S + ax - tx * S;
                 float dy = y + .5f - cy;
@@ -241,7 +248,9 @@ final class Engine {
         float fl = druck * b.fluss * (oel ? .8f : 1), h = b.haerte, fuell = .2f + .95f * p.p;
         for (int y = y0; y <= y1; y++) {
             float dy = y + .5f - p.y;
+            TileEdit.Tile k = null;
             for (int x = x0; x <= x1; x++) {
+                if (k == null || x % S == 0) k = e.at(x / S, y / S);
                 float dx = x + .5f - p.x, dd = dx * dx + dy * dy;
                 if (dd > (r + .5f) * (r + .5f)) continue;
                 float t = (float) Math.sqrt(dd), c = r - t + .5f;
@@ -251,7 +260,6 @@ final class Engine {
                 float v = ((dy * cos - dx * sin) / r * .5f + .5f) * (N - 1);
                 int bi = v < 0 ? 0 : v >= N - 1 ? N - 2 : (int) v;
                 float f = Px.clamp(v - bi, 0, 1);
-                TileEdit.Tile k = e.at(x / S, y / S);
                 int i = (y % S) * S + x % S, o = k.cur[i];
                 float oa = o >>> 24, or = o >> 16 & 255, og = o >> 8 & 255, ob = o & 255;
                 int si = f < .5f ? bi : bi + 1;
@@ -271,7 +279,7 @@ final class Engine {
                 A = Math.min(255, Math.max(0, A));
                 int R = grenz(or + (nr - or) * c + rund(nr - or), A), G = grenz(og + (ng - og) * c + rund(ng - og), A), B = grenz(ob + (nb - ob) * c + rund(nb - ob), A);
                 k.cur[i] = A << 24 | R << 16 | G << 8 | B;
-                k.neu = true;
+                k.beruehrt(x % S, y % S, x % S, y % S);
             }
         }
         // Aufnahme und Nachschub
@@ -311,7 +319,7 @@ final class Engine {
     /** Nach einem Schwung Punkte: Ergebnis in die Ebene schreiben. */
     void zeigen() {
         if (!laeuft) return;
-        if (l.vec != null) { if (vekWeg) { l.rendern(); d.allesUngueltig(); } return; }
+        if (l.vec != null) { if (vekWeg) { vekWeg = false; l.rendern(); d.allesUngueltig(); } else if (z.length > 1) d.live = sammel(); return; }
         if (e != null) {
             if (b.art == Brush.Art.DECKEND || b.art == Brush.Art.AUFBAU || b.art == Brush.Art.RADIERER) e.maskeAnwenden(farbe, b.deck, b.art == Brush.Art.RADIERER);
             e.schieben();
@@ -332,7 +340,7 @@ final class Engine {
             if (b.art == Brush.Art.RADIERER) { if (l.vec != vorVek) d.merkeVektor(l, vorVek, l.vec); }
             else {
                 List<Layer.VStroke> n = new ArrayList<>(l.vec);
-                android.graphics.Canvas c = new android.graphics.Canvas(l.bmp);
+                android.graphics.Canvas c = new android.graphics.Canvas(l.schreibbar());
                 for (Zug q : z) if (q.v != null) { n.add(q.v); q.v.malen(c); d.ungueltig(q.v.box.left, q.v.box.top, q.v.box.right, q.v.box.bottom); }
                 l.vec = n;
                 d.live = null;

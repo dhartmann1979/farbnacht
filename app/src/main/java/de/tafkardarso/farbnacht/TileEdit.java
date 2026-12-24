@@ -1,5 +1,7 @@
 package de.tafkardarso.farbnacht;
 
+import android.graphics.Bitmap;
+
 /** Kachelweise Bearbeitung einer Ebene: haelt das Original (fuer Rueckgaengig) und eine Fliesskomma-Maske. */
 final class TileEdit {
     static final int S = 128;
@@ -9,6 +11,13 @@ final class TileEdit {
         int[] orig, cur;
         float[] maske;
         boolean neu, je;
+        /** Geaenderter Bereich seit dem letzten Schieben; leer heisst bei neu = true: die ganze Kachel. */
+        int x0 = S, y0 = S, x1 = -1, y1 = -1;
+
+        void beruehrt(int ax, int ay, int bx, int by) {
+            neu = true;
+            if (ax < x0) x0 = ax; if (ay < y0) y0 = ay; if (bx > x1) x1 = bx; if (by > y1) y1 = by;
+        }
     }
 
     final Doc d;
@@ -29,7 +38,7 @@ final class TileEdit {
             k.tx = tx; k.ty = ty;
             k.w = Math.min(S, d.w - tx * S); k.h = Math.min(S, d.h - ty * S);
             k.orig = new int[S * S];
-            Px.get(l.bmp, k.orig, 0, S, tx * S, ty * S, k.w, k.h);
+            Px.get(l.schreibbar(), k.orig, 0, S, tx * S, ty * S, k.w, k.h);
             k.cur = k.orig.clone();
             t[ty * sx + tx] = k;
         }
@@ -60,9 +69,11 @@ final class TileEdit {
         boolean sp = l.alphaSperre;
         for (Tile k : t) {
             if (k == null || !k.neu || k.maske == null) continue;
-            for (int y = 0; y < k.h; y++) {
-                int i = y * S, si = (k.ty * S + y) * d.w + k.tx * S;
-                for (int x = 0; x < k.w; x++, i++, si++) {
+            boolean teil = k.x1 >= 0;
+            int ax = teil ? k.x0 : 0, ay = teil ? k.y0 : 0, bx = teil ? k.x1 + 1 : k.w, by = teil ? k.y1 + 1 : k.h;
+            for (int y = ay; y < by; y++) {
+                int i = y * S + ax, si = (k.ty * S + y) * d.w + k.tx * S + ax;
+                for (int x = ax; x < bx; x++, i++, si++) {
                     float m = k.maske[i];
                     if (m <= 0) { k.cur[i] = k.orig[i]; continue; }
                     m *= deck;
@@ -80,18 +91,23 @@ final class TileEdit {
     }
 
     void schieben() {
+        Bitmap b = l.schreibbar();
         for (Tile k : t) if (k != null && k.neu) {
-            Px.put(l.bmp, k.cur, 0, S, k.tx * S, k.ty * S, k.w, k.h);
-            d.ungueltig(k.tx * S, k.ty * S, k.tx * S + k.w - 1, k.ty * S + k.h - 1);
+            boolean teil = k.x1 >= 0;
+            int ax = teil ? k.x0 : 0, ay = teil ? k.y0 : 0, bw = teil ? k.x1 + 1 - ax : k.w, bh = teil ? k.y1 + 1 - ay : k.h;
+            Px.put(b, k.cur, ay * S + ax, S, k.tx * S + ax, k.ty * S + ay, bw, bh);
+            d.ungueltig(k.tx * S + ax, k.ty * S + ay, k.tx * S + ax + bw - 1, k.ty * S + ay + bh - 1);
             k.neu = false; k.je = true;
+            k.x0 = k.y0 = S; k.x1 = k.y1 = -1;
         }
+        if (d.akt() != l) d.allesUngueltig(); // Ebene mitten im Strich gewechselt
     }
 
     void verwerfen() {
         for (int i = 0; i < t.length; i++) if (t[i] != null) {
             Tile k = t[i];
             if (k.je || k.neu) {
-                Px.put(l.bmp, k.orig, 0, S, k.tx * S, k.ty * S, k.w, k.h);
+                Px.put(l.schreibbar(), k.orig, 0, S, k.tx * S, k.ty * S, k.w, k.h);
                 d.ungueltig(k.tx * S, k.ty * S, k.tx * S + k.w - 1, k.ty * S + k.h - 1);
             }
             t[i] = null;
@@ -104,7 +120,7 @@ final class TileEdit {
         if (f.isEmpty()) return;
         final Layer la = l;
         d.merke(new Doc.Akt() {
-            private void an(boolean alt) { for (Tile k : f) Px.put(la.bmp, alt ? k.orig : k.cur, 0, S, k.tx * S, k.ty * S, k.w, k.h); }
+            private void an(boolean alt) { Bitmap b = la.schreibbar(); for (Tile k : f) Px.put(b, alt ? k.orig : k.cur, 0, S, k.tx * S, k.ty * S, k.w, k.h); }
             public void zurueck() { an(true); }
             public void vor() { an(false); }
             public long bytes() { return f.size() * (S * S * 8L + 64); }

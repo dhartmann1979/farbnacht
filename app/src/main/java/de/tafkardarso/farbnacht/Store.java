@@ -30,8 +30,14 @@ final class Store {
         if (d.id == null) d.id = "w" + System.currentTimeMillis();
         File z = datei(c, d.id), t = new File(ordner(c), d.id + ".tmp");
         Bitmap f = d.flach(true);
-        try (OutputStream o = new BufferedOutputStream(new FileOutputStream(t))) { ora(d, f, o); }
-        if (!t.renameTo(z)) throw new IOException("Datei konnte nicht ersetzt werden");
+        try {
+            try (FileOutputStream r = new FileOutputStream(t); OutputStream o = new BufferedOutputStream(r)) {
+                ora(d, f, o);
+                o.flush();
+                r.getFD().sync(); // erst auf der Platte, dann das alte Bild ersetzen: uebersteht auch einen leeren Akku
+            }
+            if (!t.renameTo(z)) throw new IOException("Datei konnte nicht ersetzt werden");
+        } finally { t.delete(); }
         Bitmap v = klein(f, 480);
         try (OutputStream o = new FileOutputStream(vorschau(c, d.id))) { v.compress(Bitmap.CompressFormat.PNG, 100, o); }
         Pen.sp(c).edit().putString("titel." + d.id, d.titel).apply();
@@ -77,7 +83,10 @@ final class Store {
             }
             rein(z, "farbnacht.json", j.put("ebenen", a).toString().getBytes(StandardCharsets.UTF_8));
         } catch (JSONException ex) { throw new IOException(ex); }
-        for (int i = 0; i < d.ebenen.size(); i++) bild(z, "data/ebene" + i + ".png", d.ebenen.get(i).bmp);
+        for (int i = 0; i < d.ebenen.size(); i++) {
+            Layer l = d.ebenen.get(i);
+            synchronized (l) { bild(z, "data/ebene" + i + ".png", l.bmp); }
+        }
         if (d.papierAn) { Bitmap p = Px.neu(d.w, d.h); p.eraseColor(d.papier); bild(z, "data/papier.png", p); p.recycle(); }
         bild(z, "mergedimage.png", flach);
         bild(z, "Thumbnails/thumbnail.png", klein(flach, 256));
@@ -155,13 +164,22 @@ final class Store {
             org.xmlpull.v1.XmlPullParser p = android.util.Xml.newPullParser();
             p.setInput(z.getInputStream(e), "UTF-8");
             Doc d = null;
+            // Gruppen gibt es hier nicht: Versatz, Deckkraft und Sichtbarkeit wandern auf die Ebenen darin
+            ArrayDeque<float[]> gr = new ArrayDeque<>();
+            gr.push(new float[]{0, 0, 1, 1});
             for (int t = p.getEventType(); t != 1; t = p.next()) {
+                if (t == 3 && p.getName().equals("stack")) gr.pop();
                 if (t != 2) continue;
+                if (p.getName().equals("stack")) {
+                    float[] o = gr.peek();
+                    gr.push(new float[]{o[0] + zahl(p, "x", 0), o[1] + zahl(p, "y", 0), o[2] * Px.clamp(zahl(p, "opacity", 1), 0, 1), "hidden".equals(p.getAttributeValue(null, "visibility")) ? 0 : o[3]});
+                    continue;
+                }
                 if (p.getName().equals("image")) { d = new Doc(mass(Integer.parseInt(p.getAttributeValue(null, "w"))), mass(Integer.parseInt(p.getAttributeValue(null, "h")))); d.papierAn = false; }
                 else if (p.getName().equals("layer") && d != null) {
-                    Layer l = new Layer(oder(p.getAttributeValue(null, "name"), "Ebene"), png(z, p.getAttributeValue(null, "src"), d, Integer.parseInt(oder(p.getAttributeValue(null, "x"), "0")), Integer.parseInt(oder(p.getAttributeValue(null, "y"), "0"))));
-                    l.deckkraft = Px.clamp(Float.parseFloat(oder(p.getAttributeValue(null, "opacity"), "1")), 0, 1);
-                    l.sichtbar = !"hidden".equals(p.getAttributeValue(null, "visibility"));
+                    Layer l = new Layer(oder(p.getAttributeValue(null, "name"), "Ebene"), png(z, p.getAttributeValue(null, "src"), d, (int) (gr.peek()[0] + zahl(p, "x", 0)), (int) (gr.peek()[1] + zahl(p, "y", 0))));
+                    l.deckkraft = gr.peek()[2] * Px.clamp(zahl(p, "opacity", 1), 0, 1);
+                    l.sichtbar = gr.peek()[3] > 0 && !"hidden".equals(p.getAttributeValue(null, "visibility"));
                     l.modus = Math.max(0, Arrays.asList(Layer.ORA).indexOf(p.getAttributeValue(null, "composite-op")));
                     d.ebenen.add(0, l);
                 }
@@ -172,7 +190,14 @@ final class Store {
         } catch (org.xmlpull.v1.XmlPullParserException | RuntimeException ex) { throw new IOException("OpenRaster-Datei unlesbar", ex); }
     }
 
+    private static float zahl(org.xmlpull.v1.XmlPullParser p, String n, float sonst) { String s = p.getAttributeValue(null, n); return s == null || s.isEmpty() ? sonst : Float.parseFloat(s); }
+
     private static String oder(String a, String b) { return a == null || a.isEmpty() ? b : a; }
 
-    static void loeschen(Context c, String id) { datei(c, id).delete(); vorschau(c, id).delete(); Pen.sp(c).edit().remove("titel." + id).apply(); }
+    static void loeschen(Context c, String id) {
+        weg(c, id);
+        HG.execute(() -> weg(c, id)); // laeuft noch ein Speichern, kaeme das Bild sonst zurueck
+    }
+
+    private static void weg(Context c, String id) { datei(c, id).delete(); vorschau(c, id).delete(); Pen.sp(c).edit().remove("titel." + id).apply(); }
 }

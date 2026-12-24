@@ -25,9 +25,10 @@ public class Kern {
         return b;
     }
 
-    @Test public void vektorPinselInDerTafel() {
+    @Test public void vektorPinselInDerTafel() throws Exception {
         Studio s = T.studio(new Intent()); s.waehle(s.finde("v_liner")); s.tafel("pinsel");
         for (String id : new String[]{"v_liner", "v_kontur"}) assertTrue(T.summe(s.probe(s.finde(id))) > 0);
+        s.schliessen(); T.strich(s.lw, T.linie(500, 500, 1300, 700, .1f, 1), 80, 0, 0); s.tafel("pinsel"); T.shot(s, "60-vektor");
     }
 
     /** Die Anzeige (mit Zwischenspeicher fuer untere Ebenen) zeigt immer dasselbe wie die volle Berechnung. */

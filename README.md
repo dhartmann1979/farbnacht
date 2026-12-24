@@ -11,9 +11,12 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Pixel und Vektor:** Bleistift, Tusche, Feder, Marker, Airbrush, Kohle, Kreide, Gouache, Vektor-Liner
 - **Ebenen:** 16 Füllmethoden, Schnittmaske, Transparenzsperre, Auswahl, Transformieren, Formen, Text, Symmetrie
 - **Stift:** 4096 Druckstufen, Neigung, Tasten, Handballenerkennung
-- **Speichern:** PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
+- **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne
+- **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
 
 ![Kalibrierung](docs/kalibrierung.png)
+
+![Vektor-Pinsel](docs/vektor.png)
 
 ## Installieren
 Die APK aus dem [neuesten Release](https://github.com/dhartmann1979/farbnacht/releases/latest) aufs Tablet laden, antippen und die Installation aus dieser Quelle erlauben. Ab Android 10.
@@ -56,7 +59,7 @@ tar czf - -C signatur farbnacht.p12 farbnacht.passwort | base64 -w0
 tools/einrichten.sh ~/werkzeug                     # einmalig, lädt alle Werkzeuge
 WERKZEUG=~/werkzeug tools/bauen.sh                 # braucht signatur/ oder KEYSTORE
 WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh         # mit Wegwerfschlüssel
-WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests
+WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java)
 WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
 WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben
 ```

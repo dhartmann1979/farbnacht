@@ -443,6 +443,8 @@ final class Tafeln {
 
     // ---------- Lernen ----------
     private String lernen() {
+        dazu(ui.eintrag(R.drawable.ic_hilfe, "Handbuch", "Alles erklärt, mit Bildern und ohne Internet", true, () -> Hilfe.zeigen(s, null)));
+        kopf("Kurse");
         dazu(ui.text("Jeder Kurs führt dich direkt auf der Leinwand. Er geht weiter, sobald du den Schritt gemacht hast.", 14, Ui.LEISE));
         for (int i = 0; i < Kurse.ALLE.length; i++) {
             final int k = i;
@@ -468,7 +470,7 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Farbwelt, Größe, Schnellzugriff", true, () -> s.einstellungen("optik")));
         dazu(ui.eintrag(R.drawable.ic_stufen, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen", true, () -> s.einstellungen("stift")));
         kopf("Farbnacht");
-        dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Kurse und Gesten", true, () -> s.tafel("lernen")));
+        dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Handbuch, Kurse und Gesten", true, () -> s.tafel("lernen")));
         dazu(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", null, false, () -> Idee.zeigen(s, ui)));
         dazu(ui.eintrag(R.drawable.ic_laden, "Updates", null, true, () -> s.einstellungen("updates")));
         dazu(ui.eintrag(R.drawable.ic_herz, "Über Farbnacht", "Widmung, Impressum, Datenschutz", true, () -> s.einstellungen("info")));

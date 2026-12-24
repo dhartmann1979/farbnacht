@@ -46,6 +46,11 @@ Erreichbar über das Menü im Atelier und oben rechts auf der Startseite.
 
 ![Widmung für Meggy](docs/widmung.png)
 
+## Handbuch
+Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es unter „Hilfe“: auf der Startseite oben rechts und im Atelier über das Menü. Dort ist es ohne Internet lesbar.
+
+![Handbuch in der App](docs/handbuch.png)
+
 ## Installieren
 Die APK aus dem [neuesten Release](https://github.com/dhartmann1979/farbnacht/releases/latest) aufs Tablet laden, antippen und die Installation aus dieser Quelle erlauben. Ab Android 10.
 
@@ -91,8 +96,11 @@ WERKZEUG=~/werkzeug tools/bauen.sh                 # braucht signatur/ oder KEYS
 WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh         # mit Wegwerfschlüssel
 WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java)
 WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
+WERKZEUG=~/werkzeug tools/handbuch.sh               # Bilder im Handbuch neu machen, danach neu bauen
 WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben
 ```
+**Handbuch pflegen:** Text und Bilder liegen nur einmal in `app/src/main/assets/handbuch/`, GitHub und App zeigen dieselben Dateien. Ändert sich die Oberfläche, passe den Text an und starte `tools/handbuch.sh`. Die Bilder macht `test/Handbuch.java`, `test/Buch.java` prüft Inhaltsverzeichnis und Bilder.
+
 `tools/marke.py` zeichnet Icons und Banner neu, `tools/icons.py` die Symbole der App, `tools/graffiti.py` das Wandbild der Widmung.
 
 **Den Ordner `signatur/` sicher aufbewahren und nie ins Repo legen.** Nur mit diesem Schlüssel lassen sich Updates über die installierte App spielen.

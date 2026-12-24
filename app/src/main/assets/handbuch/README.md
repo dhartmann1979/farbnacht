@@ -1,0 +1,427 @@
+# Handbuch zu Farbnacht
+
+Dieses Handbuch liegt auch in der App unter „Hilfe“: auf der Startseite oben rechts, im Atelier über das Menü. Dort lässt es sich ohne Internet lesen.
+
+- [Erste Schritte](#erste-schritte)
+- [Das Atelier](#das-atelier)
+- [Stift einrichten](#stift-einrichten)
+- [Pinsel](#pinsel)
+- [Aquarell und Öl](#aquarell-und-öl)
+- [Farbe](#farbe)
+- [Ebenen](#ebenen)
+- [Füllen, Formen und Text](#füllen-formen-und-text)
+- [Auswählen und Transformieren](#auswählen-und-transformieren)
+- [Symmetrie](#symmetrie)
+- [Speichern und teilen](#speichern-und-teilen)
+- [Kurse](#kurse)
+- [Einstellungen](#einstellungen)
+- [Updates und Ideen](#updates-und-ideen)
+- [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
+
+## Erste Schritte
+
+![Die Startseite mit deinen Bildern](startseite.webp)
+
+Farbnacht öffnet sich mit der Startseite. Von hier aus legst du ein neues Bild an, öffnest eine Datei oder malst an einem früheren Bild weiter. Oben rechts liegen die Ideen-Birne, dieses Handbuch und die Einstellungen.
+
+1. Tippe auf **Stift einrichten** und folge dem Assistenten. Das dauert etwa zwei Minuten. Ohne Stift kannst du mit dem Finger malen und den Schritt überspringen.
+2. Tippe auf **Neues Bild** und wähle eine Größe. Für das ArtPad Pro passt „ArtPad Pro quer“.
+3. Male los. Farbnacht sichert dein Bild von selbst, sobald du es verlässt.
+
+Wer lieber ausprobiert als liest, startet unter „Lernen“ einen Kurs. Mehr dazu im Kapitel „Kurse“.
+
+### Ein neues Bild anlegen
+
+![Größen für ein neues Bild](neues-bild.webp)
+
+| Vorlage | Wofür |
+|---|---|
+| ArtPad Pro, Dieses Display | Malen in der Auflösung des Bildschirms |
+| Quadrat | Profilbilder und soziale Netze |
+| A4 mit 200 dpi | Skizzen und einfache Ausdrucke |
+| A4 mit 300 dpi | Saubere Drucke, braucht mehr Speicher |
+| Full HD, 4K | Hintergründe und Videos |
+
+Unter **Eigene Größe in Pixel** gibst du Breite und Höhe selbst ein. Erlaubt sind 16 bis 8000 Pixel je Seite und zusammen höchstens 24 Megapixel. Je größer das Bild, desto weniger Ebenen passen in den Speicher. Die Größe lässt sich später nicht mehr ändern.
+
+### Eine Datei öffnen
+
+**Datei öffnen** nimmt Bilder wie PNG, JPG und WebP an und legt sie als eigene Ebene in ein neues Bild. ORA-Dateien aus Farbnacht, Krita oder GIMP behalten ihre Ebenen. Sehr große Bilder werden auf 4096 Pixel verkleinert. PSD-Dateien kann Farbnacht schreiben, aber nicht öffnen.
+
+## Das Atelier
+
+![Das Atelier mit Kopfzeile, Werkzeugen, Reglern und Leinwand](studio.webp)
+
+- **Links** liegen die Werkzeuge in Gruppen, darunter die aktuelle Farbe und die Ebenen.
+- **Daneben** stellst du Größe und Deckkraft des Pinsels ein. Bei Aquarell heißt der zweite Regler Pigment, bei Öl Auftrag und beim Wischer Stärke. Die Zahl darunter ist der Zoom, ein Tipp darauf zeigt wieder das ganze Blatt.
+- **Oben** stehen Titel, Schnellzugriff, Druckanzeige, Rückgängig und Wiederholen. Rechts folgen Symmetrie und Lineal, Nur Leinwand, Speichern, Ideen-Birne und Menü. Ein Tipp auf den Titel benennt das Bild um.
+- **Unten** erscheint eine Leiste, wenn ein Werkzeug etwas zum Einstellen hat, zum Beispiel die Form oder die Toleranz beim Füllen.
+
+Tafeln öffnen sich am Rand. Ein zweiter Tipp auf dasselbe Symbol schließt sie wieder. Hältst du ein Symbol gedrückt, erscheint sein Name. Auf dem Handy liegen die Werkzeuge unten, der Schnellzugriff entfällt.
+
+### Schnellzugriff
+
+Oben im Kopf warten deine Lieblingspinsel und die zuletzt benutzten Farben. Welche Pinsel dort stehen, legst du mit dem Stern in der Pinseltafel fest. Es passen höchstens vier hinein, der aktuelle ist immer dabei.
+
+### Nur Leinwand
+
+![Nur das Blatt, alles andere ist ausgeblendet](nur-leinwand.webp)
+
+Tippe mit vier Fingern auf das Blatt oder nimm den Knopf im Kopf. Dann verschwindet alles außer dem Bild, Rückgängig und einem Kreuz. Das Kreuz, vier Finger oder die Zurück-Taste holen die Werkzeuge zurück.
+
+### Menü
+
+![Das Menü](menue.webp)
+
+Hinter den drei Punkten oben rechts findest du Bild und Text einfügen, Umbenennen, die Ansicht, die Einstellungen, die Hilfe und Updates. Ganz unten steht, wie groß dein Bild ist und wie viele Ebenen es hat.
+
+### Gesten
+
+| Geste | Wirkung |
+|---|---|
+| Ein Finger ziehen | Blatt verschieben, sobald ein Stift erkannt ist. Vorher malt der Finger. |
+| Zwei Finger ziehen | Verschieben, zoomen und drehen |
+| Zwei Finger tippen | Rückgängig |
+| Drei Finger tippen | Wiederholen |
+| Vier Finger tippen | Nur Leinwand an oder aus |
+| Einen Finger halten | Farbe aus dem Bild aufnehmen |
+| Stift am Strichende stillhalten | Der Strich wird gerade |
+
+### Tastatur
+
+| Taste | Wirkung |
+|---|---|
+| Strg + Z | Rückgängig |
+| Strg + Umschalt + Z oder Strg + Y | Wiederholen |
+| B | Letzter Pinsel |
+| E | Radierer |
+| [ und ] | Pinsel kleiner oder größer |
+| Tabulator | Nur Leinwand an oder aus |
+
+## Stift einrichten
+
+Der Assistent lernt deinen Stift kennen: wie leicht du aufsetzt, wie fest du drückst und wie du ihn hältst. Danach passt jeder Strich zu deiner Hand. Lade den Stift vorher auf und setz ihn auf das Display. Eine Kopplung über Bluetooth ist beim T-Pen zum Malen meist nicht nötig.
+
+![Der Assistent misst den Stift](stift-messen.webp)
+
+1. **Stift erkennen:** Male ein paar Striche mit wechselndem Druck. Farbnacht zeigt, wie viele Druckstufen ankommen.
+2. **Leichter Druck:** Male fünf Striche, so sanft du kannst.
+3. **Normaler Druck:** Schreib oder kritzle wie immer.
+4. **Kräftiger Druck:** Drücke so fest, wie es noch angenehm ist.
+5. **Genauigkeit:** Tippe genau in die Mitte der fünf Kreuze. Eine Abweichung gleicht Farbnacht danach aus.
+6. **Neigung:** Male erst normal, dann mit flach gelegtem Stift. Liefert dein Stift keine Neigung, überspringt der Assistent diesen Schritt.
+7. **Tasten und Hand:** Belege die Tasten und lege fest, ob auch der Finger malen darf.
+8. **Feinabstimmung:** Prüfe das Ergebnis im Probefeld und tippe auf „Speichern und fertig“.
+
+### Die Druckkurve
+
+![Druckkurve und Probefeld](stift-kurve.webp)
+
+Die Kurve zeigt, wie aus deinem Druck die Stärke des Strichs wird. Zieh den Punkt nach oben, dann reagiert der Stift weicher. Nach unten braucht er mehr Kraft. **Weich**, **Mittel** und **Hart** sind fertige Einstellungen.
+
+- **Druck ab dem der Strich beginnt:** Erhöhe den Wert, wenn schon die leiseste Berührung einen Strich macht.
+- **Druck für volle Stärke:** Verringere den Wert, wenn du für einen kräftigen Strich zu fest drücken musst.
+- **Neigung nutzen:** Schalte das aus, wenn Striche ungewollt breit werden.
+
+### Tasten am Stift
+
+![Tasten belegen und Eingabe wählen](stift-tasten.webp)
+
+Jede Taste und das Radierer-Ende kannst du mit einer dieser Aktionen belegen: Radierer (gedrückt halten), Pipette, Rückgängig, Hand, Letzter Pinsel, Farben öffnen oder Nichts.
+
+### Wer darf malen?
+
+- **Automatisch:** Der Finger malt nur, solange noch kein Stift erkannt wurde.
+- **Nur Stift:** Der Finger verschiebt und zoomt immer.
+- **Auch Finger:** Stift und Finger malen beide.
+
+**Handballen ignorieren** sorgt dafür, dass du die Hand beim Malen ablegen kannst. **Ich bin Linkshänder** legt die Werkzeuge nach rechts und die Tafeln nach links.
+
+### Später nachstellen
+
+![Alle Werte zum Stift in den Einstellungen](einstellungen-stift.webp)
+
+Tippe im Atelier auf die Druckanzeige oder öffne im Menü „Stift und Kalibrierung“. Dort siehst du deine Messwerte, änderst die Tasten und startest den Assistenten neu. **Kennlinie feinabstimmen** führt direkt zur Druckkurve.
+
+## Pinsel
+
+![Die Pinseltafel mit Gruppen, Vorschau und Einstellungen](pinsel.webp)
+
+Tippe auf das Pinsel-Symbol, um deinen letzten Pinsel zu nehmen. Ein zweiter Tipp öffnet die Tafel mit allen Pinseln. Die Vorschau zeigt einen echten Strich von leicht nach fest nach leicht. Der Stern legt einen Pinsel in den Schnellzugriff.
+
+### Live: Farbe, die sich wie echte verhält
+
+| Pinsel | Wirkung |
+|---|---|
+| Aquarell nass | Fließt, mischt sich und sammelt sich an den Rändern |
+| Aquarell Lasur | Weniger Wasser, für klare Schichten auf trockener Farbe |
+| Klares Wasser | Ohne Farbe, macht nasse Ränder weich |
+| Öl satt | Kräftiger Auftrag mit sichtbaren Borsten |
+| Öl trocken | Rauer Auftrag, das Papier scheint durch |
+| Mischpinsel | Kaum eigene Farbe, verbindet Übergänge |
+
+### Pixel: Zeichnen und Flächen
+
+| Pinsel | Wirkung |
+|---|---|
+| Bleistift | Körnig, wird bei Druck dunkler und bei flachem Stift breiter |
+| Tusche | Satt und scharf, die Breite folgt dem Druck |
+| Bandzugfeder | Dünn und dick je nach Richtung, gut für Schrift |
+| Marker | Halb durchsichtig mit breiter Spitze |
+| Airbrush | Weicher Sprühnebel, wird mit jeder Bewegung dichter |
+| Zeichenkohle | Rau und dunkel, gut für Schatten |
+| Pastellkreide | Körnige, breite Flächen |
+| Gouache | Deckend mit leichter Struktur |
+
+### Vektor: immer scharf
+
+**Vektor-Liner** wird mit dem Druck breiter, **Vektor-Kontur** bleibt überall gleich breit. Beide malen auf einer eigenen Vektor-Ebene, die Farbnacht bei Bedarf selbst anlegt.
+
+### Radierer und Wischer
+
+**Radierer hart** löscht sauber, **Radierer weich** löscht mit weichem Rand, **Knetgummi** hellt nur auf. Auf Vektor-Ebenen entfernt der Radierer Striche. **Wischer** und **Papierwischer** verreiben Farbe auf Pixel-Ebenen.
+
+### Einstellungen eines Pinsels
+
+| Regler | Bedeutung |
+|---|---|
+| Größe | Breite des Strichs in Pixeln |
+| Deckkraft | Wie stark der ganze Strich deckt |
+| Farbfluss | Wie viel Farbe bei jeder Bewegung dazukommt |
+| Papierkorn | Wie stark die Struktur des Papiers sichtbar wird |
+| Härte | Scharfer oder weicher Rand |
+| Strich glätten | Beruhigt zittrige Linien |
+| Winkel | Richtung der Spitze, bei Bandzugfeder und Marker |
+| Wassermenge, Pigment | Nur Aquarell: wie weit die Farbe läuft und wie kräftig sie ist |
+| Farbauftrag, Farbvorrat, Trockene Borsten | Nur Öl: Dicke, Mischverhalten und Rauheit |
+| Druck steuert Größe, Druck steuert Deckung | Wie stark der Strich auf deinen Druck reagiert |
+| Neigung verbreitert | Wie breit der Strich bei flachem Stift wird |
+
+Jeder Pinsel merkt sich seine Einstellungen. **Auf Standard zurücksetzen** holt die ursprünglichen Werte zurück.
+
+## Aquarell und Öl
+
+![Aquarell nass in nass](aquarell.webp)
+
+### So gelingt Aquarell
+
+1. Nimm **Aquarell nass** und setz eine breite Fläche. Die Farbe läuft und sammelt sich an den Rändern.
+2. Wechsle die Farbe und male hinein, solange das Blatt nass ist. Blau und Gelb werden zu Grün.
+3. Streich mit **Klares Wasser** über einen Rand, den du weich haben willst.
+4. Warte, bis die Bewegung aufhört. Dann ist das Blatt trocken.
+5. Lege mit **Aquarell Lasur** klare Schichten darüber.
+
+Öffnest du eine Tafel oder wechselst du zu einem anderen Werkzeug, trocknet das Blatt sofort. Rückgängig nimmt einen ganzen Aquarellauftrag auf einmal zurück.
+
+### So gelingt Öl
+
+1. Male mit **Öl satt** zwei Farbflächen nebeneinander.
+2. Zieh eine Farbe quer durch die andere. Der Pinsel nimmt Farbe mit.
+3. Verbinde die Grenze mit dem **Mischpinsel**.
+4. Setz mit **Öl trocken** raue Lichter obenauf.
+
+Ein kleiner **Farbvorrat** mischt mehr, ein großer deckt mehr.
+
+## Farbe
+
+![Die Farbtafel mit Farbrad, Abstufungen und Paletten](farbe.webp)
+
+Tippe auf das farbige Achteck. Beim **Farbrad** wählst du außen den Farbton, innen Sättigung und Helligkeit. Wer lieber genau einstellt, wechselt oben zu **Regler**. Darunter siehst du links die vorherige und rechts die neue Farbe. Ein Tipp auf die linke holt sie zurück. Daneben kannst du einen Farbwert wie #1E6BFF eintippen.
+
+- **Abstufungen** zeigt dieselbe Farbe von dunkel bis hell.
+- **Passt dazu** schlägt verwandte Farben und Kontraste vor.
+- **Zuletzt benutzt** merkt sich deine letzten 14 Farben.
+- **Eigene Palette:** Mit Plus merkst du dir die aktuelle Farbe. Langes Drücken entfernt sie wieder.
+- **Farbnacht, Landschaft, Haut und Wärme** sind fertige Paletten.
+
+### Eine Farbe aus dem Bild nehmen
+
+Tippe mit der **Pipette** ins Bild oder halte einen Finger auf eine Stelle. Der Kreis über dem Finger zeigt die Farbe. Solange noch kein Stift erkannt wurde, malt der Finger. Dann nimmst du die Pipette.
+
+## Ebenen
+
+![Die Ebenentafel](ebenen.webp)
+
+Ebenen liegen wie durchsichtige Folien übereinander. Was du auf einer änderst, lässt die anderen in Ruhe. Die oberste Ebene steht in der Liste oben, die farbig hervorgehobene ist aktiv.
+
+- **+ Pixel-Ebene** ist für alle Pinsel außer den Vektor-Pinseln.
+- **+ Vektor-Ebene** speichert Linien, die beim Vergrößern scharf bleiben.
+- **Auge:** blendet eine Ebene aus und ein. Auf einer ausgeblendeten Ebene kannst du nicht malen.
+- **Deckkraft:** macht die ganze Ebene durchsichtiger.
+- **Pfeile, Duplizieren, Vereinen, Umbenennen, Löschen:** liegen als Symbole unter der Liste.
+- **Leeren:** entfernt den Inhalt, die Ebene bleibt.
+- **In Pixel wandeln:** macht aus einer Vektor-Ebene eine Pixel-Ebene, damit du darauf wischen und füllen kannst.
+
+**Vereinen** legt eine Ebene mit der darunter zusammen. Beide müssen dafür sichtbar sein.
+
+Wie viele Ebenen möglich sind, hängt von der Bildgröße ab. Das Menü zeigt die Zahl.
+
+### Transparenz sperren und Schnittmaske
+
+**Transparenz sperren** lässt dich nur dort malen, wo die Ebene schon Farbe hat. So änderst du die Farbe einer Form, ohne über den Rand zu kommen.
+
+**Schnittmaske** zeigt eine Ebene nur dort, wo die Ebene darunter Farbe hat. So malst du Schatten und Licht auf eigene Ebenen und kannst sie später noch ändern.
+
+### Füllmethoden
+
+Die Füllmethode bestimmt, wie sich eine Ebene mit den Ebenen darunter mischt.
+
+| Füllmethode | Wofür |
+|---|---|
+| Multiplizieren | Schatten und Lasuren, macht dunkler |
+| Negativ multipl. | Licht und Nebel, macht heller |
+| Überlagern, Weiches Licht, Hartes Licht | Mehr Kontrast und Stimmung |
+| Abdunkeln, Aufhellen | Zeigt jeweils die dunklere oder hellere Farbe |
+| Farbig abwedeln, Addieren | Leuchten, Funken, Neon |
+| Farbig nachbel. | Tiefe, satte Schatten |
+| Differenz | Vergleicht zwei Ebenen, für Effekte |
+| Farbton, Sättigung, Farbe, Luminanz | Einfärben, ohne die Zeichnung zu verändern |
+
+### Papier
+
+Ganz unten in der Liste liegt das Papier. Ein Tipp öffnet die Auswahl: Weiß, Naturweiß, Hellgrau, Schwarz oder die aktuelle Farbe. Mit dem Auge blendest du es aus, dann ist der Hintergrund durchsichtig.
+
+## Füllen, Formen und Text
+
+### Füllen
+
+Tippe auf eine Fläche, um sie mit der aktuellen Farbe zu füllen. **Toleranz** legt fest, wie ähnlich eine Farbe sein muss, um mitgefüllt zu werden. Läuft die Farbe zu weit, verringere den Wert. Bleiben helle Ränder stehen, erhöhe ihn. Gefüllt wird nur auf Pixel-Ebenen.
+
+### Formen
+
+Wähle **Linie**, **Rechteck** oder **Ellipse** und zieh die Form auf. Sie wird mit dem aktuellen Pinsel gezeichnet. Mit einem Vektor-Pinsel bleibt sie immer scharf.
+
+### Gerade Linien
+
+Zieh einen Strich und halte den Stift am Ende kurz still. Der Strich wird gerade, und du kannst das Ende noch verschieben. Das geht mit allen Pinseln außer Aquarell, Öl und Wischer.
+
+### Text und Bilder einfügen
+
+Im Menü findest du **Text einfügen** und **Bild einfügen**. Beides landet auf einer neuen Ebene und lässt sich gleich verschieben, drehen und in der Größe ändern. Text wird in der aktuellen Farbe gesetzt. Nach dem Übernehmen ist er Teil des Bildes, der Wortlaut lässt sich dann nicht mehr ändern.
+
+## Auswählen und Transformieren
+
+### Auswahl
+
+![Eine Auswahl mit der Leiste am unteren Rand](auswahl.webp)
+
+Zieh mit **Lasso**, **Rechteck** oder **Ellipse** einen Bereich auf. Solange er aktiv ist, wirken Pinsel und Füllen nur darin. In der Leiste unten kannst du die Auswahl umkehren, ihren Inhalt auf eine neue Ebene kopieren, den Inhalt löschen oder die Auswahl aufheben.
+
+### Transformieren
+
+![Transformieren mit Griffen](transformieren.webp)
+
+Das Werkzeug nimmt den Inhalt der aktiven Ebene. Gibt es eine Auswahl, nimmt es nur diesen Teil.
+
+- **In der Mitte ziehen:** verschieben
+- **Ecken:** Größe im gleichen Seitenverhältnis ändern
+- **Griff rechts oder unten:** nur Breite oder nur Höhe ändern
+- **Violetter Griff oben:** drehen, rastet alle 45 Grad ein
+- **Symbole unten:** waagerecht und senkrecht spiegeln
+
+Zum Schluss tippst du auf **Übernehmen**. **Abbrechen** stellt den alten Zustand wieder her.
+
+## Symmetrie
+
+![Die Tafel „Hilfen“, daneben ein Mandala mit acht Armen](symmetrie.webp)
+
+Das Spiegel-Symbol im Kopf öffnet die Tafel „Hilfen“. Dort schaltest du die Symmetrie ein. Farbnacht spiegelt dann jeden Strich beim Malen: links und rechts, oben und unten, vierfach oder als Stern mit 6, 8 oder 12 Armen. Violette Linien zeigen die Achsen. Sie sind nur eine Hilfe und kommen nicht ins fertige Bild.
+
+## Speichern und teilen
+
+![Die Tafel zum Speichern mit allen Formaten](speichern.webp)
+
+Farbnacht sichert dein Bild mit allen Ebenen, sobald du es verlässt oder die App wechselst. Du findest es auf der Startseite wieder.
+
+- **In die Galerie** legt ein PNG im Ordner Bilder/Farbnacht ab.
+- **Teilen** schickt das Bild an eine andere App.
+- **Papier mitspeichern** ausschalten, wenn der Hintergrund durchsichtig sein soll. JPG, BMP und PDF können das nicht.
+
+| Format | Wofür |
+|---|---|
+| PNG | Zeigen und Weitergeben, ohne Verlust, auch durchsichtig |
+| JPG | Kleine Dateien zum Verschicken |
+| WebP | Wie PNG, aber kleiner |
+| PSD | Mit Ebenen weiterarbeiten in Photoshop, Krita oder Affinity |
+| TIFF | Druck und Archiv |
+| PDF | Drucken und Weitergeben |
+| SVG | Vektor-Ebenen bleiben echte Linien |
+| ORA | Sicherung mit allem, auch für Krita und GIMP |
+| BMP | Für ältere Programme |
+| GIF | Für Webseiten, nur 256 Farben |
+
+**Wichtig:** Deine Bilder liegen nur auf diesem Gerät. Löschst du die App, sind sie weg. Sichere Bilder, die dir wichtig sind, zusätzlich als ORA-Datei. Farbnacht öffnet sie später mit allen Ebenen wieder.
+
+## Kurse
+
+![Ein Kurs läuft auf der Leinwand](kurs.webp)
+
+Die Kurse findest du auf der Startseite unter „Lernen“ und im Atelier unter Menü, Hilfe. Sieben Kurse führen dich direkt auf der Leinwand: Erste Striche, Der Stift, Aquarell, Öl, Ebenen, Vektoren und Formen, Speichern und teilen. Ein leuchtender Rahmen zeigt, wohin du tippen sollst. Der Kurs geht weiter, sobald du den Schritt gemacht hast. Mit **Überspringen** kommst du auch so voran, das Kreuz beendet den Kurs. Erledigte Kurse bekommen einen Haken.
+
+![Die Tafel „Hilfe“ mit Handbuch, Kursen und Gesten](hilfe.webp)
+
+## Einstellungen
+
+![Farbwelt, Akzentfarbe und Größe einstellen](einstellungen-optik.webp)
+
+Die Einstellungen erreichst du auf der Startseite oben rechts und im Atelier über das Menü.
+
+- **Farbwelt:** Farbnacht, Graphit oder Tageslicht. Dein Bild bleibt davon unberührt.
+- **Akzentfarbe:** die Farbe für Knöpfe und Markierungen.
+- **Rund um die Leinwand:** Ein neutrales Grau hilft, Farben richtig einzuschätzen.
+- **Größe der Bedienung:** macht Schrift und Knöpfe größer oder kleiner.
+- **Im Atelier:** Namen unter den Werkzeugen, Schnellzugriff, Druckanzeige und die Ansicht für Linkshänder.
+
+Unter **Über** findest du die Widmung, das Impressum und den Datenschutz.
+
+## Updates und Ideen
+
+### Updates
+
+![Ein Update auf der Startseite](update.webp)
+
+Farbnacht sucht beim Öffnen nach einer neuen Version, höchstens einmal je Stunde. Gibt es eine, erscheint sie auf der Startseite. Tippe auf **Jetzt aktualisieren**. Beim ersten Mal fragt Android, ob Farbnacht Apps installieren darf. Ab Android 12 läuft es danach ohne weitere Frage. Deine Bilder bleiben erhalten. In den Einstellungen unter „Updates“ schaltest du die automatische Suche ab oder suchst sofort.
+
+### Ideen-Birne
+
+![Eine Idee aufschreiben](idee.webp)
+
+Mit der Glühbirne auf der Startseite und im Atelier schreibst du einen Wunsch oder einen Fehler auf. **Auf GitHub öffnen** zeigt den fertigen Eintrag im Browser, dort schickst du ihn ab. Du brauchst dafür ein GitHub-Konto, und der Eintrag ist öffentlich. Ein Entwurf bleibt in der App gespeichert.
+
+## Wenn etwas nicht klappt
+
+### Der Stift malt nicht
+
+- Lade den Stift auf und drehe die Spitze fest.
+- Schalte in den Tablet-Einstellungen die Stiftfunktion ein, falls es dort einen Schalter gibt.
+- Prüfe, ob die aktive Ebene sichtbar ist und ob eine Auswahl aktiv ist. Außerhalb der Auswahl bleibt das Blatt leer.
+- Bei „Transparenz sperren“ nimmt eine leere Ebene keine Farbe an.
+
+### Striche sind zu dick, zu dünn oder reißen ab
+
+- Richte den Stift neu ein oder ändere die Druckkurve.
+- Reißt der Strich bei leichtem Druck ab, verringere „Druck ab dem der Strich beginnt“.
+- Trifft der Strich nicht die Spitze, wiederhole den Schritt „Genauigkeit“.
+
+### Der Finger malt nicht mehr
+
+Sobald ein Stift erkannt ist, verschiebt der Finger das Blatt. Stelle in den Einstellungen unter „Stift“ auf **Auch Finger** um.
+
+### Das Malen ruckelt
+
+- Große nasse Aquarellflächen und breite Ölpinsel brauchen am meisten Leistung. Nimm einen kleineren Pinsel oder lass die Fläche erst trocknen.
+- Arbeite in einem kleineren Bild oder vereine fertige Ebenen.
+
+### Alle Werkzeuge sind weg
+
+Du bist in „Nur Leinwand“. Tippe auf das Kreuz oben am Rand oder mit vier Fingern auf das Blatt.
+
+### Es lassen sich keine Ebenen mehr anlegen
+
+Der Speicher reicht bei dieser Bildgröße nicht für mehr. Vereine Ebenen, die fertig sind.
+
+### Das Update startet nicht
+
+- Prüfe, ob du online bist.
+- Erlaube Farbnacht in den Android-Einstellungen, Apps zu installieren.
+- Lade sonst die neueste Version von der GitHub-Seite und installiere sie über die alte. Deine Bilder bleiben dabei erhalten.

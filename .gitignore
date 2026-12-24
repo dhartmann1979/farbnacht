@@ -1,0 +1,5 @@
+build/
+signatur/
+*.p12
+*.passwort
+signatur-secret.txt

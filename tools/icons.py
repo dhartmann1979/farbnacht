@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Zeichnet die Symbole der App: 24er-Raster, kantige Linien wie das Logo."""
+from pathlib import Path
+Z = Path(__file__).resolve().parent.parent / "app/src/main/res/drawable"
+Z.mkdir(parents=True, exist_ok=True)
+I = {
+ "zurueck": "M14 5L7 12L14 19", "undo": "M8 5L4 9L8 13M4 9H15L20 13V16L17 19H9", "redo": "M16 5L20 9L16 13M20 9H9L4 13V16L7 19H15",
+ "pinsel": "M20 4L11 13M20 4L21 5L13 15L11 13M11 13L8 14L6 17L4 20L9 19.5L12 18L13 15", "radierer": "M9 19L4 14L14 4L20 10L11 19zM8.5 9.5L14.5 15.5M9 19H20",
+ "wischer": "M8 20L6 13L8 11L10 13V5L12 4L13 5V11L18 12L19 14L18 20zM3 6L6 8M3 10H5", "fuellen": "M10 4L19 13L11 20L4 13L12 6M4 13H19M21 15L22 18L21 20L20 18z",
+ "auswahl": "M4 8V4H8M11 4H13M16 4H20V8M20 11V13M20 16V20H16M13 20H11M8 20H4V16M4 13V11", "trafo": "M12 3V21M3 12H21M9 6L12 3L15 6M9 18L12 21L15 18M6 9L3 12L6 15M18 9L21 12L18 15",
+ "form": "M4 4H13V13H4zM10 16L15 10L21 15L18 21H12z", "pipette": "M4 20L5 16L13 8L16 11L8 19zM12 7L17 12M14 9L17 4L20 7L15 10", "hand": "M7 20L4 14L6 12L8 14V6H10V11V4H12V11V5H14V11V7H16V15L14 20z",
+ "ebenen": "M12 3L21 8L12 13L3 8zM3 12L12 17L21 12M3 16L12 21L21 16", "mehr": "M5 11H7V13H5zM11 11H13V13H11zM17 11H19V13H17z", "export": "M12 15V3M8 7L12 3L16 7M5 12V20H19V12",
+ "hilfe": "M4 4H18L20 6V16H11L7 20V16H4zM9 8L11 7H13L14 9L12 11V12M12 13.6V14", "symmetrie": "M12 3V6M12 9V12M12 15V18M12 20V21M9 6L3 12L9 18zM15 6L21 12L15 18z", "auge": "M2 12L7 7H17L22 12L17 17H7zM12 9L15 12L12 15L9 12z",
+ "augezu": "M2 12L7 7H17L22 12L17 17H7zM4 20L20 4", "plus": "M12 4V20M4 12H20", "zu": "M6 6L18 18M18 6L6 18", "loeschen": "M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7M10 11V16M14 11V16",
+ "hoch": "M6 14L12 8L18 14", "runter": "M6 10L12 16L18 10", "doppeln": "M8 8H20V20H8zM16 8V4H4V16H8", "vereinen": "M12 3V13M8 9L12 13L16 9M4 17H20M4 21H20", "stift": "M4 20L6 14L17 3L21 7L10 18zM14 6L18 10M6 14L10 18",
+ "bild": "M4 5H20V19H4zM4 16L9 11L13 15L16 12L20 16M15 8H17V10H15z", "text": "M5 7V4H19V7M12 4V20M9 20H15", "haken": "M4 12L10 18L20 6", "schule": "M2 9L12 4L22 9L12 14zM6 11V17L12 20L18 17V11M22 9V15",
+ "einstellen": "M4 7H20M4 17H20M8 4V10M16 14V20", "info": "M12 3L20 7V17L12 21L4 17V7zM12 11V16M12 7.5V8.5", "spiegelh": "M12 3V21M9 7L3 17H9zM15 7L21 17H15z", "spiegelv": "M3 12H21M7 9L17 3V9zM7 15L17 21V15z",
+ "teilen": "M7 12L17 6M7 12L17 18M4 10H8V14H4zM16 3H20V7H16zM16 17H20V21H16z",
+}
+for n, p in I.items():
+    (Z / f"ic_{n}.xml").write_text(f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="{p}" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineJoin="bevel" android:strokeLineCap="square" />
+</vector>
+''')

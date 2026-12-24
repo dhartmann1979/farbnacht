@@ -1,0 +1,392 @@
+package de.tafkardarso.farbnacht;
+
+import android.graphics.*;
+import java.util.*;
+
+/** Dokument: Ebenen, Auswahl, Verlauf und gekachelte Anzeige. */
+final class Doc {
+    static final int TS = 256;
+    final int w, h;
+    String id, titel = "Ohne Titel";
+    int papier = 0xFFFFFFFF;
+    boolean papierAn = true, geaendert;
+    List<Layer> ebenen = new ArrayList<>();
+    int aktiv;
+    Path selPfad;
+    byte[] sel;
+    Wet nass;
+    Layer.VStroke live;
+    final int kx, ky;
+    final Bitmap[] kachel;
+    final boolean[] alt;
+    private final Paint pm = new Paint(Paint.FILTER_BITMAP_FLAG), pr = new Paint();
+
+    interface Akt { void zurueck(); void vor(); long bytes(); }
+    final ArrayDeque<Akt> rueck = new ArrayDeque<>(), vor = new ArrayDeque<>();
+    private final long grenze = Math.max(48L << 20, Runtime.getRuntime().maxMemory() / 3);
+
+    Doc(int w, int h) {
+        this.w = w; this.h = h;
+        kx = (w + TS - 1) / TS; ky = (h + TS - 1) / TS;
+        kachel = new Bitmap[kx * ky]; alt = new boolean[kx * ky];
+        Arrays.fill(alt, true);
+    }
+
+    static Doc neu(int w, int h) {
+        Doc d = new Doc(w, h);
+        d.ebenen.add(new Layer("Ebene 1", Px.neu(w, h)));
+        return d;
+    }
+
+    Layer akt() { return ebenen.get(Px.clamp(aktiv, 0, ebenen.size() - 1)); }
+
+    int maxEbenen() {
+        long frei = Math.max(Runtime.getRuntime().maxMemory() * 2, 700L << 20);
+        return (int) Px.clamp(frei / (w * 4L * h), 4, 60);
+    }
+
+    // ---------- Anzeige ----------
+    void ungueltig(float l, float t, float r, float b) {
+        int x0 = Math.max(0, (int) Math.floor(l) / TS), y0 = Math.max(0, (int) Math.floor(t) / TS);
+        int x1 = Math.min(kx - 1, (int) r / TS), y1 = Math.min(ky - 1, (int) b / TS);
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) alt[y * kx + x] = true;
+        geaendert = true;
+    }
+
+    void allesUngueltig() { Arrays.fill(alt, true); geaendert = true; }
+
+    void auffrischen() {
+        for (int i = 0; i < alt.length; i++) if (alt[i]) {
+            alt[i] = false;
+            int x = i % kx * TS, y = i / kx * TS;
+            if (kachel[i] == null) kachel[i] = Px.neu(Math.min(TS, w - x), Math.min(TS, h - y));
+            kachel[i].eraseColor(0);
+            Canvas c = new Canvas(kachel[i]);
+            c.translate(-x, -y);
+            malen(c, papierAn, 0, ebenen.size());
+        }
+    }
+
+    void malen(Canvas c, boolean mitPapier, int von, int bis) {
+        if (mitPapier) c.drawColor(papier);
+        Layer basis = null;
+        for (int i = von; i < bis; i++) {
+            Layer l = ebenen.get(i);
+            boolean sch = l.schnitt && basis != null;
+            if (!sch) basis = l;
+            if (!l.sichtbar || l.deckkraft <= 0 || sch && !basis.sichtbar) continue;
+            boolean lebt = nass != null && nass.ebene == l || live != null && akt() == l;
+            pm.setAlpha(Math.round(l.deckkraft * 255));
+            pm.setBlendMode(Layer.BM[l.modus]);
+            if (!sch && !lebt) { c.drawBitmap(l.bmp, 0, 0, pm); continue; }
+            c.saveLayer(null, pm);
+            c.drawBitmap(l.bmp, 0, 0, null);
+            if (nass != null && nass.ebene == l) nassMalen(c, l.alphaSperre);
+            if (live != null && akt() == l) live.malen(c);
+            if (sch) {
+                pr.setBlendMode(BlendMode.DST_IN);
+                c.drawBitmap(basis.bmp, 0, 0, pr);
+            }
+            c.restore();
+        }
+    }
+
+    private static Bitmap kornBild;
+
+    /** Papierkorn in voller Aufloesung: nimmt der Lasur auf den Papierspitzen etwas Farbe. */
+    private static Paint korn() {
+        if (kornBild == null) {
+            int[] p = new int[65536];
+            for (int i = 0; i < p.length; i++) p[i] = (int) (Px.KORN[i] * Px.KORN[i] * 78) << 24;
+            kornBild = Bitmap.createBitmap(p, 256, 256, Bitmap.Config.ARGB_8888);
+        }
+        Paint k = new Paint();
+        k.setShader(new BitmapShader(kornBild, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+        k.setBlendMode(BlendMode.DST_OUT);
+        return k;
+    }
+
+    private void nassMalen(Canvas c, boolean atop) {
+        Paint p = new Paint();
+        if (atop) p.setBlendMode(BlendMode.SRC_ATOP);
+        Paint f = new Paint(Paint.FILTER_BITMAP_FLAG);
+        f.setFilterBitmap(true);
+        Wet n = nass;
+        RectF r = new RectF(0, 0, n.w * n.sc, n.h * n.sc);
+        c.saveLayer(null, p);
+        c.drawBitmap(n.bild, null, r, f);
+        c.drawRect(r, korn());
+        c.restore();
+    }
+
+    Bitmap flach(boolean mitPapier) {
+        Bitmap b = Px.neu(w, h);
+        malen(new Canvas(b), mitPapier, 0, ebenen.size());
+        return b;
+    }
+
+    // ---------- Aquarell fixieren ----------
+    void trocknen() {
+        Wet n = nass;
+        if (n == null) return;
+        if (n.benutzt) {
+            TileEdit e = new TileEdit(this, n.ebene);
+            int S = TileEdit.S;
+            int x0 = Math.max(0, (n.x0 - 1) * n.sc), y0 = Math.max(0, (n.y0 - 1) * n.sc), x1 = Math.min(w, (n.x1 + 1) * n.sc), y1 = Math.min(h, (n.y1 + 1) * n.sc);
+            Bitmap t = Px.neu(S, S);
+            int[] q = new int[S * S];
+            for (int ty = y0 / S; ty * S < y1; ty++) for (int tx = x0 / S; tx * S < x1; tx++) {
+                t.eraseColor(0);
+                Canvas c = new Canvas(t);
+                c.translate(-tx * S, -ty * S);
+                nassMalen(c, false);
+                Px.get(t, q, 0, S, 0, 0, S, S);
+                boolean leer = true;
+                for (int v : q) if (v != 0) { leer = false; break; }
+                if (leer) continue;
+                TileEdit.Tile k = e.at(tx, ty);
+                for (int y = 0; y < k.h; y++) for (int x = 0; x < k.w; x++) {
+                    int i = y * S + x, s = q[i];
+                    if (s == 0) continue;
+                    float m = sel == null ? 1 : (sel[(ty * S + y) * w + tx * S + x] & 255) / 255f;
+                    k.cur[i] = TileEdit.ueber(k.orig[i], (s >>> 24) * m, (s >> 16 & 255) * m, (s >> 8 & 255) * m, (s & 255) * m, n.ebene.alphaSperre);
+                }
+                k.neu = true;
+            }
+            nass = null;
+            e.schieben();
+            e.fertig();
+        }
+        nass = null;
+        allesUngueltig();
+    }
+
+    // ---------- Verlauf ----------
+    void merke(Akt a) {
+        rueck.addLast(a);
+        vor.clear();
+        long s = 0;
+        for (Akt x : rueck) s += x.bytes();
+        while (s > grenze && rueck.size() > 3) s -= rueck.removeFirst().bytes();
+        geaendert = true;
+    }
+
+    boolean undo() {
+        if (nass != null) {
+            if (nass.zurueck()) { if (!nass.benutzt) nass = null; allesUngueltig(); return true; }
+            trocknen();
+        }
+        Akt a = rueck.pollLast();
+        if (a == null) return false;
+        a.zurueck(); vor.addLast(a);
+        allesUngueltig();
+        return true;
+    }
+
+    boolean redo() {
+        if (nass != null) return false;
+        Akt a = vor.pollLast();
+        if (a == null) return false;
+        a.vor(); rueck.addLast(a);
+        allesUngueltig();
+        return true;
+    }
+
+    /** Fuehrt eine Aenderung an der Ebenenstruktur aus und macht sie ruecknehmbar. */
+    void struktur(Runnable r) {
+        trocknen();
+        final Stand a = new Stand(this);
+        r.run();
+        aktiv = Px.clamp(aktiv, 0, ebenen.size() - 1);
+        merkeStruktur(a);
+        allesUngueltig();
+    }
+
+    void merkeStruktur(final Stand a) {
+        final Stand b = new Stand(this);
+        long by = 256;
+        for (Layer l : a.k) if (!b.hat(l.bmp)) by += l.bmp.getAllocationByteCount();
+        final long bytes = by;
+        merke(new Akt() {
+            public void zurueck() { a.an(Doc.this); }
+            public void vor() { b.an(Doc.this); }
+            public long bytes() { return bytes; }
+        });
+    }
+
+    static final class Stand {
+        final List<Layer> l, k = new ArrayList<>();
+        final int aktiv, papier;
+        final boolean an;
+        Stand(Doc d) { l = new ArrayList<>(d.ebenen); for (Layer x : l) k.add(x.kopie()); aktiv = d.aktiv; papier = d.papier; an = d.papierAn; }
+        boolean hat(Bitmap b) { for (Layer x : k) if (x.bmp == b) return true; return false; }
+        void an(Doc d) {
+            d.ebenen = new ArrayList<>(l);
+            for (int i = 0; i < l.size(); i++) {
+                Layer z = l.get(i), q = k.get(i);
+                z.name = q.name; z.bmp = q.bmp; z.sichtbar = q.sichtbar; z.alphaSperre = q.alphaSperre; z.schnitt = q.schnitt;
+                z.deckkraft = q.deckkraft; z.modus = q.modus; z.vec = q.vec;
+            }
+            d.aktiv = Px.clamp(aktiv, 0, l.size() - 1); d.papier = papier; d.papierAn = an;
+        }
+    }
+
+    void merkeVektor(final Layer l, final List<Layer.VStroke> a, final List<Layer.VStroke> b) {
+        merke(new Akt() {
+            public void zurueck() { l.vec = a; l.rendern(); }
+            public void vor() { l.vec = b; l.rendern(); }
+            public long bytes() { return 2048; }
+        });
+    }
+
+    // ---------- Ebenen ----------
+    Layer neueEbene(final boolean vektor) {
+        final Layer l = new Layer(frei(vektor ? "Vektor " : "Ebene "), Px.neu(w, h));
+        if (vektor) l.vec = new ArrayList<>();
+        struktur(() -> { ebenen.add(Math.min(aktiv + 1, ebenen.size()), l); aktiv = ebenen.indexOf(l); });
+        return l;
+    }
+
+    private String frei(String s) {
+        for (int i = 1; ; i++) { boolean da = false; for (Layer l : ebenen) if (l.name.equals(s + i)) da = true; if (!da) return s + i; }
+    }
+
+    void doppeln() {
+        struktur(() -> {
+            Layer o = akt(), l = o.kopie();
+            l.name = o.name + " Kopie";
+            l.bmp = o.bmp.copy(Bitmap.Config.ARGB_8888, true);
+            if (o.vec != null) l.vec = new ArrayList<>(o.vec);
+            ebenen.add(++aktiv, l);
+        });
+    }
+
+    void loeschen() { if (ebenen.size() > 1) struktur(() -> { ebenen.remove(aktiv); aktiv = Math.max(0, aktiv - 1); }); }
+
+    void schieben(int dz) {
+        int z = aktiv + dz;
+        if (z < 0 || z >= ebenen.size()) return;
+        struktur(() -> { Collections.swap(ebenen, aktiv, z); aktiv = z; });
+    }
+
+    boolean vereinen() {
+        if (aktiv == 0) return false;
+        struktur(() -> {
+            Layer u = ebenen.get(aktiv - 1), o = akt();
+            Layer n = u.kopie();
+            boolean beide = u.vec != null && o.vec != null && o.modus == 0 && o.deckkraft == 1 && !o.schnitt;
+            n.bmp = Px.neu(w, h);
+            if (beide) { n.vec = new ArrayList<>(u.vec); n.vec.addAll(o.vec); n.rendern(); }
+            else {
+                n.vec = null; n.deckkraft = 1;
+                Canvas c = new Canvas(n.bmp);
+                Paint p = new Paint(); p.setAlpha(Math.round(u.deckkraft * 255));
+                c.drawBitmap(u.bmp, 0, 0, p);
+                p.setAlpha(Math.round(o.deckkraft * 255)); p.setBlendMode(Layer.BM[o.modus]);
+                c.saveLayer(null, p);
+                c.drawBitmap(o.bmp, 0, 0, null);
+                if (o.schnitt) { Paint q = new Paint(); q.setBlendMode(BlendMode.DST_IN); c.drawBitmap(u.bmp, 0, 0, q); }
+                c.restore();
+            }
+            ebenen.set(aktiv - 1, n); ebenen.remove(aktiv); aktiv--;
+        });
+        return true;
+    }
+
+    void rastern() { struktur(() -> { Layer l = akt(); l.bmp = l.bmp.copy(Bitmap.Config.ARGB_8888, true); l.vec = null; }); }
+
+    void leeren() {
+        final Layer l = akt();
+        struktur(() -> {
+            if (sel == null || l.vec != null) { l.bmp = Px.neu(w, h); if (l.vec != null) l.vec = new ArrayList<>(); }
+            else { l.bmp = l.bmp.copy(Bitmap.Config.ARGB_8888, true); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setBlendMode(BlendMode.CLEAR); new Canvas(l.bmp).drawPath(selPfad, p); }
+        });
+    }
+
+    // ---------- Auswahl ----------
+    void auswahl(Path p) {
+        trocknen();
+        if (p != null) {
+            Path r = new Path(); r.addRect(0, 0, w, h, Path.Direction.CW);
+            p.op(r, Path.Op.INTERSECT);
+            RectF b = new RectF(); p.computeBounds(b, true);
+            if (p.isEmpty() || b.width() < 2 || b.height() < 2) p = null;
+        }
+        selPfad = p;
+        if (p == null) { sel = null; return; }
+        sel = new byte[w * h];
+        int[] z = new int[w * TS];
+        Bitmap t = Px.neu(w, TS);
+        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        for (int y = 0; y < h; y += TS) {
+            t.eraseColor(0);
+            Canvas c = new Canvas(t); c.translate(0, -y); c.drawPath(p, q);
+            int n = Math.min(TS, h - y);
+            Px.get(t, z, 0, w, 0, 0, w, n);
+            for (int i = 0; i < n * w; i++) sel[y * w + i] = (byte) (z[i] >>> 24);
+        }
+    }
+
+    void auswahlUmkehren() {
+        Path r = new Path(); r.addRect(0, 0, w, h, Path.Direction.CW);
+        if (selPfad != null) r.op(selPfad, Path.Op.DIFFERENCE);
+        auswahl(r);
+    }
+
+    // ---------- Fuellen ----------
+    int farbeAn(int x, int y) {
+        if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+        Bitmap b = Px.neu(1, 1);
+        Canvas c = new Canvas(b); c.translate(-x, -y);
+        malen(c, true, 0, ebenen.size());
+        return b.getPixel(0, 0) | 0xFF000000;
+    }
+
+    boolean fuellen(int sx, int sy, int farbe, int toleranz) {
+        if (sx < 0 || sy < 0 || sx >= w || sy >= h || akt().vec != null) return false;
+        trocknen();
+        Bitmap f = flach(true);
+        int[] p = new int[w * h];
+        f.getPixels(p, 0, w, 0, 0, w, h);
+        f.recycle();
+        int ref = p[sy * w + sx], tol = toleranz * 3;
+        byte[] m = new byte[w * h];
+        int[] st = new int[4096]; int n = 0;
+        st[n++] = sy * w + sx;
+        while (n > 0) {
+            int i = st[--n];
+            if (m[i] != 0) continue;
+            int y = i / w, a = i, b = i, l = y * w, r = l + w - 1;
+            while (a > l && m[a - 1] == 0 && nah(p[a - 1], ref, tol)) a--;
+            while (b < r && m[b + 1] == 0 && nah(p[b + 1], ref, tol)) b++;
+            boolean o = false, u = false;
+            for (int k = a; k <= b; k++) {
+                m[k] = 1;
+                if (n + 2 >= st.length) st = Arrays.copyOf(st, st.length * 2);
+                if (y > 0) { boolean q = m[k - w] == 0 && nah(p[k - w], ref, tol); if (q && !o) st[n++] = k - w; o = q; }
+                if (y < h - 1) { boolean q = m[k + w] == 0 && nah(p[k + w], ref, tol); if (q && !u) st[n++] = k + w; u = q; }
+            }
+        }
+        Layer la = akt();
+        TileEdit e = new TileEdit(this, la);
+        int S = TileEdit.S, R = farbe >> 16 & 255, G = farbe >> 8 & 255, B = farbe & 255;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int i = y * w + x;
+            float c = m[i];
+            if (c == 0) { // ein Pixel unter die Kante ziehen, damit kein heller Saum bleibt
+                if (x > 0 && m[i - 1] != 0 || x < w - 1 && m[i + 1] != 0 || y > 0 && m[i - w] != 0 || y < h - 1 && m[i + w] != 0) c = .75f; else continue;
+            }
+            if (sel != null) { c *= (sel[i] & 255) / 255f; if (c == 0) continue; }
+            TileEdit.Tile t = e.at(x / S, y / S);
+            int k = (y % S) * S + x % S;
+            t.cur[k] = TileEdit.ueber(t.orig[k], 255 * c, R * c, G * c, B * c, la.alphaSperre);
+            t.neu = true;
+        }
+        e.schieben(); e.fertig();
+        return true;
+    }
+
+    private static boolean nah(int a, int b, int t) {
+        return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) <= t;
+    }
+}

@@ -145,6 +145,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         kopf.addView(marke("symmetrie", ui.icon(R.drawable.ic_symmetrie, "Symmetrie und Hilfen", () -> tafel("hilfen"))), ui.lp(br ? 48 : 42, 50));
         kopf.addView(marke("export", ui.icon(R.drawable.ic_export, "Speichern und teilen", () -> tafel("export"))), ui.lp(br ? 48 : 42, 50));
         kopf.addView(marke("hilfe", ui.icon(R.drawable.ic_schule, "Lernen", () -> tafel("lernen"))), ui.lp(br ? 48 : 42, 50));
+        if (br) kopf.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(48, 50));
         kopf.addView(marke("mehr", ui.icon(R.drawable.ic_mehr, "Mehr", () -> tafel("mehr"))), ui.lp(br ? 48 : 40, 50));
         wurzel.addView(kopf, new FrameLayout.LayoutParams(-1, ui.px(50), Gravity.TOP));
 

@@ -34,6 +34,7 @@ public final class Galerie extends Activity {
         v.addView(l);
         wurzel.addView(v);
         if (b == null && !Pen.sp(this).getBoolean("eingerichtet", false) && !Pen.sp(this).getBoolean("begruesst", false)) willkommen();
+        else if (b == null) wurzel.post(() -> { if (!isFinishing()) Update.neuigkeiten(this, ui); });
     }
 
     private void willkommen() {
@@ -44,7 +45,7 @@ public final class Galerie extends Activity {
         });
     }
 
-    @Override protected void onResume() { super.onResume(); bauen(); Store.HG.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) bauen(); })); }
+    @Override protected void onResume() { super.onResume(); bauen(); Update.vonSelbst(this); Store.HG.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) bauen(); })); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
 
     private void bauen() {
@@ -73,9 +74,13 @@ public final class Galerie extends Activity {
         if (br) { oben.addView(banner, ui.rand(ui.lp(0, -2, 2.3f), 0, 0, 18, 0)); oben.addView(k, ui.lp(0, -2, 1)); }
         else { oben.addView(banner, ui.rand(ui.lp(-1, -2), 0, 0, 0, 14)); oben.addView(k); }
         l.addView(oben);
+        l.addView(Update.karte(this, ui), ui.rand(ui.lp(-1, -2), 0, 16, 0, 0));
 
         List<String> w = Store.liste(this);
-        l.addView(ui.titel("Deine Bilder", 21), ui.rand(ui.lp(-1, -2), 0, 22, 0, 8));
+        LinearLayout kopf = ui.zeile();
+        kopf.addView(ui.titel("Deine Bilder", 21), ui.lp(0, -2, 1));
+        kopf.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(48, 48));
+        l.addView(kopf, ui.rand(ui.lp(-1, -2), 0, 14, 0, 0));
         if (w.isEmpty()) l.addView(ui.text("Hier erscheinen deine Bilder. Sie werden beim Verlassen automatisch gesichert.", 15, Ui.LEISE));
         else {
             int sp = Math.max(2, (getResources().getConfiguration().screenWidthDp - 2 * r) / 210);
@@ -91,6 +96,10 @@ public final class Galerie extends Activity {
         u.setPadding(0, ui.px(14), 0, ui.px(14));
         u.setOnClickListener(x -> ueber());
         l.addView(u);
+        TextView n = ui.fett("Updates", 14, Ui.EIS);
+        n.setPadding(0, ui.px(14), 0, ui.px(14));
+        n.setOnClickListener(x -> Update.fenster(this, ui));
+        l.addView(n);
     }
 
     private View bild(final String id) {
@@ -141,12 +150,13 @@ public final class Galerie extends Activity {
 
     @Override protected void onActivityResult(int rq, int rs, Intent i) {
         super.onActivityResult(rq, rs, i);
+        if (rq == Update.ERLAUBNIS && getPackageManager().canRequestPackageInstalls()) Update.installieren(this, ui);
         if (rq == 1 && rs == RESULT_OK && i != null && i.getData() != null) startActivity(new Intent(this, Studio.class).setData(i.getData()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 
     private void ueber() {
         String v = "";
         try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
-        ui.dialog("Farbnacht " + v, ui.text("Mal-App von Tafkardarso. Eigenständig entwickelt, nicht mit Adobe verbunden.\n\nImpressum\nDennis Prohl\ninfo(at)auf-der-nachtschicht.de\n\nDatenschutz\nFarbnacht hat keine Internet-Berechtigung. Es werden keine Daten erhoben oder übertragen. Bilder, Farben und Stift-Einstellungen liegen nur auf diesem Gerät. Beim Deinstallieren werden sie gelöscht, exportierte Dateien bleiben erhalten.\n\nSchriften\nExo 2 und IBM Plex Sans, beide unter der SIL Open Font License 1.1.", 15, Ui.LEISE), "Schließen", null, null);
+        ui.dialog("Farbnacht " + v, ui.text("Mal-App von Tafkardarso. Eigenständig entwickelt, nicht mit Adobe verbunden.\n\nImpressum\nDennis Prohl\ninfo(at)auf-der-nachtschicht.de\n\nDatenschutz\nBilder, Farben und Stift-Einstellungen liegen nur auf diesem Gerät und werden nicht übertragen. Für Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten. Ideen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar. Beim Deinstallieren werden sie gelöscht, exportierte Dateien bleiben erhalten.\n\nSchriften\nExo 2 und IBM Plex Sans, beide unter der SIL Open Font License 1.1.", 15, Ui.LEISE), "Schließen", null, null);
     }
 }

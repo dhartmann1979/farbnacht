@@ -15,7 +15,7 @@ I = {
  "hoch": "M6 14L12 8L18 14", "runter": "M6 10L12 16L18 10", "doppeln": "M8 8H20V20H8zM16 8V4H4V16H8", "vereinen": "M12 3V13M8 9L12 13L16 9M4 17H20M4 21H20", "stift": "M4 20L6 14L17 3L21 7L10 18zM14 6L18 10M6 14L10 18",
  "bild": "M4 5H20V19H4zM4 16L9 11L13 15L16 12L20 16M15 8H17V10H15z", "text": "M5 7V4H19V7M12 4V20M9 20H15", "haken": "M4 12L10 18L20 6", "schule": "M2 9L12 4L22 9L12 14zM6 11V17L12 20L18 17V11M22 9V15",
  "einstellen": "M4 7H20M4 17H20M8 4V10M16 14V20", "info": "M12 3L20 7V17L12 21L4 17V7zM12 11V16M12 7.5V8.5", "spiegelh": "M12 3V21M9 7L3 17H9zM15 7L21 17H15z", "spiegelv": "M3 12H21M7 9L17 3V9zM7 15L17 21V15z",
- "teilen": "M7 12L17 6M7 12L17 18M4 10H8V14H4zM16 3H20V7H16zM16 17H20V21H16z",
+ "idee": "M9 17V15L6 12V7L9 3H15L18 7V12L15 15V17zM9 20H15M12 14V10M10 8L12 10L14 8", "teilen": "M7 12L17 6M7 12L17 18M4 10H8V14H4zM16 3H20V7H16zM16 17H20V21H16z",
 }
 for n, p in I.items():
     (Z / f"ic_{n}.xml").write_text(f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">

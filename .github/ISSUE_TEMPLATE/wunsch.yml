@@ -1,0 +1,11 @@
+name: Wunsch
+description: Eine Idee für Farbnacht
+labels: [enhancement]
+body:
+  - type: textarea
+    id: beschreibung
+    attributes: { label: "Was wünschst du dir?", description: "Und wobei hilft es dir? Bilder kannst du hier hineinziehen." }
+    validations: { required: true }
+  - type: input
+    id: geraet
+    attributes: { label: "Gerätedaten", description: "Füllt die App aus." }

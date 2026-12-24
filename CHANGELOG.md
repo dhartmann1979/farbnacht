@@ -2,6 +2,25 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.2.0
+**Neue Optik**
+- Das Blatt liegt neben Werkzeugen und Reglern statt darunter. Rund um die Leinwand ist es neutral dunkel, damit Farben stimmen.
+- Werkzeuge haben Namen und sind in Gruppen sortiert.
+- **Schnellzugriff:** Lieblingspinsel und letzte Farben oben im Kopf. Den Stern findest du in der Pinseltafel.
+- Größe, Deckkraft und Zoom stehen als Zahl an den Reglern. Tipp auf den Zoom, um das Blatt einzupassen.
+- **Nur Leinwand:** blendet alles außer dem Blatt aus, auch durch Tippen mit vier Fingern.
+- **Farbe:** Farbrad oder Regler, Abstufungen, passende Farben, eigene Palette und die vorherige Farbe zum Vergleich.
+- Die Startseite zeigt deine Bilder zuerst.
+
+**Einstellungen**
+- Drei Farbwelten (Farbnacht, Graphit, Tageslicht), vier Akzentfarben, drei Größen und Linkshänder-Ansicht.
+- Stift: Kennlinie, Messwerte, Tasten und Handballen auf einer Seite.
+- Über Farbnacht mit einer Widmung für Meggy.
+
+**Behoben**
+- Die Deckkraft einer Ebene lässt sich rückgängig machen.
+- Ein Export geht nicht mehr verloren, wenn Android die App während der Dateiauswahl beendet.
+
 ## 1.1.1
 **Behoben**
 - Die Gruppe „Vektor“ in der Pinseltafel brachte die App zum Absturz.

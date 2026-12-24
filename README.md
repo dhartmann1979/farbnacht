@@ -4,7 +4,7 @@
 
 Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwickelt, nicht mit Adobe verbunden.
 
-![Aquarell](docs/aquarell.png)
+![Atelier](docs/atelier.png)
 
 ## Funktionen
 - **Live-Pinsel:** Aquarell mit fließendem Wasser und Farbmischung, Öl mit einzelnen Borsten
@@ -14,9 +14,37 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne
 - **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
 
-![Kalibrierung](docs/kalibrierung.png)
+![Aquarell](docs/aquarell.png)
 
-![Vektor-Pinsel](docs/vektor.png)
+## Das Atelier
+- **Links** liegen die Werkzeuge in Gruppen, daneben Größe, Deckkraft und Zoom. Ein Tipp auf den Zoom passt das Blatt ein.
+- **Oben** stehen Lieblingspinsel und letzte Farben. Den Stern dafür setzt du in der Pinseltafel.
+- **Rechts** öffnen sich die Tafeln für Pinsel, Farbe, Ebenen, Hilfen, Speichern und Menü.
+- **Nur Leinwand** blendet alles aus: Knopf im Kopf, vier Finger tippen oder Tabulator-Taste.
+
+| Farbe | Pinsel |
+|---|---|
+| ![Farbtafel](docs/farbe.png) | ![Pinseltafel](docs/vektor.png) |
+
+**Gesten:** zwei Finger tippen macht rückgängig, drei wiederholen, vier zeigen nur die Leinwand. Finger halten nimmt eine Farbe auf. Stift am Strichende stillhalten zieht den Strich gerade.
+
+**Tastatur:** Strg+Z, Strg+Y, B Pinsel, E Radierer, [ und ] Pinselgröße, Tabulator nur Leinwand.
+
+## Einstellungen
+![Optik](docs/optik.png)
+
+Erreichbar über das Menü im Atelier und oben rechts auf der Startseite.
+
+- **Optik:** Farbwelt, Akzentfarbe, Umgebung der Leinwand, Größe der Bedienung, Namen, Schnellzugriff, Druckanzeige, Linkshänder
+- **Stift:** Kennlinie und Messwerte, Assistent, Feinabstimmung, Tasten, Finger und Handballen
+- **Updates:** Suche nach neuen Versionen, Ideen-Birne
+- **Über:** Widmung, Impressum, Datenschutz, Schriften
+
+| Graphit | Tageslicht |
+|---|---|
+| ![Graphit](docs/graphit.png) | ![Tageslicht](docs/tageslicht.png) |
+
+![Widmung für Meggy](docs/widmung.png)
 
 ## Installieren
 Die APK aus dem [neuesten Release](https://github.com/dhartmann1979/farbnacht/releases/latest) aufs Tablet laden, antippen und die Installation aus dieser Quelle erlauben. Ab Android 10.
@@ -30,7 +58,7 @@ Farbnacht fragt beim Öffnen bei GitHub nach einer neuen Version, höchstens ein
 - **Ab Android 12** installiert Android danach ohne weitere Frage. Android 10 und 11 zeigen jedes Mal eine Bestätigung.
 - Farbnacht schließt sich beim Aktualisieren und zeigt beim nächsten Öffnen, was neu ist.
 - Vor der Installation prüft die App die SHA-256-Summe, Android zusätzlich die Signatur.
-- Die automatische Suche lässt sich unten auf der Startseite unter „Updates“ abschalten.
+- Die automatische Suche lässt sich unten auf der Startseite oder in den Einstellungen unter „Updates“ abschalten.
 
 Der Play Store ist nicht beteiligt. Play Protect gehört zu Android und kann von der App nicht abgeschaltet werden.
 
@@ -40,7 +68,9 @@ Der Play Store ist nicht beteiligt. Play Protect gehört zu Android und kann von
 Die Glühbirne auf der Startseite und im Studio nimmt Wünsche und Fehler auf. „Auf GitHub öffnen“ zeigt den ausgefüllten Eintrag im Browser, dort wird er abgeschickt. Nötig ist ein GitHub-Konto. Entwürfe bleiben in der App gespeichert.
 
 ## Stift einrichten
-Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Später erreichst du ihn über das Druckfeld oben im Studio.
+Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Später erreichst du ihn über das Druckfeld oben im Atelier oder unter *Einstellungen → Stift*.
+
+![Kalibrierung](docs/kalibrierung.png)
 
 ## Neue Version veröffentlichen
 1. In `app/src/main/AndroidManifest.xml` `versionCode` um 1 erhöhen und `versionName` anpassen.
@@ -63,6 +93,6 @@ WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: te
 WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
 WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben
 ```
-`tools/marke.py` zeichnet Icons und Banner neu, `tools/icons.py` die Symbole der App.
+`tools/marke.py` zeichnet Icons und Banner neu, `tools/icons.py` die Symbole der App, `tools/graffiti.py` das Wandbild der Widmung.
 
 **Den Ordner `signatur/` sicher aufbewahren und nie ins Repo legen.** Nur mit diesem Schlüssel lassen sich Updates über die installierte App spielen.

@@ -1,0 +1,354 @@
+package de.tafkardarso.farbnacht;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.*;
+import android.content.res.Configuration;
+import android.graphics.*;
+import android.os.Bundle;
+import android.view.*;
+import android.view.animation.LinearInterpolator;
+import android.widget.*;
+import java.util.*;
+
+/** Einstellungen: Optik und Bedienung, Stift und Kalibrierung, Updates und Ideen, Ueber Farbnacht mit der Widmung. */
+public final class Einstellungen extends Activity {
+    private static final String[][] SEITEN = {{"optik", "Optik", "Farbwelt, Größe, Bedienung"}, {"stift", "Stift", "Kalibrierung, Tasten, Hand"}, {"updates", "Updates", "Neue Versionen und Ideen"}, {"info", "Über", "Widmung, Impressum"}};
+    private static final int[] BILDER = {R.drawable.ic_optik, R.drawable.ic_stufen, R.drawable.ic_laden, R.drawable.ic_herz};
+
+    static final String WIDMUNG = "Weil es nix Vernünftiges gibt,\ngibt es jetzt Farbnacht.";
+
+    private Ui ui;
+    private String seite = "optik";
+    private LinearLayout l;
+    private ScrollView rolle;
+    private FrameLayout wurzel;
+
+    private boolean breit() { return getResources().getConfiguration().screenWidthDp >= 720; }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        String s = b != null ? b.getString("seite") : getIntent().getStringExtra("seite");
+        if (s != null) seite = s;
+        bauen(0);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("seite", seite); }
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(rolle.getScrollY()); }
+
+    private boolean schonDa;
+    @Override protected void onResume() { super.onResume(); if (schonDa) bauen(rolle.getScrollY()); schonDa = true; }
+
+    @Override protected void onActivityResult(int rq, int rs, Intent i) {
+        super.onActivityResult(rq, rs, i);
+        if (rq == Update.ERLAUBNIS && getPackageManager().canRequestPackageInstalls()) Update.installieren(this, ui);
+    }
+
+    private void neu() { bauen(rolle.getScrollY()); }
+
+    private void bauen(int y) {
+        ui = new Ui(this);
+        final boolean br = breit();
+        FrameLayout aussen = new FrameLayout(this);
+        ui.hintergrund(aussen);
+        wurzel = new FrameLayout(this);
+        aussen.addView(wurzel);
+        LinearLayout ganz = ui.spalte();
+        wurzel.addView(ganz, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout k = ui.zeile();
+        k.setPadding(ui.px(br ? 14 : 8), ui.px(8), ui.px(16), ui.px(4));
+        k.addView(ui.icon(R.drawable.ic_zurueck, "Zurück", this::finish), ui.lp(48, 48));
+        k.addView(ui.titel("Einstellungen", br ? 24 : 20), ui.rand(ui.lp(0, -2, 1), 6, 0, 0, 0));
+        ganz.addView(k);
+
+        LinearLayout mitte = br ? ui.zeile() : ui.spalte();
+        mitte.setGravity(Gravity.TOP);
+        ganz.addView(mitte, ui.lp(-1, 0, 1));
+        View[] n = new View[SEITEN.length];
+        for (int i = 0; i < n.length; i++) n[i] = reiter(i, br);
+        if (br) {
+            LinearLayout nav = ui.spalte();
+            nav.setPadding(ui.px(18), ui.px(8), ui.px(6), ui.px(8));
+            for (View v : n) nav.addView(v, ui.rand(ui.lp(-1, 64), 0, 0, 0, 8));
+            mitte.addView(nav, ui.lp(264, -1));
+        } else {
+            LinearLayout nav = ui.raster(4, n);
+            nav.setPadding(ui.px(12), ui.px(4), ui.px(12), 0);
+            mitte.addView(nav, ui.lp(-1, -2));
+        }
+        rolle = new ScrollView(this);
+        rolle.setClipToPadding(false);
+        rolle.setPadding(ui.px(br ? 14 : 12), ui.px(8), ui.px(br ? 22 : 12), ui.px(28));
+        l = ui.spalte();
+        FrameLayout h = new FrameLayout(this);
+        // Lange Zeilen liest niemand gern, deshalb nicht breiter als noetig
+        h.addView(l, new FrameLayout.LayoutParams(Math.min(ui.px(760), br ? ui.px(ui.breite() - 300) : Integer.MAX_VALUE), -2));
+        if (!br) ((FrameLayout.LayoutParams) l.getLayoutParams()).width = -1;
+        rolle.addView(h);
+        mitte.addView(rolle, br ? ui.lp(0, -1, 1) : ui.lp(-1, 0, 1));
+        switch (seite) {
+            case "stift": stift(); break;
+            case "updates": updates(); break;
+            case "info": info(); break;
+            default: optik();
+        }
+        setContentView(aussen);
+        ui.vollbild(wurzel, false);
+        if (y > 0) rolle.post(() -> rolle.scrollTo(0, y));
+    }
+
+    private View reiter(int i, boolean br) {
+        final boolean an = SEITEN[i][0].equals(seite);
+        LinearLayout z = br ? ui.zeile() : ui.spalte();
+        z.setGravity(br ? Gravity.CENTER_VERTICAL : Gravity.CENTER);
+        z.setBackground(an ? ui.feld(true) : ui.iconGrund());
+        z.setPadding(ui.px(br ? 14 : 2), ui.px(8), ui.px(br ? 10 : 2), ui.px(8));
+        ImageView v = new ImageView(this); v.setImageResource(BILDER[i]); v.setColorFilter(an ? Ui.EIS : Ui.LEISE);
+        z.addView(v, ui.lp(24, 24));
+        LinearLayout t = ui.spalte();
+        if (!br) t.setGravity(Gravity.CENTER);
+        t.addView(ui.fett(SEITEN[i][1], br ? 16 : 13, an ? Ui.TEXT : Ui.LEISE));
+        if (br) t.addView(ui.einzeilig(ui.text(SEITEN[i][2], 12.5f, Ui.LEISE)));
+        z.addView(t, br ? ui.rand(ui.lp(0, -2, 1), 14, 0, 0, 0) : ui.lp(-2, -2));
+        z.setSelected(an); z.setContentDescription(SEITEN[i][1]);
+        ui.klick(z, () -> { seite = SEITEN[i][0]; bauen(0); });
+        return z;
+    }
+
+    /** Karte mit Ueberschrift; gibt die Spalte fuer den Inhalt zurueck. */
+    private LinearLayout karte(String titel, String info) {
+        LinearLayout k = ui.spalte();
+        k.setBackground(ui.karte());
+        k.setPadding(ui.px(18), ui.px(14), ui.px(18), ui.px(14));
+        k.addView(ui.titel(titel, 18));
+        if (info != null) k.addView(ui.text(info, 14, Ui.LEISE), ui.rand(ui.lp(-1, -2), 0, 2, 0, 0));
+        l.addView(k, ui.rand(ui.lp(-1, -2), 0, 0, 0, 12));
+        LinearLayout in = ui.spalte();
+        k.addView(in, ui.rand(ui.lp(-1, -2), 0, 10, 0, 0));
+        return in;
+    }
+
+    // ---------- Optik ----------
+    private void optik() {
+        LinearLayout k = karte("Farbwelt", "Gilt für alle Menüs und Tafeln, dein Bild bleibt unverändert.");
+        View[] v = new View[3];
+        for (int i = 0; i < 3; i++) { final int n = i; v[i] = kachel(Optik.WELTEN[i], breit() ? Optik.WELT_INFO[i] : null, Optik.welt == i, new Atelier(i, -1), 84, () -> setze("o.welt", n)); }
+        k.addView(ui.raster(3, v));
+
+        k = karte("Akzentfarbe", null);
+        v = new View[4];
+        for (int i = 0; i < 4; i++) {
+            final int n = i; final int[] f = Optik.FARBEN[i + (Optik.welt == 2 ? 4 : 0)];
+            View q = new View(this); q.setBackground(new Ui.Schnitt(8 * ui.dp, 0, new int[]{f[0], f[1], f[3]}, new int[]{0}));
+            v[i] = kachel(Optik.AKZENTE[i], null, Optik.akzent == i, q, 30, () -> setze("o.akzent", n));
+        }
+        k.addView(ui.raster(4, v));
+
+        k = karte("Rund um die Leinwand", "Ein neutrales Grau hilft, Farben und Helligkeit richtig einzuschätzen.");
+        v = new View[4];
+        for (int i = 0; i < 4; i++) { final int n = i; v[i] = kachel(Optik.UMGEBUNGEN[i], null, Optik.umgebung == i, new Atelier(Optik.welt, i), breit() ? 64 : 48, () -> setze("o.umgebung", n)); }
+        k.addView(ui.raster(4, v));
+
+        k = karte("Größe der Bedienung", null);
+        v = new View[3];
+        for (int i = 0; i < 3; i++) { final int n = i; v[i] = ui.wahl(Optik.GROESSEN[i], Optik.groesse == i, () -> setze("o.groesse", n)); }
+        k.addView(ui.raster(3, v));
+
+        k = karte("Im Atelier", null);
+        k.addView(ui.schalter("Namen unter den Werkzeugen", "Aus: nur Symbole und mehr Platz fürs Bild", Optik.namen, x -> Optik.setze(this, "o.namen", x)));
+        if (breit()) {
+            k.addView(ui.schalter("Schnellzugriff", "Lieblingspinsel und letzte Farben oben im Kopf", Optik.schnell, x -> Optik.setze(this, "o.schnell", x)));
+            k.addView(ui.schalter("Druckanzeige", "Zeigt beim Malen den gemessenen Stiftdruck", Optik.druck, x -> Optik.setze(this, "o.druck", x)));
+        }
+        k.addView(ui.schalter("Für Linkshänder", "Werkzeuge rechts, Tafeln links", Optik.linkshand, x -> Optik.setze(this, "linkshand", x)));
+    }
+
+    private void setze(String n, int v) { Optik.setze(this, n, v); neu(); }
+
+    private View kachel(String n, String info, boolean an, View bild, int h, Runnable r) {
+        LinearLayout z = ui.spalte();
+        z.setBackground(ui.feld(an)); z.setPadding(ui.px(8), ui.px(8), ui.px(8), ui.px(8));
+        z.addView(bild, ui.lp(-1, h));
+        TextView t = ui.fett(n, 14, an ? Ui.TEXT : Ui.LEISE);
+        z.addView(t, ui.rand(ui.lp(-1, -2), 2, 7, 0, 0));
+        if (info != null) z.addView(ui.text(info, 12.5f, Ui.LEISE), ui.rand(ui.lp(-1, -2), 2, 1, 0, 0));
+        z.setContentDescription(n); z.setSelected(an);
+        ui.klick(z, r);
+        return z;
+    }
+
+    /** Kleines Atelier als Vorschau. */
+    private final class Atelier extends View {
+        private final int welt, umgebung;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Atelier(int welt, int umgebung) { super(Einstellungen.this); this.welt = welt; this.umgebung = umgebung; }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), d = ui.dp;
+            int[] f = Ui.WELT[welt], a = Optik.FARBEN[Optik.akzent + (welt == 2 ? 4 : 0)];
+            int u = umgebung < 0 || umgebung == 0 ? f[0] : umgebung == 1 ? 0xFF1A1B1E : umgebung == 2 ? 0xFF777777 : 0xFFD2D3D6;
+            c.drawColor(u);
+            float kopf = umgebung < 0 ? 11 * d : 0, seite = umgebung < 0 ? 13 * d : 0;
+            if (umgebung < 0) {
+                p.setColor(f[1]); c.drawRect(0, 0, w, kopf, p); c.drawRect(0, 0, seite, h, p);
+                p.setColor(f[7]); for (int i = 0; i < 5; i++) c.drawRect(4 * d, kopf + (5 + i * 11) * d, 9 * d, kopf + (10 + i * 11) * d, p);
+                p.setColor(a[0]); c.drawRect(3 * d, kopf + 4 * d, 10 * d, kopf + 11 * d, p);
+                p.setColor(f[2]); c.drawRect(w - 38 * d, kopf + 5 * d, w - 4 * d, h - 5 * d, p);
+                p.setShader(new LinearGradient(w - 34 * d, 0, w - 8 * d, 0, a[1], a[3], Shader.TileMode.CLAMP)); c.drawRect(w - 34 * d, kopf + 9 * d, w - 8 * d, kopf + 17 * d, p); p.setShader(null);
+            }
+            float l = seite + 8 * d, t = kopf + 7 * d, r = w - (umgebung < 0 ? 44 : 8) * d, b = h - 7 * d;
+            p.setColor(Color.WHITE); c.drawRect(l, t, r, b, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(4 * d);
+            int[] s = {0xFF1E6BFF, 0xFFE07A5F, 0xFFE9C46A};
+            for (int i = 0; i < 3; i++) {
+                p.setColor(s[i]); Path q = new Path(); float y = t + (b - t) * (.28f + i * .22f);
+                q.moveTo(l + (r - l) * .16f, y); q.cubicTo(l + (r - l) * .4f, y - 9 * d, l + (r - l) * .6f, y + 9 * d, l + (r - l) * .84f, y); c.drawPath(q, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    // ---------- Stift ----------
+    private void stift() {
+        final Pen pen = Pen.laden(this);
+        LinearLayout k = karte(pen.kalibriert ? "Dein Stift ist eingestellt" : "Stift einrichten", pen.kalibriert ? null : "Der Assistent misst in etwa zwei Minuten, wie leicht du aufsetzt, wie fest du drückst und wie du den Stift hältst.");
+        LinearLayout z = breit() ? ui.zeile() : ui.spalte();
+        z.setGravity(Gravity.TOP);
+        z.addView(new Linie(pen), breit() ? ui.rand(ui.lp(0, 176, 1), 0, 0, 16, 0) : ui.rand(ui.lp(-1, 150), 0, 0, 0, 10));
+        LinearLayout w = ui.spalte();
+        wert(w, "Druckstufen", pen.gemessen > 0 ? "" + pen.gemessen : "noch nicht gemessen");
+        wert(w, "Beginnt ab", Math.round(pen.lo * 4096) + " von 4096");
+        wert(w, "Volle Stärke bei", Math.round(pen.hi * 4096) + " von 4096");
+        wert(w, "Neigung", pen.tiltAn ? "an" : "aus");
+        wert(w, "Versatz", pen.dx == 0 && pen.dy == 0 ? "keiner" : String.format(Locale.GERMANY, "%.1f × %.1f Pixel", pen.dx, pen.dy));
+        if (!pen.geraet.isEmpty()) wert(w, "Gerät", pen.geraet);
+        z.addView(w, breit() ? ui.lp(0, -2, 1) : ui.lp(-1, -2));
+        k.addView(z);
+        TextView neu = ui.knopf(pen.kalibriert ? "Neu messen" : "Assistent starten", !pen.kalibriert, () -> startActivity(new Intent(this, Kalibrierung.class)));
+        TextView fein = ui.knopf("Kennlinie feinabstimmen", pen.kalibriert, () -> startActivity(new Intent(this, Kalibrierung.class).putExtra("fein", true)));
+        k.addView(ui.raster(breit() ? 2 : 1, fein, neu), ui.rand(ui.lp(-1, -2), 0, 12, 0, 0));
+
+        k = karte("Tasten am Stift", null);
+        k.addView(Kalibrierung.taste(this, ui, "Untere Taste", pen.taste1, v -> { pen.taste1 = v; pen.sichern(this); neu(); }), ui.rand(ui.lp(-1, -2), 0, 0, 0, 8));
+        k.addView(Kalibrierung.taste(this, ui, "Obere Taste", pen.taste2, v -> { pen.taste2 = v; pen.sichern(this); neu(); }), ui.rand(ui.lp(-1, -2), 0, 0, 0, 8));
+        k.addView(Kalibrierung.taste(this, ui, "Radierer-Ende", pen.ende, v -> { pen.ende = v; pen.sichern(this); neu(); }));
+
+        k = karte("Finger und Hand", null);
+        String[] f = {"Automatisch", "Nur Stift", "Auch Finger"}, e = {"Finger malen nur, solange noch kein Stift erkannt wurde.", "Finger verschieben, zoomen und drehen das Blatt.", "Finger malen immer, das Blatt bewegst du mit zwei Fingern."};
+        View[] v = new View[3];
+        for (int i = 0; i < 3; i++) { final int n = i; v[i] = ui.wahl(f[i], pen.finger == i, () -> { pen.finger = n; pen.sichern(this); neu(); }); v[i].setPadding(0, 0, 0, 0); }
+        k.addView(ui.raster(3, v));
+        k.addView(ui.text(e[Px.clamp(pen.finger, 0, 2)], 13, Ui.LEISE));
+        k.addView(ui.schalter("Handballen ignorieren", "Du kannst die Hand beim Malen ablegen", pen.ballen, x -> { pen.ballen = x; pen.sichern(this); }));
+        k.addView(ui.schalter("Neigung nutzen", "Flach gelegt wird der Strich breit und weich", pen.tiltAn, x -> { pen.tiltAn = x; pen.sichern(this); }));
+    }
+
+    private void wert(LinearLayout l, String n, String w) {
+        LinearLayout z = ui.zeile();
+        z.addView(ui.text(n, 14, Ui.LEISE), ui.lp(0, -2, 1)); z.addView(ui.einzeilig(ui.fett(w, 14, Ui.TEXT)));
+        l.addView(z, ui.rand(ui.lp(-1, -2), 0, 4, 0, 4));
+    }
+
+    /** Druckkennlinie zum Ansehen. */
+    private final class Linie extends View {
+        private final Pen pen; private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Linie(Pen pen) { super(Einstellungen.this); this.pen = pen; setContentDescription("Druckkennlinie"); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), d = ui.dp;
+            p.setStyle(Paint.Style.FILL); p.setColor(Ui.FELD); c.drawRect(0, 0, w, h, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(d); p.setColor(Ui.mix(Ui.FELD, Ui.LINIE, .6f));
+            for (int i = 1; i < 4; i++) { c.drawLine(w * i / 4, 0, w * i / 4, h, p); c.drawLine(0, h * i / 4, w, h * i / 4, p); }
+            Path q = new Path(); float r = 4 * d;
+            for (int i = 0; i <= 120; i++) { float y = h - r - (h - 2 * r) * pen.druck(i / 120f); if (i == 0) q.moveTo(0, y); else q.lineTo(w * i / 120, y); }
+            p.setStrokeWidth(3 * d); p.setShader(new LinearGradient(0, 0, w, 0, Ui.EIS, Ui.MAGENTA, Shader.TileMode.CLAMP)); c.drawPath(q, p); p.setShader(null);
+        }
+    }
+
+    // ---------- Updates ----------
+    private void updates() {
+        l.addView(Update.karte(this, ui), ui.rand(ui.lp(-1, -2), 0, 0, 0, 12));
+        LinearLayout k = karte("Neue Versionen", "Installiert ist " + version() + ".");
+        k.addView(ui.schalter("Automatisch suchen", "Farbnacht fragt beim Öffnen bei GitHub nach einer neuen Version.", Update.automatisch(this), an -> Pen.sp(this).edit().putBoolean("update.auto", an).apply()));
+        final TextView t = ui.text("", 14, Ui.LEISE);
+        k.addView(ui.knopf("Jetzt suchen", true, () -> { t.setText("Suche läuft …"); Update.suchen(this, x -> { if (!isDestroyed()) t.setText(x); }); }), ui.rand(ui.lp(-1, -2), 0, 8, 0, 8));
+        k.addView(t);
+        k = karte("Mitreden", "Dir fehlt etwas, oder etwas klappt nicht?");
+        k.addView(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", "Öffnet einen ausgefüllten Eintrag auf GitHub", false, () -> Idee.zeigen(this, ui)));
+    }
+
+    // ---------- Ueber ----------
+    String version() {
+        try { return "Farbnacht " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return "Farbnacht"; }
+    }
+
+    private void info() {
+        l.addView(new Wandbild(), ui.lp(-1, -2));
+        TextView w = ui.text(WIDMUNG, breit() ? 30 : 23, Ui.TEXT);
+        w.setTypeface(ui.tag()); w.setGravity(Gravity.CENTER); w.setLineSpacing(0, 1.08f);
+        l.addView(w, ui.rand(ui.lp(-1, -2), 0, 16, 0, 20));
+
+        LinearLayout k = karte(version(), "Mal-App von Tafkardarso. Eigenständig entwickelt, nicht mit Adobe verbunden.");
+        k.addView(ui.eintrag(R.drawable.ic_teilen, "Quellcode auf GitHub", "dhartmann1979/farbnacht", true, () -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Update.REPO))); } catch (ActivityNotFoundException e) { ui.toast("Kein Browser gefunden."); }
+        }));
+        absatz("Impressum", "Dennis Prohl\ninfo(at)auf-der-nachtschicht.de");
+        absatz("Datenschutz", "Bilder, Farben und Stift-Einstellungen liegen nur auf diesem Gerät und werden nicht übertragen.\n\nFür Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten.\n\nIdeen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar.\n\nBeim Deinstallieren werden deine Bilder in Farbnacht gelöscht, exportierte Dateien bleiben erhalten.");
+        absatz("Schriften", "Exo 2, IBM Plex Sans und Sedgwick Ave Display, alle unter der SIL Open Font License 1.1.");
+    }
+
+    private void absatz(String t, String x) { karte(t, null).addView(ui.text(x, 15, Ui.LEISE)); }
+
+    /** Das Graffiti fuer Meggy. Es sprueht sich beim Oeffnen selbst an die Wand, Antippen wiederholt es. */
+    final class Wandbild extends View {
+        private final Bitmap wand, bild, maske = Bitmap.createBitmap(200, 105, Bitmap.Config.ALPHA_8);
+        private final Canvas mc = new Canvas(maske);
+        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), dose = new Paint(), schnitt = new Paint(Paint.FILTER_BITMAP_FLAG);
+        final ValueAnimator lauf = ValueAnimator.ofFloat(0, 1);
+        float weit;
+
+        Wandbild() {
+            super(Einstellungen.this);
+            BitmapFactory.Options o = new BitmapFactory.Options(); o.inScaled = false;
+            wand = BitmapFactory.decodeResource(getResources(), R.drawable.meggy_wand, o); bild = BitmapFactory.decodeResource(getResources(), R.drawable.meggy, o);
+            schnitt.setBlendMode(BlendMode.DST_IN);
+            dose.setShader(new RadialGradient(0, 0, 26, new int[]{0xFF000000, 0xD0000000, 0}, new float[]{0, .55f, 1}, Shader.TileMode.CLAMP));
+            setContentDescription("Graffiti: Für Meggy, von Tafkardarso");
+            lauf.setDuration(2100); lauf.setInterpolator(new LinearInterpolator());
+            lauf.addUpdateListener(a -> { spruehen((float) a.getAnimatedValue()); invalidate(); });
+            setOnClickListener(v -> start());
+        }
+
+        void leeren() { lauf.cancel(); maske.eraseColor(0); weit = 0; }
+        private void start() { leeren(); lauf.start(); }
+
+        /** Fuehrt die Dose in Bahnen auf und ab von links nach rechts. */
+        void spruehen(float bis) {
+            for (; weit < bis; weit += .0022f) {
+                float s = (float) Math.sin(weit * Math.PI * 15);
+                mc.save(); mc.translate(-14 + 228 * weit, 52 + 50 * s); mc.drawCircle(0, 0, 26, dose); mc.restore();
+            }
+            if (bis >= 1) weit = 1;
+        }
+
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); start(); }
+        @Override protected void onDetachedFromWindow() { lauf.cancel(); super.onDetachedFromWindow(); }
+        @Override protected void onMeasure(int w, int h) { int b = MeasureSpec.getSize(w); setMeasuredDimension(b, b * 840 / 1600); }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), e = 18 * ui.dp;
+            RectF f = new RectF(0, 0, w, h);
+            Path q = new Path(); q.moveTo(e, 0); q.lineTo(w, 0); q.lineTo(w, h - e); q.lineTo(w - e, h); q.lineTo(0, h); q.lineTo(0, e); q.close();
+            c.save(); c.clipPath(q);
+            if (weit >= 1) c.drawBitmap(bild, null, f, p);
+            else {
+                c.drawBitmap(wand, null, f, p);
+                int n = c.saveLayer(f, null);
+                c.drawBitmap(bild, null, f, p);
+                c.drawBitmap(maske, null, f, schnitt);
+                c.restoreToCount(n);
+            }
+            c.restore();
+        }
+    }
+}

@@ -11,15 +11,37 @@ import java.util.function.*;
 
 /** Bausteine im Tafkardarso-Design: angeschnittene Ecken, Eisblau bis Magenta, Exo 2 und IBM Plex Sans. */
 final class Ui {
-    static final int GRUND = 0xFF04051A, FLAECHE = 0xF20A1238, HELL = 0xFF14205A, LINIE = 0xFF2B428F, EIS = 0xFF38C6FF, BLAU = 0xFF1E6BFF,
-            VIOLETT = 0xFFC77DFF, MAGENTA = 0xFFB02BFF, TEXT = 0xFFF4F8FF, LEISE = 0xFFB4C1EA, GUT = 0xFF30D158, WARN = 0xFFFFB340;
+    // Kommen aus der gewaehlten Farbwelt, siehe farben()
+    static int GRUND, TAFEL, FELD, LINIE, BAHN, LEISTE, EIS, BLAU, VIOLETT, MAGENTA, TEXT, LEISE, GUT, WARN;
+    static final int WEISS = 0xFFFFFFFF;
     final Activity a;
     final float dp;
-    private static Typeface exo, plex, plexB;
+    private static Typeface exo, plex, plexB, tag;
+
+    /** Je Farbwelt: Grund, Tafel, Feld, Linie, Reglerbahn, Leisten, Text, leiser Text. */
+    static final int[][] WELT = {{0xFF04051A, 0xFF0B1238, 0xFF121B4D, 0xFF2F4696, 0xFF28345F, 0xF2070B2A, 0xFFF4F8FF, 0xFFB4C1EA},
+            {0xFF17181A, 0xFF242528, 0xFF323438, 0xFF56595F, 0xFF484B51, 0xF7202124, 0xFFF3F3F4, 0xFFBDBFC4},
+            {0xFFE3E5EA, 0xFFF7F8FA, 0xFFFFFFFF, 0xFFAEB5C4, 0xFFC5CAD6, 0xFAF1F2F5, 0xFF14172A, 0xFF4F566B}};
+
+    static void farben() {
+        boolean hell = Optik.welt == 2;
+        int[] f = Optik.FARBEN[Optik.akzent + (hell ? 4 : 0)];
+        EIS = f[0]; BLAU = f[1]; VIOLETT = f[2]; MAGENTA = f[3];
+        int[] v = WELT[Optik.welt];
+        GRUND = v[0]; TAFEL = v[1]; FELD = v[2]; LINIE = v[3]; BAHN = v[4]; LEISTE = v[5]; TEXT = v[6]; LEISE = v[7];
+        GUT = hell ? 0xFF137333 : 0xFF30D158; WARN = hell ? 0xFF9A5B00 : 0xFFFFB340;
+    }
+
+    static int mix(int a, int b, float t) {
+        int o = 0;
+        for (int i = 0; i < 32; i += 8) o |= Math.round((a >>> i & 255) + ((b >>> i & 255) - (a >>> i & 255)) * t) << i;
+        return o;
+    }
 
     Ui(Activity a) {
         this.a = a;
-        dp = a.getResources().getDisplayMetrics().density;
+        Optik.bereit(a);
+        dp = a.getResources().getDisplayMetrics().density * Optik.faktor();
         if (exo == null) {
             exo = Typeface.createFromAsset(a.getAssets(), "fonts/Exo2-800-italic.ttf");
             plex = Typeface.createFromAsset(a.getAssets(), "fonts/IBMPlexSans-400.ttf");
@@ -28,6 +50,15 @@ final class Ui {
     }
 
     int px(float v) { return Math.round(v * dp); }
+    /** Breite und Hoehe des Fensters in den Einheiten dieser Oberflaeche. */
+    int breite() { return Math.round(a.getResources().getConfiguration().screenWidthDp / Optik.faktor()); }
+    int hoehe() { return Math.round(a.getResources().getConfiguration().screenHeightDp / Optik.faktor()); }
+    void schrift(TextView t, float g) { t.setTextSize(g * Optik.faktor()); }
+
+    /** Handschrift der Graffiti-Tags. */
+    Typeface tag() { if (tag == null) tag = Typeface.createFromAsset(a.getAssets(), "fonts/SedgwickAveDisplay-Regular.ttf"); return tag; }
+
+    void hintergrund(View v) { if (Optik.welt == 0) v.setBackgroundResource(R.drawable.himmel); else v.setBackgroundColor(GRUND); }
 
     /** Flaeche mit abgeschnittener Ecke oben links und unten rechts. */
     static final class Schnitt extends Drawable {
@@ -57,15 +88,19 @@ final class Ui {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    Drawable tafel() { return new Schnitt(16 * dp, 1.3f * dp, new int[]{0xF40E1748, 0xF4070B2A}, new int[]{0xFF3E8BE0, 0xFF2B428F, 0xFF7A3BC0}); }
-    Drawable feld(boolean an) { return druck(new Schnitt(9 * dp, 1.4f * dp, an ? new int[]{0xFF14469C, 0xFF0F2C73} : new int[]{0xFF0F1848}, an ? new int[]{EIS} : new int[]{LINIE}), 9); }
-    Drawable haupt() { return druck(new Schnitt(10 * dp, 1.2f * dp, new int[]{0xFF1E6BFF, 0xFF8A2BE8}, new int[]{0xFF7FD9FF, 0xFFDC8BFF}), 10); }
+    Drawable tafel() { return new Schnitt(16 * dp, 1.2f * dp, new int[]{mix(TAFEL, FELD, .25f), TAFEL}, Optik.welt == 0 ? new int[]{mix(BLAU, LINIE, .4f), LINIE, mix(MAGENTA, LINIE, .45f)} : new int[]{LINIE}); }
+    /** Bedienfeld. Ruhend nur eine Flaeche, gewaehlt mit klarer Kante. */
+    Drawable feld(boolean an) { return druck(new Schnitt(9 * dp, 1.4f * dp, an ? new int[]{mix(FELD, BLAU, Optik.welt == 2 ? .16f : .55f), mix(FELD, BLAU, Optik.welt == 2 ? .22f : .3f)} : new int[]{FELD}, new int[]{an ? EIS : mix(FELD, LINIE, Optik.welt == 2 ? .7f : .4f)}), 9); }
+    Drawable haupt() { return druck(new Schnitt(10 * dp, 1.2f * dp, new int[]{BLAU, mix(MAGENTA, 0xFF000000, .16f)}, new int[]{mix(BLAU, WEISS, .4f), mix(MAGENTA, WEISS, .35f)}), 10); }
+    /** Flaeche ohne Kante, zum Beispiel fuer Gruppen in den Einstellungen. */
+    Drawable karte() { return new Schnitt(14 * dp, 1 * dp, new int[]{mix(TAFEL, FELD, .3f)}, new int[]{mix(TAFEL, LINIE, .45f)}); }
 
-    private Drawable druck(Drawable d, float e) { return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44FFFFFF), d, new Schnitt(e * dp, 0, new int[]{-1}, new int[]{0})); }
+    private static int welle() { return EIS & 0xFFFFFF | 0x44000000; }
+    private Drawable druck(Drawable d, float e) { return new RippleDrawable(android.content.res.ColorStateList.valueOf(welle()), d, new Schnitt(e * dp, 0, new int[]{-1}, new int[]{0})); }
 
     TextView text(String s, float g, int f) {
         TextView t = new TextView(a);
-        t.setText(s); t.setTextSize(g); t.setTextColor(f); t.setTypeface(plex); t.setLineSpacing(0, 1.12f);
+        t.setText(s); schrift(t, g); t.setTextColor(f); t.setTypeface(plex); t.setLineSpacing(0, 1.12f);
         return t;
     }
 
@@ -74,14 +109,17 @@ final class Ui {
     TextView titel(String s, float g) { TextView t = text(s, g, TEXT); t.setTypeface(exo); t.setPadding(0, 0, px(4), 0); if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true); return t; }
 
     TextView knopf(String s, boolean haupt, Runnable r) {
-        TextView t = fett(s, 15, TEXT);
+        TextView t = fett(s, 15, haupt ? WEISS : TEXT);
         t.setGravity(Gravity.CENTER); t.setMinHeight(px(48)); t.setPadding(px(16), px(8), px(16), px(8));
         t.setBackground(haupt ? haupt() : feld(false));
         klick(t, r);
         return t;
     }
 
-    private static void klick(View v, Runnable r) {
+    /** Unsichtbar, bis man tippt. */
+    Drawable iconGrund() { return new RippleDrawable(android.content.res.ColorStateList.valueOf(welle()), null, new Schnitt(9 * dp, 0, new int[]{-1}, new int[]{0})); }
+
+    void klick(View v, Runnable r) {
         v.setClickable(true); v.setFocusable(true);
         if (r != null) v.setOnClickListener(x -> r.run());
         v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -89,15 +127,30 @@ final class Ui {
         });
     }
 
-    TextView wahl(String s, boolean an, Runnable r) { TextView t = knopf(s, false, r); t.setTextSize(14); t.setBackground(feld(an)); t.setTextColor(an ? TEXT : LEISE); t.setSelected(an); return t; }
+    TextView wahl(String s, boolean an, Runnable r) { TextView t = knopf(s, false, r); schrift(t, 14); t.setBackground(feld(an)); t.setTextColor(an ? TEXT : LEISE); t.setSelected(an); return t; }
 
     ImageView icon(int res, String hinweis, Runnable r) {
         ImageView v = new ImageView(a);
         v.setImageResource(res); v.setColorFilter(TEXT); v.setScaleType(ImageView.ScaleType.CENTER);
         v.setContentDescription(hinweis); v.setTooltipText(hinweis);
-        v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x5538C6FF), null, new Schnitt(9 * dp, 0, new int[]{-1}, new int[]{0})));
+        v.setBackground(iconGrund());
         klick(v, r);
         return v;
+    }
+
+    /** Menuezeile: Symbol, Titel, Erklaerung und Pfeil. */
+    LinearLayout eintrag(int res, String titel, String info, boolean weiter, Runnable r) {
+        LinearLayout z = zeile();
+        z.setBackground(feld(false)); z.setMinimumHeight(px(56)); z.setPadding(px(14), px(8), px(12), px(8));
+        ImageView v = new ImageView(a); v.setImageResource(res); v.setColorFilter(EIS);
+        z.addView(v, lp(24, 24));
+        LinearLayout t = spalte();
+        t.addView(fett(titel, 15, TEXT));
+        if (info != null) t.addView(text(info, 13, LEISE));
+        z.addView(t, rand(lp(0, -2, 1), 14, 0, 8, 0));
+        if (weiter) { ImageView p = new ImageView(a); p.setImageResource(R.drawable.ic_vor); p.setColorFilter(LEISE); z.addView(p, lp(18, 18)); }
+        klick(z, r);
+        return z;
     }
 
     LinearLayout spalte() { LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL); return l; }
@@ -142,15 +195,18 @@ final class Ui {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), e = h * .32f, x = an ? w - h : 0;
             Path q = new Path(); q.moveTo(e, 0); q.lineTo(w, 0); q.lineTo(w, h - e); q.lineTo(w - e, h); q.lineTo(0, h); q.lineTo(0, e); q.close();
-            p.setColor(an ? BLAU : 0xFF28345F); c.drawPath(q, p);
+            p.setColor(an ? BLAU : BAHN); c.drawPath(q, p);
             float r = 4 * dp;
             q.rewind(); q.moveTo(x + r + e * .6f, r); q.lineTo(x + h - r, r); q.lineTo(x + h - r, h - r - e * .6f); q.lineTo(x + h - r - e * .6f, h - r); q.lineTo(x + r, h - r); q.lineTo(x + r, r + e * .6f); q.close();
-            p.setColor(an ? TEXT : 0xFFA9B4D8); c.drawPath(q, p);
+            p.setColor(an || Optik.welt == 2 ? WEISS : 0xFFC3CADF); c.drawPath(q, p);
         }
     }
 
     /** Regler mit Namen und Wert. */
-    View regler(String s, float min, float max, float wert, boolean quad, Function<Float, String> fmt, Consumer<Float> c) {
+    View regler(String s, float min, float max, float wert, boolean quad, Function<Float, String> fmt, Consumer<Float> c) { return regler(s, min, max, wert, quad, fmt, c, null); }
+
+    /** fertig laeuft beim Loslassen. */
+    View regler(String s, float min, float max, float wert, boolean quad, Function<Float, String> fmt, Consumer<Float> c, Runnable fertig) {
         LinearLayout l = spalte();
         LinearLayout k = zeile();
         k.addView(text(s, 14, LEISE), lp(0, -2, 1));
@@ -160,6 +216,7 @@ final class Ui {
         Bahn b = new Bahn(a, false, min, max, wert, quad, dp);
         b.setContentDescription(s);
         b.c = v -> { w.setText(fmt.apply(v)); c.accept(v); };
+        b.fertig = fertig;
         l.addView(b, lp(-1, 36));
         l.setPadding(0, px(6), 0, 0);
         return l;
@@ -169,7 +226,7 @@ final class Ui {
 
     /** Schieberegler, waagerecht oder senkrecht. */
     static final class Bahn extends View {
-        final boolean senk, quad; final float min, max, dp; float wert;
+        final boolean senk, quad; final float min, dp; float max, wert; int[] verlauf;
         Consumer<Float> c; Runnable fertig;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float x0, y0; private boolean zieht;
@@ -185,17 +242,21 @@ final class Ui {
             float x, y;
             if (senk) {
                 x = w / 2; y = h - r - t * (h - 2 * r);
-                p.setShader(null); p.setColor(0xFF28345F); k.drawLine(x, r, x, h - r, p);
+                p.setShader(null); p.setColor(BAHN); k.drawLine(x, r, x, h - r, p);
                 p.setShader(new LinearGradient(0, h, 0, 0, BLAU, EIS, Shader.TileMode.CLAMP)); k.drawLine(x, y, x, h - r, p);
             } else {
                 y = h / 2; x = r + t * (w - 2 * r);
-                p.setShader(null); p.setColor(0xFF28345F); k.drawLine(r, y, w - r, y, p);
-                p.setShader(new LinearGradient(0, 0, w, 0, EIS, MAGENTA, Shader.TileMode.CLAMP)); k.drawLine(r, y, x, y, p);
+                if (verlauf != null) { // Farbregler zeigen, wohin sie fuehren
+                    p.setStrokeWidth(14 * dp); p.setShader(new LinearGradient(r, 0, w - r, 0, verlauf, null, Shader.TileMode.CLAMP)); k.drawLine(r, y, w - r, y, p);
+                } else {
+                    p.setShader(null); p.setColor(BAHN); k.drawLine(r, y, w - r, y, p);
+                    p.setShader(new LinearGradient(0, 0, w, 0, EIS, MAGENTA, Shader.TileMode.CLAMP)); k.drawLine(r, y, x, y, p);
+                }
             }
             p.setShader(null);
             float e = r * .7f;
             Path q = new Path(); q.moveTo(x - r + e, y - r); q.lineTo(x + r, y - r); q.lineTo(x + r, y + r - e); q.lineTo(x + r - e, y + r); q.lineTo(x - r, y + r); q.lineTo(x - r, y - r + e); q.close();
-            p.setColor(TEXT); k.drawPath(q, p);
+            p.setColor(Optik.welt == 2 ? BLAU : WEISS); k.drawPath(q, p);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -281,7 +342,7 @@ final class Ui {
 
     EditText eingabe(String wert, String hinweis) {
         EditText e = new EditText(a);
-        e.setText(wert); e.setHint(hinweis); e.setTextColor(TEXT); e.setHintTextColor(0xFF8794C4); e.setTypeface(plex); e.setTextSize(16);
+        e.setText(wert); e.setHint(hinweis); e.setTextColor(TEXT); e.setHintTextColor(mix(LEISE, FELD, .25f)); e.setTypeface(plex); schrift(e, 16);
         e.setBackground(feld(false)); e.setPadding(px(14), px(12), px(14), px(12)); e.setSelectAllOnFocus(true);
         return e;
     }

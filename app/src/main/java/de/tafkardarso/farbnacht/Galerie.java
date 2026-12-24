@@ -15,15 +15,14 @@ import java.util.*;
 public final class Galerie extends Activity {
     private Ui ui;
     private LinearLayout l;
-    private FrameLayout wurzel;
+    private FrameLayout wurzel, aussen;
 
     private boolean breit() { return getResources().getConfiguration().screenWidthDp >= 720; }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         ui = new Ui(this);
-        FrameLayout aussen = new FrameLayout(this);
-        aussen.setBackgroundResource(R.drawable.himmel);
+        aussen = new FrameLayout(this);
         wurzel = new FrameLayout(this);
         aussen.addView(wurzel);
         setContentView(aussen);
@@ -49,41 +48,40 @@ public final class Galerie extends Activity {
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
 
     private void bauen() {
+        ui = new Ui(this);
+        ui.hintergrund(aussen);
         l.removeAllViews();
         boolean br = breit();
         int r = br ? 28 : 16;
-        l.setPadding(ui.px(r), ui.px(br ? 22 : 12), ui.px(r), ui.px(24));
+        l.setPadding(ui.px(r), ui.px(br ? 18 : 10), ui.px(r), ui.px(24));
         Pen pen = Pen.laden(this);
+        List<String> w = Store.liste(this);
 
-        LinearLayout oben = br ? ui.zeile() : ui.spalte();
-        final ImageView banner = new ImageView(this) {
-            @Override protected void onMeasure(int w, int h) { int b = MeasureSpec.getSize(w); setMeasuredDimension(b, b * 500 / 1600); }
-            @Override protected void onDraw(Canvas c) {
-                float w = getWidth(), h = getHeight(), e = 18 * ui.dp;
-                Path p = new Path(); p.moveTo(e, 0); p.lineTo(w, 0); p.lineTo(w, h - e); p.lineTo(w - e, h); p.lineTo(0, h); p.lineTo(0, e); p.close();
-                c.save(); c.clipPath(p); super.onDraw(c); c.restore();
-            }
-        };
-        banner.setImageResource(R.drawable.banner); banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        banner.setContentDescription("Farbnacht von Tafkardarso. Malen mit Stift, Aquarell, Öl und Vektoren.");
-        LinearLayout k = ui.spalte();
-        k.addView(ui.knopf("Neues Bild", true, this::neu), ui.rand(ui.lp(-1, 52), 0, 0, 0, 8));
-        k.addView(ui.knopf("Datei öffnen", false, () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/zip", "application/octet-stream"}), 1)), ui.rand(ui.lp(-1, 48), 0, 0, 0, 8));
+        LinearLayout oben = ui.zeile();
+        ImageView logo = new ImageView(this); logo.setImageResource(R.mipmap.ic_launcher);
+        oben.addView(logo, ui.lp(40, 40));
+        oben.addView(ui.titel("Farbnacht", br ? 26 : 22), ui.rand(ui.lp(0, -2, 1), 12, 0, 0, 0));
+        oben.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(48, 48));
+        oben.addView(ui.icon(R.drawable.ic_zahnrad, "Einstellungen", () -> einstellungen("optik")), ui.lp(48, 48));
+        l.addView(oben, ui.rand(ui.lp(-1, -2), 0, 0, 0, 10));
+
         String st = pen.kalibriert ? "Stift feinabstimmen" : "Stift einrichten";
-        k.addView(ui.knopf(st, false, () -> startActivity(new Intent(this, Kalibrierung.class).putExtra("fein", pen.kalibriert))), ui.lp(-1, 48));
-        if (br) { oben.addView(banner, ui.rand(ui.lp(0, -2, 2.3f), 0, 0, 18, 0)); oben.addView(k, ui.lp(0, -2, 1)); }
-        else { oben.addView(banner, ui.rand(ui.lp(-1, -2), 0, 0, 0, 14)); oben.addView(k); }
-        l.addView(oben);
+        TextView neu = ui.knopf("Neues Bild", true, this::neu), auf = ui.knopf("Datei öffnen", false, this::oeffnen),
+                stift = ui.knopf(st, false, () -> startActivity(new Intent(this, Kalibrierung.class).putExtra("fein", pen.kalibriert)));
+        if (w.isEmpty()) {
+            // Erster Start: grosses Banner. Sobald es Bilder gibt, haben sie den Platz.
+            LinearLayout b = br ? ui.zeile() : ui.spalte(), k = ui.spalte();
+            k.addView(neu, ui.rand(ui.lp(-1, 56), 0, 0, 0, 8)); k.addView(auf, ui.rand(ui.lp(-1, 48), 0, 0, 0, 8)); k.addView(stift, ui.lp(-1, 48));
+            if (br) { b.addView(banner(), ui.rand(ui.lp(0, -2, 2.3f), 0, 0, 18, 0)); b.addView(k, ui.lp(0, -2, 1)); }
+            else { b.addView(banner(), ui.rand(ui.lp(-1, -2), 0, 0, 0, 14)); b.addView(k); }
+            l.addView(b);
+        } else l.addView(ui.raster(br ? 3 : 1, neu, auf, stift));
         l.addView(Update.karte(this, ui), ui.rand(ui.lp(-1, -2), 0, 16, 0, 0));
 
-        List<String> w = Store.liste(this);
-        LinearLayout kopf = ui.zeile();
-        kopf.addView(ui.titel("Deine Bilder", 21), ui.lp(0, -2, 1));
-        kopf.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(48, 48));
-        l.addView(kopf, ui.rand(ui.lp(-1, -2), 0, 14, 0, 0));
+        l.addView(ui.titel("Deine Bilder", 21), ui.rand(ui.lp(-1, -2), 0, 18, 0, 8));
         if (w.isEmpty()) l.addView(ui.text("Hier erscheinen deine Bilder. Sie werden beim Verlassen automatisch gesichert.", 15, Ui.LEISE));
         else {
-            int sp = Math.max(2, (getResources().getConfiguration().screenWidthDp - 2 * r) / 210);
+            int sp = Math.max(2, (ui.breite() - 2 * r) / 230);
             View[] v = new View[w.size()];
             for (int i = 0; i < v.length; i++) v[i] = bild(w.get(i));
             l.addView(ui.raster(sp, v));
@@ -94,12 +92,30 @@ public final class Galerie extends Activity {
         l.addView(ui.raster(br ? 3 : 1, v));
         TextView u = ui.fett("Über Farbnacht, Impressum und Datenschutz", 14, Ui.EIS);
         u.setPadding(0, ui.px(14), 0, ui.px(14));
-        u.setOnClickListener(x -> ueber());
+        u.setOnClickListener(x -> einstellungen("info"));
         l.addView(u);
         TextView n = ui.fett("Updates", 14, Ui.EIS);
         n.setPadding(0, ui.px(14), 0, ui.px(14));
         n.setOnClickListener(x -> Update.fenster(this, ui));
         l.addView(n);
+    }
+
+    private void einstellungen(String seite) { startActivity(new Intent(this, Einstellungen.class).putExtra("seite", seite)); }
+
+    private void oeffnen() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/zip", "application/octet-stream"}), 1); }
+
+    private View banner() {
+        ImageView banner = new ImageView(this) {
+            @Override protected void onMeasure(int w, int h) { int b = MeasureSpec.getSize(w); setMeasuredDimension(b, b * 500 / 1600); }
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), e = 18 * ui.dp;
+                Path p = new Path(); p.moveTo(e, 0); p.lineTo(w, 0); p.lineTo(w, h - e); p.lineTo(w - e, h); p.lineTo(0, h); p.lineTo(0, e); p.close();
+                c.save(); c.clipPath(p); super.onDraw(c); c.restore();
+            }
+        };
+        banner.setImageResource(R.drawable.banner); banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        banner.setContentDescription("Farbnacht von Tafkardarso. Malen mit Stift, Aquarell, Öl und Vektoren.");
+        return banner;
     }
 
     private View bild(final String id) {
@@ -109,9 +125,13 @@ public final class Galerie extends Activity {
         v.setScaleType(ImageView.ScaleType.CENTER_CROP);
         v.setImageBitmap(BitmapFactory.decodeFile(Store.vorschau(this, id).getPath()));
         final String t = Pen.sp(this).getString("titel." + id, "Ohne Titel");
-        k.addView(v, ui.rand(ui.lp(-1, 128), 0, 0, 6, 0));
+        k.addView(v, ui.rand(ui.lp(-1, 156), 0, 0, 6, 0));
         LinearLayout z = ui.zeile();
-        z.addView(ui.einzeilig(ui.fett(t, 14, Ui.TEXT)), ui.rand(ui.lp(0, -2, 1), 4, 0, 0, 0));
+        LinearLayout n = ui.spalte();
+        n.addView(ui.einzeilig(ui.fett(t, 14, Ui.TEXT)));
+        long zeit = Store.datei(this, id).lastModified();
+        if (zeit > 0) n.addView(ui.einzeilig(ui.text(android.text.format.DateUtils.getRelativeTimeSpanString(zeit, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(), 12, Ui.LEISE)));
+        z.addView(n, ui.rand(ui.lp(0, -2, 1), 4, 0, 0, 0));
         z.addView(ui.icon(R.drawable.ic_loeschen, t + " löschen", () -> ui.dialog("Bild löschen?", ui.text("„" + t + "“ wird endgültig aus Farbnacht entfernt. Exportierte Dateien bleiben erhalten.", 15, Ui.LEISE), "Löschen", () -> { Store.loeschen(this, id); bauen(); }, "Behalten")), ui.lp(44, 44));
         k.addView(z);
         k.setContentDescription(t);
@@ -152,11 +172,5 @@ public final class Galerie extends Activity {
         super.onActivityResult(rq, rs, i);
         if (rq == Update.ERLAUBNIS && getPackageManager().canRequestPackageInstalls()) Update.installieren(this, ui);
         if (rq == 1 && rs == RESULT_OK && i != null && i.getData() != null) startActivity(new Intent(this, Studio.class).setData(i.getData()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-    }
-
-    private void ueber() {
-        String v = "";
-        try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
-        ui.dialog("Farbnacht " + v, ui.text("Mal-App von Tafkardarso. Eigenständig entwickelt, nicht mit Adobe verbunden.\n\nImpressum\nDennis Prohl\ninfo(at)auf-der-nachtschicht.de\n\nDatenschutz\nBilder, Farben und Stift-Einstellungen liegen nur auf diesem Gerät und werden nicht übertragen. Für Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten. Ideen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar. Beim Deinstallieren werden sie gelöscht, exportierte Dateien bleiben erhalten.\n\nSchriften\nExo 2 und IBM Plex Sans, beide unter der SIL Open Font License 1.1.", 15, Ui.LEISE), "Schließen", null, null);
     }
 }

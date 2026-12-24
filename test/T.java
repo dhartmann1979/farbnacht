@@ -55,10 +55,10 @@ public class T {
         for (int i = 0; i < ids.length; i++) {
             s.waehle(s.finde(ids[i])); v.farbe = f[i];
             long a = System.nanoTime();
-            strich(v, linie(300, 190 + i * 125, 1000, 190 + i * 125, .04f, 1), 120, 0, 0);
+            strich(v, linie(370, 225 + i * 121, 1050, 225 + i * 121, .04f, 1), 120, 0, 0);
             System.out.println("ZEIT " + ids[i] + " " + (System.nanoTime() - a) / 1e6 + " ms je 120 Punkte");
         }
-        s.waehle(s.finde("bleistift")); v.farbe = 0xFF1D1B1A; for (int i = 0; i < 8; i++) strich(v, linie(1060 + i * 14, 180, 1000 + i * 14, 300, .5f, .6f), 30, 1.1f, 0);
+        s.waehle(s.finde("bleistift")); v.farbe = 0xFF1D1B1A; for (int i = 0; i < 8; i++) strich(v, linie(1080 + i * 14, 210, 1030 + i * 14, 310, .5f, .6f), 30, 1.1f, 0);
         s.waehle(s.finde("aqua_nass"));
         int[] af = {0xFF1E6BFF, 0xFFFFD21E, 0xFFC1121F};
         for (int i = 0; i < 3; i++) { v.farbe = af[i]; strich(v, linie(1150, 260 + i * 95, 1900, 330 + i * 70, .3f, .9f), 120, 0, 0); laeuft(s, 14); }
@@ -66,7 +66,7 @@ public class T {
         shot(s, "02-nass"); laeuft(s, 500); assertNull("trocknet", s.d.nass);
         s.waehle(s.finde("aqua_lasur")); v.farbe = 0xFF2D5C7F; strich(v, linie(1200, 700, 1850, 720, .2f, 1), 120, 0, 0); laeuft(s, 500);
         s.waehle(s.finde("oel_satt")); v.farbe = 0xFF1E6BFF; strich(v, linie(1200, 900, 1500, 900, .8f, 1), 60, 0, 0); v.farbe = 0xFFFFD21E; strich(v, linie(1850, 910, 1350, 900, .8f, 1), 60, 0, 0);
-        s.waehle(s.finde("wischer")); strich(v, linie(300, 1190, 420, 1420, .8f, 1), 40, 0, 0);
+        s.waehle(s.finde("wischer")); strich(v, linie(400, 1190, 460, 1420, .8f, 1), 40, 0, 0);
         s.waehle(s.finde("v_liner")); v.farbe = 0xFF04051A; strich(v, linie(1200, 1080, 1850, 1080, .02f, 1), 120, 0, 0);
         assertEquals(2, s.d.ebenen.size()); assertEquals(1, s.d.akt().vec.size());
         v.form = CanvasView.Form.ELLIPSE; s.nimm(CanvasView.Werkzeug.FORM); strich(v, linie(1250, 1180, 1500, 1380, 1, 1), 20, 0, 0);
@@ -193,6 +193,45 @@ public class T {
         for (int i = 0; i < Kurse.ALLE.length; i++) for (int k = 1; k < Kurse.ALLE[i].length; k++) { String m = Kurse.ALLE[i][k][2]; if (!m.isEmpty()) assertNotNull(m, s.marke(m)); }
     }
     static long summe(Bitmap b) { int[] z = new int[b.getWidth() * b.getHeight()]; Px.get(b, z, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight()); long s = 0; for (int c : z) s += c >>> 24; return s; }
+
+    /** Setzt die Optik zurueck, weil sie sonst in andere Tests wirkt. */
+    @After public void optikZurueck() { Context c = org.robolectric.RuntimeEnvironment.getApplication(); for (String k : new String[]{"o.welt", "o.akzent"}) Optik.setze(c, k, 0); Optik.setze(c, "o.umgebung", 1); Optik.setze(c, "o.groesse", 1); Optik.setze(c, "o.namen", true); Optik.setze(c, "linkshand", false); }
+    static Einstellungen seite(String s) { return Robolectric.buildActivity(Einstellungen.class, new Intent().putExtra("seite", s)).setup().get(); }
+
+    @Test public void i_einstellungen() throws Exception {
+        Einstellungen e = seite("optik"); shot(e, "70-optik");
+        tipp(e, "Graphit"); assertEquals(1, Optik.welt); shot(e, "71-optik-graphit"); tipp(e, "Tageslicht"); assertEquals(2, Optik.welt); tipp(e, "Glut"); shot(e, "72-optik-hell");
+        tipp(e, "Farbnacht"); tipp(e, "Nachtlicht"); tipp(e, "Stift"); shot(e, "73-stift"); tipp(e, "Nur Stift"); assertEquals(1, Pen.laden(e).finger); tipp(e, "Automatisch");
+        tipp(e, "Assistent starten"); assertEquals(Kalibrierung.class.getName(), Shadows.shadowOf(e).getNextStartedActivity().getComponent().getClassName());
+        tipp(e, "Updates"); shot(e, "74-updates"); tipp(e, "Über"); assertNotNull(finde(e.getWindow().getDecorView(), Einstellungen.WIDMUNG)); Einstellungen.Wandbild w = (Einstellungen.Wandbild) finde(e.getWindow().getDecorView(), "Graffiti: Für Meggy, von Tafkardarso"); assertEquals(1, w.weit, 0); w.leeren(); w.spruehen(.5f); shot(e, "75-widmung-halb"); w.spruehen(1);
+        ShadowLooper.idleMainLooper(4, java.util.concurrent.TimeUnit.SECONDS); shot(e, "76-widmung");
+    }
+
+    @Test public void j_atelier_optik() throws Exception {
+        ActivityController<Studio> c = Robolectric.buildActivity(Studio.class, new Intent()); c.setup(); idle(); Studio s = c.get(); CanvasView v = s.lw;
+        s.waehle(s.finde("gouache")); v.farbe = 0xFFE07A5F; strich(v, linie(500, 500, 1700, 700, .2f, 1), 80, 0, 0);
+        // Schnellzugriff: Pinsel und Stern
+        tipp(s, "Pinsel Tusche"); assertEquals("tusche", v.pinsel.id); s.tafel("pinsel"); tipp(s, "Zeichenkohle in den Schnellzugriff"); assertTrue(s.favorit(s.finde("kohle"))); tipp(s, "Zeichenkohle aus dem Schnellzugriff nehmen"); assertFalse(s.favorit(s.finde("kohle"))); s.schliessen();
+        tipp(s, "Farbe #C1121F"); assertEquals(0xFFC1121F, v.farbe);
+        // Farbtafel: Regler, eigene Palette, zurueck zur vorherigen Farbe
+        s.tafel("farbe"); tipp(s, "Regler"); shot(s, "80-farbregler"); tipp(s, "Aktuelle Farbe in die eigene Palette"); assertEquals("ffc1121f", Pen.sp(s).getString("palette", "")); tipp(s, "Farbe #1E6BFF"); assertEquals(0xFF1E6BFF, v.farbe); tipp(s, "Zurück zur vorherigen Farbe"); assertEquals(0xFFC1121F, v.farbe); tipp(s, "Farbrad"); s.schliessen();
+        // Deckkraft einer Ebene laesst sich zuruecknehmen
+        s.tafel("ebenen"); Ui.Bahn b = (Ui.Bahn) finde(s.tafelRahmen, "Deckkraft"); assertNotNull(b); int n = s.d.rueck.size(); b.c.accept(.4f); b.c.accept(.3f); b.fertig.run(); assertEquals(n + 1, s.d.rueck.size()); assertEquals(.3f, s.d.akt().deckkraft, .001); s.aktion(3); assertEquals(1, s.d.akt().deckkraft, .001); s.schliessen();
+        // Nur Leinwand
+        tipp(s, "Nur Leinwand"); assertEquals(View.GONE, s.kopf.getVisibility()); shot(s, "81-frei"); s.onBackPressed(); assertEquals(View.VISIBLE, s.kopf.getVisibility()); assertFalse(s.isFinishing());
+        for (int i = 1; i < 3; i++) { c.pause(); Optik.setze(s, "o.welt", i); c.resume(); idle(); s.tafel(i == 1 ? "ebenen" : "pinsel"); shot(s, "82-welt" + i); s.schliessen(); }
+        c.pause(); Optik.setze(s, "o.welt", 0); Optik.setze(s, "o.groesse", 2); Optik.setze(s, "linkshand", true); c.resume(); idle(); s.tafel("mehr"); shot(s, "83-gross-links"); s.schliessen();
+        c.pause(); Optik.setze(s, "o.groesse", 0); Optik.setze(s, "o.namen", false); Optik.setze(s, "linkshand", false); c.resume(); idle(); shot(s, "84-kompakt");
+        for (int i = 0; i < 3; i++) for (String t : new String[]{"pinsel", "farbe", "ebenen", "hilfen", "export", "lernen", "mehr"}) { s.tafel(t); idle(); s.schliessen(); }
+        // Mit Bildern zeigt die Galerie die Bilder zuerst
+        for (int i = 0; i < 3; i++) { s.d.id = "w" + i; s.d.titel = new String[]{"Hafen bei Nacht", "Skizze", "Meggy"}[i]; Store.sichern(s, s.d); }
+        Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); shot(g, "85-galerie"); tipp(g, "Einstellungen"); assertEquals(Einstellungen.class.getName(), Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
+    }
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi") public void k_handy_einstellungen() throws Exception {
+        Einstellungen e = seite("optik"); shot(e, "90-handy-optik"); tipp(e, "Über"); ShadowLooper.idleMainLooper(4, java.util.concurrent.TimeUnit.SECONDS); shot(e, "91-handy-info"); tipp(e, "Stift"); shot(e, "92-handy-stift");
+        Studio s = studio(new Intent()); s.tafel("farbe"); shot(s, "93-handy-farbe"); s.schliessen(); s.tafel("mehr"); shot(s, "94-handy-menue");
+    }
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi") public void e_handy() throws Exception {
         Studio s = studio(new Intent().putExtra("w", 1080).putExtra("h", 1440)); strich(s.lw, linie(300, 900, 900, 1200, .1f, .9f), 60, 0, 0); shot(s, "40-handy"); s.tafel("pinsel"); shot(s, "41-handy-pinsel"); 

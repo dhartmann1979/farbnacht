@@ -19,9 +19,13 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     CanvasView lw;
     Pen pen;
     List<Brush> pinsel;
-    FrameLayout wurzel, tafelRahmen, kontext;
-    LinearLayout kopf, leiste;
-    TextView druckAnzeige, titel;
+    FrameLayout wurzel, tafelRahmen, kontext, freiRahmen, leisteRahmen;
+    LinearLayout kopf, leiste, schnell, regler;
+    TextView titel, wGroesse, wDeck, nDeck, wZoom;
+    private Druckfeld druckAnzeige;
+    private int gebaut;
+    boolean frei;
+    int farbeAlt;
     ImageView bUndo, bRedo;
     View farbknopf;
     Ui.Bahn bGroesse, bDeck;
@@ -31,6 +35,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     private boolean laedt;
     private Export.Fmt exFmt;
     private boolean exPapier = true;
+    private Runnable spaeter;
     private final Map<String, Bitmap> proben = new HashMap<>();
     private final Map<String, View> marken = new HashMap<>();
     List<Integer> zuletzt = new ArrayList<>();
@@ -48,11 +53,13 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         for (String s : sp.getString("farben", "").split(" ")) if (!s.isEmpty()) zuletzt.add((int) Long.parseLong(s, 16));
         lw = new CanvasView(this);
         lw.wirt = this; lw.pen = pen;
+        lw.addOnLayoutChangeListener((v, l, t, r, u, a, x, y, z) -> v.post(this::zoomZeigen));
         lw.farbe = sp.getInt("farbe", 0xFF1E6BFF);
         lw.pinsel = finde(sp.getString("pinsel", "bleistift"));
-        lw.letzter = finde("aqua_nass");
+        lw.letzter = lw.pinsel.gruppe.equals("Radierer") || lw.pinsel.gruppe.equals("Wischer") ? finde("bleistift") : lw.pinsel;
         lw.radierer = finde("radierer");
         kurse = new Kurse(this);
+        if (b != null && b.getString("exFmt") != null) { exFmt = Export.Fmt.valueOf(b.getString("exFmt")); exPapier = b.getBoolean("exPapier"); }
         bauen();
         final String id = b != null && b.getString("id") != null ? b.getString("id") : getIntent().getStringExtra("id");
         final int kurs = b == null ? getIntent().getIntExtra("kurs", -1) : -1;
@@ -107,156 +114,322 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         }).copy(Bitmap.Config.ARGB_8888, true);
     }
 
-    void setzen(Doc g) { d = g; lw.setze(g); titel.setText(g.titel); zustand(); }
+    void setzen(Doc g) { d = g; lw.setze(g); titel.setText(g.titel); zustand(); zoomZeigen(); if (spaeter != null) { Runnable r = spaeter; spaeter = null; r.run(); } }
 
     Brush finde(String id) { for (Brush b : pinsel) if (b.id.equals(id)) return b; return pinsel.get(6); }
 
     // ---------- Aufbau ----------
+    /** Neue Farbwelt oder Groesse uebernehmen. */
+    private void neuAussehen() { ui = new Ui(this); proben.clear(); bauen(); }
+
     void bauen() {
+        gebaut = Optik.stand;
         marken.clear();
         if (lw.getParent() != null) ((ViewGroup) lw.getParent()).removeView(lw);
         FrameLayout aussen = new FrameLayout(this);
-        aussen.setBackgroundResource(R.drawable.himmel);
+        if (Optik.umgebungsFarbe() == 0) ui.hintergrund(aussen); else aussen.setBackgroundColor(Optik.umgebungsFarbe());
         wurzel = new FrameLayout(this);
         aussen.addView(lw, new FrameLayout.LayoutParams(-1, -1));
         aussen.addView(wurzel, new FrameLayout.LayoutParams(-1, -1));
-        boolean br = breit();
+        final boolean br = breit(), links = Optik.linkshand;
+        final int hKopf = br ? 56 : 50, bLeiste = br ? (Optik.namen ? 72 : 60) : 0, hLeiste = br ? 0 : Optik.namen ? 62 : 56;
 
-        kopf = ui.zeile();
-        kopf.setPadding(ui.px(6), 0, ui.px(6), 0);
-        kopf.setBackgroundColor(0xE6070B2A);
-        kopf.setClickable(true);
-        kopf.addView(ui.icon(R.drawable.ic_zurueck, "Speichern und zur Galerie", this::onBackPressed), ui.lp(46, 50));
-        titel = ui.einzeilig(ui.titel(d == null ? "" : d.titel, br ? 18 : 15));
-        titel.setOnClickListener(v -> umbenennen());
-        titel.setContentDescription(null);
-        kopf.addView(titel, ui.rand(ui.lp(0, -2, 1), 6, 0, 6, 0));
-        if (br) {
-            druckAnzeige = ui.fett("", 13, Ui.LEISE);
-            druckAnzeige.setGravity(Gravity.CENTER); druckAnzeige.setPadding(ui.px(14), 0, ui.px(14), 0);
-            druckAnzeige.setBackground(ui.feld(false));
-            druckAnzeige.setOnClickListener(v -> startActivity(new Intent(this, Kalibrierung.class)));
-            druckText();
-            kopf.addView(druckAnzeige, ui.rand(ui.lp(214, 36), 0, 0, 8, 0));
-        } else druckAnzeige = null;
-        bUndo = ui.icon(R.drawable.ic_undo, "Rückgängig", () -> aktion(3)); marke("undo", bUndo);
-        bRedo = ui.icon(R.drawable.ic_redo, "Wiederholen", () -> aktion(7));
-        kopf.addView(bUndo, ui.lp(br ? 48 : 42, 50)); kopf.addView(bRedo, ui.lp(br ? 48 : 42, 50));
-        kopf.addView(marke("symmetrie", ui.icon(R.drawable.ic_symmetrie, "Symmetrie und Hilfen", () -> tafel("hilfen"))), ui.lp(br ? 48 : 42, 50));
-        kopf.addView(marke("export", ui.icon(R.drawable.ic_export, "Speichern und teilen", () -> tafel("export"))), ui.lp(br ? 48 : 42, 50));
-        kopf.addView(marke("hilfe", ui.icon(R.drawable.ic_schule, "Lernen", () -> tafel("lernen"))), ui.lp(br ? 48 : 42, 50));
-        if (br) kopf.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(48, 50));
-        kopf.addView(marke("mehr", ui.icon(R.drawable.ic_mehr, "Mehr", () -> tafel("mehr"))), ui.lp(br ? 48 : 40, 50));
-        wurzel.addView(kopf, new FrameLayout.LayoutParams(-1, ui.px(50), Gravity.TOP));
+        kopfBauen(br, hKopf);
+        wurzel.addView(kopf, new FrameLayout.LayoutParams(-1, ui.px(hKopf), Gravity.TOP));
 
         leiste = ui.spalte();
-        if (!br) leiste.setOrientation(LinearLayout.HORIZONTAL);
         leiste.setGravity(Gravity.CENTER);
-        leiste.setBackgroundColor(0xE6070B2A);
-        leiste.setClickable(true);
-        boolean links = Pen.sp(this).getBoolean("linkshand", false);
+        FrameLayout roller;
+        FrameLayout.LayoutParams p;
         if (br) {
-            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ui.px(60), -1, links ? Gravity.RIGHT : Gravity.LEFT);
-            p.topMargin = ui.px(50);
-            wurzel.addView(leiste, p);
+            ScrollView v = new ScrollView(this); v.setVerticalScrollBarEnabled(false); v.setFillViewport(true); roller = v;
+            leiste.setPadding(0, ui.px(6), 0, ui.px(6));
+            v.addView(leiste, new FrameLayout.LayoutParams(-1, -2));
+            p = new FrameLayout.LayoutParams(ui.px(bLeiste), -1, links ? Gravity.RIGHT : Gravity.LEFT);
+            p.topMargin = ui.px(hKopf);
         } else {
-            HorizontalScrollView h = new HorizontalScrollView(this);
-            h.setHorizontalScrollBarEnabled(false); h.setFillViewport(true); h.setBackgroundColor(0xE6070B2A);
-            leiste.setBackgroundColor(0);
+            leiste.setOrientation(LinearLayout.HORIZONTAL);
+            HorizontalScrollView h = new HorizontalScrollView(this); h.setHorizontalScrollBarEnabled(false); h.setFillViewport(true); roller = h;
             h.addView(leiste, new FrameLayout.LayoutParams(-2, -1));
-            wurzel.addView(h, new FrameLayout.LayoutParams(-1, ui.px(56), Gravity.BOTTOM));
+            p = new FrameLayout.LayoutParams(-1, ui.px(hLeiste), Gravity.BOTTOM);
         }
+        roller.setBackgroundColor(Ui.LEISTE); roller.setClickable(true);
+        leisteRahmen = roller;
+        wurzel.addView(roller, p);
         werkzeuge();
-
-        // Groesse und Deckkraft in Reichweite der freien Hand
-        LinearLayout sl = ui.spalte();
-        sl.setGravity(Gravity.CENTER_HORIZONTAL);
-        sl.setBackground(ui.tafel());
-        sl.setClickable(true);
-        sl.setPadding(0, ui.px(12), 0, ui.px(8));
-        bGroesse = new Ui.Bahn(this, true, 1, 300, 20, true, ui.dp); bGroesse.setContentDescription("Pinselgröße");
-        bDeck = new Ui.Bahn(this, true, .02f, 1, 1, false, ui.dp); bDeck.setContentDescription("Deckkraft oder Farbmenge");
-        int hoehe = Px.clamp((getResources().getConfiguration().screenHeightDp - 300) / 2, 70, 190);
-        sl.addView(ui.text("Größe", 11, Ui.LEISE), ui.lp(-2, -2)); sl.addView(marke("groesse", bGroesse), ui.lp(44, hoehe));
-        sl.addView(ui.text("Stärke", 11, Ui.LEISE), ui.rand(ui.lp(-2, -2), 0, 8, 0, 0)); sl.addView(bDeck, ui.lp(44, hoehe));
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ui.px(50), -2, Gravity.CENTER_VERTICAL | (links ? Gravity.RIGHT : Gravity.LEFT));
-        if (links) p.rightMargin = ui.px(br ? 68 : 6); else p.leftMargin = ui.px(br ? 68 : 6);
-        wurzel.addView(sl, p);
-        bGroesse.c = v -> { lw.pinsel.groesse = v; lw.zeigeGroesse(true); };
-        bGroesse.fertig = () -> { lw.zeigeGroesse(false); lw.pinsel.sichern(Pen.sp(this)); ereignis("groesse"); };
-        bDeck.c = this::staerke;
-        bDeck.fertig = () -> lw.pinsel.sichern(Pen.sp(this));
+        reglerBauen(br, links, bLeiste);
 
         kontext = new FrameLayout(this);
         FrameLayout.LayoutParams k = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        k.setMargins(ui.px(8), 0, ui.px(8), ui.px(br ? 14 : 64));
+        k.setMargins(ui.px(8), 0, ui.px(8), ui.px(br ? 14 : hLeiste + 8));
         wurzel.addView(kontext, k);
         tafelRahmen = new FrameLayout(this);
         wurzel.addView(tafelRahmen, new FrameLayout.LayoutParams(-1, -1));
+        freiRahmen = new FrameLayout(this);
+        wurzel.addView(freiRahmen, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | (links ? Gravity.LEFT : Gravity.RIGHT)));
         kurse.anbringen();
         setContentView(aussen);
         ui.vollbild(wurzel, true);
-        lw.randO = ui.px(50); lw.randU = br ? 0 : ui.px(56);
-        lw.randL = br && !links ? ui.px(60) : 0; lw.randR = br && links ? ui.px(60) : 0;
+        raender();
         lw.einpassen();
         pinselZeigen();
         kontextZeigen();
         if (d != null) zustand();
         if (offen != null) { String o = offen; offen = null; tafel(o); }
+        if (frei) freieLeinwand(true);
+        zoomZeigen();
     }
 
-    private void staerke(float v) {
-        Brush b = lw.pinsel;
-        if (b.art == Brush.Art.AQUARELL || b.art == Brush.Art.OEL || b.art == Brush.Art.WISCH) b.fluss = v; else b.deck = v;
+    /** Das Blatt liegt neben Werkzeugen und Reglern, nicht darunter. */
+    private void raender() {
+        boolean br = breit(), links = Optik.linkshand;
+        int seite = br && !frei ? ui.px((Optik.namen ? 72 : 60) + 72) : 0;
+        lw.randO = frei ? 0 : ui.px(br ? 56 : 50); lw.randU = br || frei ? 0 : ui.px(Optik.namen ? 62 : 56);
+        lw.randL = links ? 0 : seite; lw.randR = links ? seite : 0;
+    }
+
+    private void kopfBauen(boolean br, int h) {
+        kopf = ui.zeile();
+        kopf.setPadding(ui.px(6), 0, ui.px(6), 0);
+        kopf.setBackgroundColor(Ui.LEISTE);
+        kopf.setClickable(true);
+        int b = br ? 46 : 42;
+        kopf.addView(ui.icon(R.drawable.ic_zurueck, "Speichern und zur Galerie", this::onBackPressed), ui.lp(b, h));
+        titel = ui.einzeilig(ui.titel(d == null ? "" : d.titel, br ? 18 : 15));
+        titel.setGravity(Gravity.CENTER_VERTICAL);
+        titel.setOnClickListener(v -> umbenennen());
+        kopf.addView(titel, ui.rand(ui.lp(0, -1, 1), 4, 0, 8, 0));
+        schnell = null; druckAnzeige = null;
+        if (br) {
+            // Was neben Titel und Knoepfen uebrig bleibt, teilen sich Lieblingspinsel und letzte Farben
+            int platz = ui.breite() - 14 - 8 * b - 150 - (Optik.druck ? 118 : 0);
+            nPinsel = Math.min(4, platz / 76); nFarben = Math.min(6, (platz - nPinsel * 76 - 12) / 34);
+            if (Optik.schnell && nPinsel > 0) { schnell = ui.zeile(); kopf.addView(schnell, ui.lp(-2, -1)); schnellZeigen(); }
+            if (Optik.druck) {
+                druckAnzeige = new Druckfeld();
+                druckAnzeige.setOnClickListener(v -> einstellungen("stift"));
+                druckText();
+                kopf.addView(druckAnzeige, ui.rand(ui.lp(108, 38), 6, 0, 4, 0));
+            }
+        }
+        bUndo = ui.icon(R.drawable.ic_undo, "Rückgängig", () -> aktion(3));
+        bRedo = ui.icon(R.drawable.ic_redo, "Wiederholen", () -> aktion(7));
+        kopf.addView(marke("undo", bUndo), ui.lp(b, h)); kopf.addView(bRedo, ui.lp(b, h));
+        kopf.addView(marke("hilfen", ui.icon(R.drawable.ic_symmetrie, "Symmetrie und Lineal", () -> tafel("hilfen"))), ui.lp(b, h));
+        if (br) kopf.addView(ui.icon(R.drawable.ic_vollbild, "Nur Leinwand", () -> freieLeinwand(true)), ui.lp(b, h));
+        kopf.addView(marke("export", ui.icon(R.drawable.ic_export, "Speichern und teilen", () -> tafel("export"))), ui.lp(b, h));
+        if (br) kopf.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(b, h));
+        kopf.addView(marke("mehr", ui.icon(R.drawable.ic_mehr, "Menü", () -> tafel("mehr"))), ui.lp(b, h));
+    }
+
+    /** Zeigt den Druck als Zahl und als Balken. */
+    private final class Druckfeld extends TextView {
+        private final Paint q = new Paint();
+        float wert;
+        Druckfeld() {
+            super(Studio.this);
+            setTypeface(ui.fett("", 1, 0).getTypeface()); ui.schrift(this, 12); setTextColor(Ui.LEISE); setGravity(Gravity.CENTER); setSingleLine(true);
+            setBackground(ui.feld(false));
+        }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            float h = 3 * ui.dp, r = 10 * ui.dp, w = getWidth() - 2 * r, y = getHeight() - 6 * ui.dp;
+            q.setColor(Ui.BAHN); c.drawRect(r, y, r + w, y + h, q);
+            q.setColor(Ui.EIS); c.drawRect(r, y, r + w * wert, y + h, q);
+        }
+    }
+
+    // ---------- Schnellzugriff ----------
+    private int nPinsel, nFarben;
+
+    List<String> favoriten() { return new ArrayList<>(Arrays.asList(Pen.sp(this).getString("favoriten", "bleistift tusche aqua_nass oel_satt").split(" "))); }
+
+    boolean favorit(Brush b) { return favoriten().contains(b.id); }
+
+    void favoritUm(Brush b) {
+        List<String> f = favoriten();
+        if (!f.remove(b.id)) f.add(b.id);
+        f.remove("");
+        Pen.sp(this).edit().putString("favoriten", String.join(" ", f)).apply();
+        schnellZeigen();
+    }
+
+    /** Lieblingspinsel und letzte Farben im Kopf. Der aktuelle Pinsel ist immer dabei. */
+    void schnellZeigen() {
+        if (schnell == null) return;
+        schnell.removeAllViews();
+        List<Brush> l = new ArrayList<>();
+        for (String s : favoriten()) for (Brush b : pinsel) if (b.id.equals(s)) l.add(b);
+        while (l.size() > nPinsel) l.remove(l.size() - 1);
+        if (!l.contains(lw.letzter)) { if (l.size() >= nPinsel) l.remove(l.size() - 1); l.add(0, lw.letzter); }
+        for (final Brush b : l) {
+            boolean an = b == lw.pinsel && lw.werkzeug == CanvasView.Werkzeug.PINSEL;
+            LinearLayout k = ui.spalte();
+            k.setGravity(Gravity.CENTER); k.setPadding(ui.px(3), ui.px(2), ui.px(3), ui.px(2));
+            k.setBackground(an ? ui.feld(true) : ui.iconGrund());
+            ImageView v = new ImageView(this); v.setImageBitmap(probe(b));
+            k.addView(v, ui.lp(-1, 22));
+            TextView t = ui.einzeilig(ui.text(b.name, 10, an ? Ui.TEXT : Ui.LEISE));
+            k.addView(t, ui.lp(-2, -2));
+            k.setContentDescription("Pinsel " + b.name); k.setSelected(an);
+            ui.klick(k, () -> { waehle(b); tafelNeu(); });
+            schnell.addView(k, ui.rand(ui.lp(74, 46), 1, 0, 1, 0));
+        }
+        if (nFarben < 1) return;
+        View tr = new View(this); tr.setBackgroundColor(Ui.LINIE); schnell.addView(tr, ui.rand(ui.lp(1, 28), 5, 0, 5, 0));
+        List<Integer> f = new ArrayList<>(zuletzt);
+        for (int x : new int[]{0xFF1D1B1A, 0xFF1E6BFF, 0xFFC1121F, 0xFFE9C46A, 0xFF5E7348, 0xFFF4F8FF}) if (f.size() < nFarben && !f.contains(x)) f.add(x);
+        for (int i = 0; i < Math.min(nFarben, f.size()); i++) {
+            final int c = f.get(i);
+            FrameLayout r = new FrameLayout(this);
+            View v = new View(this); v.setBackground(new Ui.Schnitt(6 * ui.dp, (c == lw.farbe ? 2 : 1) * ui.dp, new int[]{c}, new int[]{c == lw.farbe ? Ui.EIS : Ui.LINIE}));
+            r.addView(v, new FrameLayout.LayoutParams(ui.px(25), ui.px(25), Gravity.CENTER));
+            r.setContentDescription(String.format("Farbe #%06X", c & 0xFFFFFF));
+            ui.klick(r, () -> { lw.farbe = c; farbeMerken(); farbknopf.invalidate(); schnellZeigen(); tafelNeu(); ereignis("farbe"); });
+            schnell.addView(r, ui.lp(34, 46));
+        }
+    }
+
+    private void farbeMerken() { Pen.sp(this).edit().putInt("farbe", lw.farbe).apply(); }
+
+    // ---------- Regler in Reichweite der freien Hand ----------
+    private void reglerBauen(boolean br, boolean links, int bLeiste) {
+        LinearLayout sl = ui.spalte();
+        regler = sl;
+        sl.setGravity(Gravity.CENTER_HORIZONTAL);
+        sl.setBackground(ui.tafel());
+        sl.setClickable(true);
+        sl.setPadding(0, ui.px(10), 0, ui.px(6));
+        bGroesse = new Ui.Bahn(this, true, 1, 300, 20, true, ui.dp); bGroesse.setContentDescription("Pinselgröße");
+        bDeck = new Ui.Bahn(this, true, .02f, 1, 1, false, ui.dp); bDeck.setContentDescription("Deckkraft oder Farbmenge");
+        int hoehe = Px.clamp((ui.hoehe() - (br ? 330 : 390)) / 2, 60, 200);
+        nDeck = ui.text("", 10.5f, Ui.LEISE); wGroesse = ui.fett("", 12.5f, Ui.TEXT); wDeck = ui.fett("", 12.5f, Ui.TEXT);
+        sl.addView(ui.text("Größe", 10.5f, Ui.LEISE), ui.lp(-2, -2)); sl.addView(wGroesse, ui.lp(-2, -2));
+        sl.addView(marke("groesse", bGroesse), ui.lp(48, hoehe));
+        sl.addView(nDeck, ui.rand(ui.lp(-2, -2), 0, 10, 0, 0)); sl.addView(wDeck, ui.lp(-2, -2));
+        sl.addView(bDeck, ui.lp(48, hoehe));
+        if (br) {
+            View tr = new View(this); tr.setBackgroundColor(Ui.LINIE); sl.addView(tr, ui.rand(ui.lp(36, 1), 0, 6, 0, 2));
+            wZoom = ui.fett("", 12.5f, Ui.LEISE); wZoom.setGravity(Gravity.CENTER);
+            wZoom.setBackground(ui.iconGrund()); wZoom.setTooltipText("Ansicht einpassen");
+            ui.klick(wZoom, () -> { lw.einpassen(); zoomZeigen(); });
+            sl.addView(wZoom, ui.lp(54, 40));
+        } else wZoom = null;
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ui.px(60), -2, Gravity.CENTER_VERTICAL | (links ? Gravity.RIGHT : Gravity.LEFT));
+        int m = ui.px(br ? bLeiste + 6 : 6);
+        if (links) p.rightMargin = m; else p.leftMargin = m;
+        p.topMargin = ui.px(br ? 28 : 0);
+        wurzel.addView(sl, p);
+        bGroesse.c = v -> { lw.pinsel.groesse = v; lw.zeigeGroesse(true); werteZeigen(); };
+        bGroesse.fertig = () -> { lw.zeigeGroesse(false); lw.pinsel.sichern(Pen.sp(this)); ereignis("groesse"); };
+        bDeck.c = v -> { staerke(v); werteZeigen(); };
+        bDeck.fertig = () -> lw.pinsel.sichern(Pen.sp(this));
+    }
+
+    void zoomZeigen() {
+        if (wZoom == null) return;
+        int z = Math.round(lw.zoom() * 100);
+        wZoom.setText(z + " %"); wZoom.setContentDescription("Zoom " + z + " Prozent, Ansicht einpassen");
+    }
+
+    private static boolean ueberFluss(Brush b) { return b.art == Brush.Art.AQUARELL || b.art == Brush.Art.OEL || b.art == Brush.Art.WISCH; }
+
+    private void staerke(float v) { Brush b = lw.pinsel; if (ueberFluss(b)) b.fluss = v; else b.deck = v; }
+
+    // ---------- Nur Leinwand ----------
+    /** Blendet alles ausser dem Blatt aus. Zurueck geht es mit dem Knopf, der Zurueck-Taste oder vier Fingern. */
+    void freieLeinwand(boolean an) {
+        frei = an;
+        if (an) schliessen();
+        int v = an ? View.GONE : View.VISIBLE;
+        kopf.setVisibility(v); leisteRahmen.setVisibility(v); regler.setVisibility(v); kontext.setVisibility(v);
+        freiRahmen.removeAllViews();
+        if (an) {
+            LinearLayout z = ui.zeile();
+            z.setBackground(ui.tafel()); z.setAlpha(.82f);
+            z.addView(ui.icon(R.drawable.ic_undo, "Rückgängig", () -> aktion(3)), ui.lp(46, 46));
+            z.addView(ui.icon(R.drawable.ic_zu, "Werkzeuge wieder zeigen", () -> freieLeinwand(false)), ui.lp(46, 46));
+            freiRahmen.addView(z, new FrameLayout.LayoutParams(-2, -2));
+            freiRahmen.setPadding(ui.px(10), ui.px(10), ui.px(10), 0);
+        }
+        raender();
+        lw.einpassen(); zoomZeigen();
     }
 
     View marke(String n, View v) { marken.put(n, v); return v; }
     View marke(String n) { return marken.get(n); }
+
+    void einstellungen(String seite) { startActivity(new Intent(this, Einstellungen.class).putExtra("seite", seite)); }
 
     private void werkzeuge() {
         leiste.removeAllViews();
         CanvasView.Werkzeug w = lw.werkzeug;
         String g = lw.pinsel.gruppe;
         boolean p = w == CanvasView.Werkzeug.PINSEL;
-        werk("pinsel", R.drawable.ic_pinsel, "Pinsel", p && !g.equals("Radierer") && !g.equals("Wischer"), () -> {
+        werk("pinsel", R.drawable.ic_pinsel, "Pinsel", null, p && !g.equals("Radierer") && !g.equals("Wischer"), () -> {
             if (lw.werkzeug == CanvasView.Werkzeug.PINSEL && !lw.pinsel.gruppe.equals("Radierer") && !lw.pinsel.gruppe.equals("Wischer")) tafel("pinsel");
             else waehle(lw.letzter);
         });
-        werk("radierer", R.drawable.ic_radierer, "Radierer", p && g.equals("Radierer"), () -> { if (lw.pinsel.gruppe.equals("Radierer") && lw.werkzeug == CanvasView.Werkzeug.PINSEL) tafel("pinsel"); else waehle(lw.radierer); });
-        werk("wischer", R.drawable.ic_wischer, "Wischer", p && g.equals("Wischer"), () -> { if (lw.pinsel.gruppe.equals("Wischer") && lw.werkzeug == CanvasView.Werkzeug.PINSEL) tafel("pinsel"); else waehle(finde("wischer")); });
-        werk("fuellen", R.drawable.ic_fuellen, "Füllen", w == CanvasView.Werkzeug.FUELLEN, () -> nimm(CanvasView.Werkzeug.FUELLEN));
-        werk("form", R.drawable.ic_form, "Formen", w == CanvasView.Werkzeug.FORM, () -> nimm(CanvasView.Werkzeug.FORM));
-        werk("auswahl", R.drawable.ic_auswahl, "Auswahl", w == CanvasView.Werkzeug.AUSWAHL, () -> nimm(CanvasView.Werkzeug.AUSWAHL));
-        werk("trafo", R.drawable.ic_trafo, "Transformieren", w == CanvasView.Werkzeug.TRAFO, () -> trafo(null, null));
-        werk("pipette", R.drawable.ic_pipette, "Pipette", w == CanvasView.Werkzeug.PIPETTE, () -> nimm(CanvasView.Werkzeug.PIPETTE));
-        werk("hand", R.drawable.ic_hand, "Hand", w == CanvasView.Werkzeug.HAND, () -> nimm(CanvasView.Werkzeug.HAND));
+        werk("radierer", R.drawable.ic_radierer, "Radierer", null, p && g.equals("Radierer"), () -> { if (lw.pinsel.gruppe.equals("Radierer") && lw.werkzeug == CanvasView.Werkzeug.PINSEL) tafel("pinsel"); else waehle(lw.radierer); });
+        werk("wischer", R.drawable.ic_wischer, "Wischer", null, p && g.equals("Wischer"), () -> { if (lw.pinsel.gruppe.equals("Wischer") && lw.werkzeug == CanvasView.Werkzeug.PINSEL) tafel("pinsel"); else waehle(finde("wischer")); });
+        werk("fuellen", R.drawable.ic_fuellen, "Füllen", null, w == CanvasView.Werkzeug.FUELLEN, () -> nimm(CanvasView.Werkzeug.FUELLEN));
+        trenner();
+        werk("form", R.drawable.ic_form, "Formen", null, w == CanvasView.Werkzeug.FORM, () -> nimm(CanvasView.Werkzeug.FORM));
+        werk("auswahl", R.drawable.ic_auswahl, "Auswahl", null, w == CanvasView.Werkzeug.AUSWAHL, () -> nimm(CanvasView.Werkzeug.AUSWAHL));
+        werk("trafo", R.drawable.ic_trafo, "Transformieren", "Transform.", w == CanvasView.Werkzeug.TRAFO, () -> trafo(null, null));
+        trenner();
+        werk("pipette", R.drawable.ic_pipette, "Pipette", null, w == CanvasView.Werkzeug.PIPETTE, () -> nimm(CanvasView.Werkzeug.PIPETTE));
+        werk("hand", R.drawable.ic_hand, "Hand", null, w == CanvasView.Werkzeug.HAND, () -> nimm(CanvasView.Werkzeug.HAND));
+        trenner();
         farbknopf = new View(this) {
             final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas c) {
-                float cx = getWidth() / 2f, cy = getHeight() / 2f, r = 16 * ui.dp, e = r * .55f;
+                float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cy, 17 * ui.dp) - 2 * ui.dp, e = r * .55f;
                 Path z = new Path(); z.moveTo(cx - r + e, cy - r); z.lineTo(cx + r - e, cy - r); z.lineTo(cx + r, cy - r + e); z.lineTo(cx + r, cy + r - e); z.lineTo(cx + r - e, cy + r); z.lineTo(cx - r + e, cy + r); z.lineTo(cx - r, cy + r - e); z.lineTo(cx - r, cy - r + e); z.close();
                 q.setStyle(Paint.Style.FILL); q.setColor(lw.farbe); c.drawPath(z, q);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2.2f * ui.dp); q.setColor(Ui.TEXT); c.drawPath(z, q);
             }
         };
-        farbknopf.setContentDescription("Farbe wählen"); farbknopf.setFocusable(true);
-        farbknopf.setOnClickListener(v -> tafel("farbe"));
-        leiste.addView(marke("farbe", farbknopf), ui.lp(50, breit() ? 54 : 56));
-        leiste.addView(marke("ebenen", ui.icon(R.drawable.ic_ebenen, "Ebenen", () -> tafel("ebenen"))), ui.lp(50, breit() ? 50 : 56));
+        werk("farbe", farbknopf, "Farbe", "Farbe wählen", false, () -> tafel("farbe"));
+        werk("ebenen", R.drawable.ic_ebenen, "Ebenen", null, false, () -> tafel("ebenen"));
+        offeneZeigen();
     }
 
-    private void werk(String n, int res, String s, boolean an, Runnable r) {
-        ImageView v = ui.icon(res, s, r);
-        if (an) { v.setBackground(ui.feld(true)); v.setColorFilter(Ui.EIS); v.setSelected(true); }
-        int h = Px.clamp((getResources().getConfiguration().screenHeightDp - 180) / 9, 38, 52);
-        leiste.addView(marke(n, v), ui.rand(ui.lp(48, breit() ? h : 48), 1, 1, 1, 1));
+    private void trenner() {
+        View t = new View(this); t.setBackgroundColor(Ui.mix(Ui.TAFEL, Ui.LINIE, .6f));
+        leiste.addView(t, breit() ? ui.rand(ui.lp(34, 1), 0, 4, 0, 4) : ui.rand(ui.lp(1, 30), 3, 0, 3, 0));
+    }
+
+    private void werk(String n, int res, String s, String kurz, boolean an, Runnable r) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(res); v.setScaleType(ImageView.ScaleType.CENTER); v.setColorFilter(an ? Ui.EIS : Ui.TEXT);
+        werk(n, v, kurz == null ? s : kurz, s, an, r);
+    }
+
+    private void werk(String n, View bild, String name, String hinweis, boolean an, Runnable r) {
+        boolean br = breit();
+        LinearLayout k = ui.spalte();
+        k.setGravity(Gravity.CENTER);
+        k.setBackground(an ? ui.feld(true) : ui.iconGrund()); k.setSelected(an);
+        k.setContentDescription(hinweis); k.setTooltipText(hinweis);
+        ui.klick(k, r);
+        int h = br ? Px.clamp((ui.hoehe() - 56 - 12 - 27 - 22) / 11, 40, Optik.namen ? 58 : 54) : -1;
+        boolean text = Optik.namen && (!br || h >= 46);
+        k.addView(bild, ui.lp(-1, text ? 26 : 34));
+        if (text) { TextView t = ui.einzeilig(ui.text(name, 10.5f, an ? Ui.TEXT : Ui.LEISE)); t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); k.addView(t, ui.lp(-2, -2)); }
+        leiste.addView(marke(n, k), ui.rand(ui.lp(br ? (Optik.namen ? 66 : 50) : Optik.namen ? 62 : 48, h), 1, 1, 1, 1));
+    }
+
+    /** Hebt den Knopf der offenen Tafel hervor. */
+    private void offeneZeigen() {
+        for (String n : new String[]{"farbe", "ebenen", "hilfen", "export", "mehr"}) { View v = marke(n); if (v != null) v.setBackground(n.equals(offen) ? ui.feld(true) : ui.iconGrund()); }
     }
 
     void nimm(CanvasView.Werkzeug w) {
         if (lw.trafo != null) { lw.trafo.anwenden(); zustand(); }
         if (w != CanvasView.Werkzeug.PINSEL && d != null) { d.trocknen(); lw.invalidate(); }
         lw.werkzeug = w;
-        werkzeuge(); kontextZeigen();
+        werkzeuge(); kontextZeigen(); schnellZeigen();
         ereignis("werkzeug:" + w.name().toLowerCase(Locale.ROOT));
     }
 
@@ -270,11 +443,16 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         ereignis("pinsel:" + b.id); ereignis("pinselart:" + b.art.name().toLowerCase(Locale.ROOT));
     }
 
-    private void pinselZeigen() {
+    void pinselZeigen() {
         Brush b = lw.pinsel;
+        bGroesse.max = b.maxGroesse;
         bGroesse.setze(b.groesse);
-        bDeck.setze(b.art == Brush.Art.AQUARELL || b.art == Brush.Art.OEL || b.art == Brush.Art.WISCH ? b.fluss : b.deck);
+        bDeck.setze(ueberFluss(b) ? b.fluss : b.deck);
+        nDeck.setText(b.art == Brush.Art.AQUARELL ? "Pigment" : b.art == Brush.Art.OEL ? "Auftrag" : b.art == Brush.Art.WISCH ? "Stärke" : "Deckkraft");
+        werteZeigen();
     }
+
+    private void werteZeigen() { wGroesse.setText(Math.round(lw.pinsel.groesse) + " px"); wDeck.setText(Ui.proz(ueberFluss(lw.pinsel) ? lw.pinsel.fluss : lw.pinsel.deck)); }
 
     // ---------- Kontextleiste ----------
     void kontextZeigen() {
@@ -354,6 +532,8 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         if (n.equals(offen)) { schliessen(); return; }
         if (lw.trafo != null) { lw.trafo.anwenden(); waehle(lw.pinsel); }
         d.trocknen(); lw.invalidate();
+        if (n.equals("farbe")) farbeAlt = lw.farbe;
+        if (frei) freieLeinwand(false);
         offen = n;
         tafelRahmen.removeAllViews();
         LinearLayout s = ui.spalte();
@@ -374,35 +554,37 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         neuBauen.run();
         FrameLayout.LayoutParams p;
         if (breit()) {
-            boolean links = Pen.sp(this).getBoolean("linkshand", false);
+            boolean links = Optik.linkshand;
             p = new FrameLayout.LayoutParams(ui.px(376), -1, links ? Gravity.LEFT : Gravity.RIGHT);
-            p.setMargins(ui.px(10), ui.px(60), ui.px(10), ui.px(10));
+            p.setMargins(ui.px(10), ui.px(64), ui.px(10), ui.px(10));
         } else {
-            p = new FrameLayout.LayoutParams(-1, ui.px(getResources().getConfiguration().screenHeightDp * .58f), Gravity.BOTTOM);
-            p.setMargins(ui.px(6), 0, ui.px(6), ui.px(60));
+            p = new FrameLayout.LayoutParams(-1, ui.px(ui.hoehe() * .58f), Gravity.BOTTOM);
+            p.setMargins(ui.px(6), 0, ui.px(6), ui.px(Optik.namen ? 66 : 60));
         }
         tafelRahmen.addView(s, p);
+        offeneZeigen();
         kontext.setVisibility(breit() ? View.VISIBLE : View.GONE);
         ereignis("tafel:" + n);
     }
 
-    void schliessen() { offen = null; neuBauen = null; tafelRahmen.removeAllViews(); kontext.setVisibility(View.VISIBLE); }
+    void schliessen() { offen = null; neuBauen = null; tafelRahmen.removeAllViews(); kontext.setVisibility(View.VISIBLE); offeneZeigen(); }
 
     void tafelNeu() { if (neuBauen != null) neuBauen.run(); }
 
     /** Echter Probestrich mit der Pinsel-Engine. */
     Bitmap probe(Brush b) {
-        String key = b.id + Arrays.toString(b.werte());
+        String key = Optik.welt + b.id + Arrays.toString(b.werte());
         Bitmap f = proben.get(key);
         if (f != null) return f;
         Doc t = Doc.neu(300, 64);
         t.papierAn = false;
+        if (b.art == Brush.Art.VEKTOR) t.neueEbene(true);
         Engine e = new Engine(t);
         Brush k = null;
         for (Brush x : Brush.alle()) if (x.id.equals(b.id)) k = x;
         k.setze(b.werte());
         k.groesse = Px.clamp(b.groesse, 4, 30);
-        int fa = 0xFFDDE8FF;
+        int fa = Optik.welt == 2 ? 0xFF1D2338 : 0xFFE6EAF6;
         if (k.art == Brush.Art.WISCH || k.art == Brush.Art.RADIERER || b.id.equals("wasser")) {
             Canvas c = new Canvas(t.akt().bmp); Paint p = new Paint();
             p.setShader(new LinearGradient(0, 0, 300, 0, new int[]{0xFF38C6FF, 0xFF1E6BFF, 0xFFB02BFF}, null, Shader.TileMode.CLAMP));
@@ -427,7 +609,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     }
 
     // ---------- Wirt ----------
-    @Override public void ereignis(String e) { kurse.ereignis(e); if (e.equals("stift") && druckAnzeige != null) druckText(); }
+    @Override public void ereignis(String e) { kurse.ereignis(e); if (e.equals("zoom")) zoomZeigen(); if (e.equals("stift") && druckAnzeige != null) druckText(); }
 
     @Override public void farbe(int f, boolean fertig) {
         lw.farbe = f | 0xFF000000;
@@ -439,7 +621,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         StringBuilder s = new StringBuilder();
         for (int x : zuletzt) s.append(Integer.toHexString(x)).append(' ');
         Pen.sp(this).edit().putInt("farbe", lw.farbe).putString("farben", s.toString().trim()).apply();
-        if (lw.werkzeug == CanvasView.Werkzeug.PIPETTE) waehle(lw.letzter);
+        if (lw.werkzeug == CanvasView.Werkzeug.PIPETTE) waehle(lw.letzter); else schnellZeigen();
         ereignis("farbe");
     }
 
@@ -454,7 +636,8 @@ public final class Studio extends Activity implements CanvasView.Wirt {
             if (ok) ereignis(a == 3 ? "undo" : "redo");
             lw.invalidate(); zustand(); tafelNeu();
         } else if (a == 5) { Brush b = lw.pinsel; Brush z = b == lw.letzter ? lw.radierer : lw.letzter; waehle(z); }
-        else if (a == 6) tafel("farbe");
+        else if (a == 6) { if (frei) freieLeinwand(false); tafel("farbe"); }
+        else if (a == 8) freieLeinwand(!frei);
     }
 
     @Override public void zustand() {
@@ -472,7 +655,8 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         long t = SystemClock.uptimeMillis();
         if (t - letzteAnzeige < 60) return;
         letzteAnzeige = t;
-        druckAnzeige.setText(String.format(Locale.GERMANY, "Druck %d / 4096", Math.round(p * 4096)) + (tilt > .02f ? "  ∠ " + Math.round(tilt * 100) + " %" : ""));
+        druckAnzeige.wert = p;
+        druckAnzeige.setText("Druck " + Math.round(p * 4096) + (tilt > .02f ? "  ∠" + Math.round(tilt * 100) : ""));
     }
 
     private void druckText() { druckAnzeige.setText(!pen.stiftGesehen ? "Stift einrichten" : pen.kalibriert ? "Stift bereit" : "Stift kalibrieren"); }
@@ -519,7 +703,9 @@ public final class Studio extends Activity implements CanvasView.Wirt {
 
     @Override protected void onActivityResult(int rq, int rs, Intent i) {
         super.onActivityResult(rq, rs, i);
-        if (rs != RESULT_OK || i == null || i.getData() == null || d == null) return;
+        if (rs != RESULT_OK || i == null || i.getData() == null) return;
+        // Android hatte die App waehrend der Auswahl beendet: erst laden, dann weitermachen
+        if (d == null) { spaeter = () -> onActivityResult(rq, rs, i); return; }
         final Uri u = i.getData();
         if (rq == BILD) Store.HG.execute(() -> {
             try { Bitmap b = bild(ImageDecoder.createSource(getContentResolver(), u), Math.max(d.w, d.h)); runOnUiThread(() -> einsetzen("Bild", b)); }
@@ -556,13 +742,14 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     }
 
     @Override protected void onPause() { super.onPause(); sichern(); }
-    @Override protected void onResume() { super.onResume(); pen = Pen.laden(this); lw.pen = pen; if (druckAnzeige != null) druckText(); }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); sichern(); if (d != null) b.putString("id", d.id); }
+    @Override protected void onResume() { super.onResume(); pen = Pen.laden(this); lw.pen = pen; if (gebaut != Optik.stand) neuAussehen(); if (druckAnzeige != null) druckText(); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); sichern(); if (d != null) b.putString("id", d.id); if (exFmt != null) { b.putString("exFmt", exFmt.name()); b.putBoolean("exPapier", exPapier); } }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) ui.vollbild(wurzel, true); }
 
     @Override public void onBackPressed() {
         if (offen != null) { schliessen(); return; }
+        if (frei) { freieLeinwand(false); return; }
         if (lw.trafo != null) { lw.trafo.verwerfen(); waehle(lw.pinsel); zustand(); return; }
         finish();
     }
@@ -570,6 +757,10 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         if (e.isCtrlPressed() && k == KeyEvent.KEYCODE_Z) { aktion(e.isShiftPressed() ? 7 : 3); return true; }
         if (e.isCtrlPressed() && k == KeyEvent.KEYCODE_Y) { aktion(7); return true; }
+        if (k == KeyEvent.KEYCODE_TAB) { freieLeinwand(!frei); return true; }
+        if (k == KeyEvent.KEYCODE_LEFT_BRACKET || k == KeyEvent.KEYCODE_RIGHT_BRACKET) {
+            Brush b = lw.pinsel; b.groesse = Px.clamp(b.groesse * (k == KeyEvent.KEYCODE_LEFT_BRACKET ? .88f : 1.14f), 1, b.maxGroesse); b.sichern(Pen.sp(this)); pinselZeigen(); return true;
+        }
         if (k == KeyEvent.KEYCODE_B) { waehle(lw.letzter); return true; }
         if (k == KeyEvent.KEYCODE_E) { waehle(lw.radierer); return true; }
         return super.onKeyDown(k, e);

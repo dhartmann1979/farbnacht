@@ -15,6 +15,7 @@ final class Tafeln {
     private final Studio s;
     private final Ui ui;
     private final LinearLayout l;
+    private ImageView probe;
 
     Tafeln(Studio s, LinearLayout l) { this.s = s; ui = s.ui; this.l = l; }
 
@@ -42,17 +43,24 @@ final class Tafeln {
             final String n = g[i];
             w[i] = ui.wahl(n, b.gruppe.equals(n), () -> { for (Brush x : s.pinsel) if (x.gruppe.equals(n)) { s.waehle(x); s.tafelNeu(); return; } });
             w[i].setPadding(0, 0, 0, 0);
-            ((TextView) w[i]).setTextSize(13);
+            ui.schrift((TextView) w[i], 12.5f); ui.einzeilig((TextView) w[i]).setMinHeight(ui.px(44));
         }
-        dazu(ui.raster(3, w));
+        dazu(ui.raster(5, w));
         for (final Brush x : s.pinsel) if (x.gruppe.equals(b.gruppe)) {
             LinearLayout z = ui.zeile();
             z.setBackground(ui.feld(x == b));
-            z.setPadding(ui.px(12), ui.px(4), ui.px(8), ui.px(4));
+            z.setPadding(ui.px(12), ui.px(3), 0, ui.px(3));
             z.addView(ui.fett(x.name, 14, x == b ? Ui.TEXT : Ui.LEISE), ui.lp(0, -2, 1));
             ImageView v = new ImageView(s);
             v.setImageBitmap(s.probe(x));
-            z.addView(v, ui.lp(170, 42));
+            if (x == b) probe = v;
+            z.addView(v, ui.lp(154, 42));
+            boolean malt = !x.gruppe.equals("Radierer") && !x.gruppe.equals("Wischer"), lieb = s.favorit(x);
+            if (malt && s.breit()) {
+                ImageView st = ui.icon(R.drawable.ic_stern, x.name + (lieb ? " aus dem Schnellzugriff nehmen" : " in den Schnellzugriff"), () -> { s.favoritUm(x); s.tafelNeu(); });
+                st.setColorFilter(lieb ? Ui.WARN : Ui.mix(Ui.FELD, Ui.LEISE, .5f));
+                z.addView(st, ui.lp(42, 44));
+            } else z.addView(new Space(s), ui.lp(10, 44));
             z.setContentDescription(x.name); z.setSelected(x == b);
             z.setOnClickListener(q -> { s.waehle(x); s.tafelNeu(); });
             dazu(z);
@@ -81,8 +89,8 @@ final class Tafeln {
         l.addView(ui.regler(n, a, b, v, quad, x -> einheit.equals("%") ? Ui.proz(x) : Math.round(x) + " " + einheit, x -> {
             c.accept(x);
             s.lw.pinsel.sichern(Pen.sp(s));
-            s.bGroesse.setze(s.lw.pinsel.groesse);
-        }), ui.lp(-1, -2));
+            s.pinselZeigen();
+        }, () -> { if (probe != null) probe.setImageBitmap(s.probe(s.lw.pinsel)); s.schnellZeigen(); }), ui.lp(-1, -2));
     }
 
     // ---------- Farbe ----------
@@ -91,45 +99,154 @@ final class Tafeln {
             {0xFF1D1B1A, 0xFF7A3B1E, 0xFFC4862B, 0xFFE9C46A, 0xFF5E7348, 0xFF2D5C7F, 0xFFFFFFFF},
             {0xFFF2C6A0, 0xFFD99A6C, 0xFFA8683F, 0xFF6B3E26, 0xFFE07A5F, 0xFFC1121F, 0xFF3D405B}};
 
+    private static boolean regler;
+
     private String farbe() {
-        FarbFeld f = new FarbFeld(s);
-        EditText hex = ui.eingabe(String.format("#%06X", s.lw.farbe & 0xFFFFFF), "#RRGGBB");
-        f.setze(s.lw.farbe);
-        f.c = (v, fertig) -> { s.farbe(v, fertig); hex.setText(String.format("#%06X", v & 0xFFFFFF)); };
-        dazuMitte(f, s.breit() ? 320 : 250);
+        final int alt = s.farbeAlt;
+        final FarbFeld f = new FarbFeld(s);
+        final float[] hsv = new float[3];
+        final EditText hex = ui.eingabe("", "#RRGGBB");
+        final Ui.Bahn[] bahn = new Ui.Bahn[3];
+        final TextView[] zahl = new TextView[3];
+        final LinearLayout dazu = ui.spalte();
+        final View neuFeld = new View(s);
+        final Runnable[] zeig = new Runnable[1];
+
+        View[] t = {ui.wahl("Farbrad", !regler, () -> { regler = false; s.tafelNeu(); }), ui.wahl("Regler", regler, () -> { regler = true; s.tafelNeu(); })};
+        dazu(ui.raster(2, t));
+
+        zeig[0] = () -> {
+            int c = s.lw.farbe;
+            hex.setText(String.format("#%06X", c & 0xFFFFFF));
+            neuFeld.setBackgroundColor(c);
+            if (bahn[0] == null) return;
+            int[] ton = new int[7];
+            for (int i = 0; i < 7; i++) ton[i] = Color.HSVToColor(new float[]{i * 60 % 360, 1, 1});
+            bahn[0].verlauf = ton;
+            bahn[1].verlauf = new int[]{Color.HSVToColor(new float[]{hsv[0], 0, hsv[2]}), Color.HSVToColor(new float[]{hsv[0], 1, hsv[2]})};
+            bahn[2].verlauf = new int[]{0xFF000000, Color.HSVToColor(new float[]{hsv[0], hsv[1], 1})};
+            for (int i = 0; i < 3; i++) { bahn[i].setze(hsv[i]); zahl[i].setText(i == 0 ? Math.round(hsv[0]) + "°" : Ui.proz(hsv[i])); }
+        };
+        final C wahl = (c, fertig) -> {
+            float h = hsv[0]; Color.colorToHSV(c, hsv); if (hsv[1] == 0 || hsv[2] == 0) hsv[0] = h;
+            f.setze(c); s.farbe(c, fertig); zeig[0].run();
+            if (fertig) farbReihen(dazu);
+        };
+        this.wahl = wahl;
+        Color.colorToHSV(s.lw.farbe, hsv);
+
+        if (regler) {
+            String[] n = {"Farbton", "Sättigung", "Helligkeit"};
+            for (int i = 0; i < 3; i++) {
+                final int k = i;
+                LinearLayout z = ui.zeile();
+                z.addView(ui.text(n[i], 14, Ui.LEISE), ui.lp(0, -2, 1));
+                z.addView(zahl[i] = ui.fett("", 14, Ui.TEXT));
+                l.addView(z, ui.rand(ui.lp(-1, -2), 0, 6, 0, 0));
+                Ui.Bahn b = bahn[i] = new Ui.Bahn(s, false, 0, i == 0 ? 359.9f : 1, 0, false, ui.dp);
+                b.setContentDescription(n[i]);
+                b.c = v -> { hsv[k] = v; s.farbe(Color.HSVToColor(hsv), false); zeig[0].run(); };
+                b.fertig = () -> { s.farbe(Color.HSVToColor(hsv), true); farbReihen(dazu); };
+                l.addView(b, ui.lp(-1, 40));
+            }
+        } else {
+            f.setze(s.lw.farbe);
+            f.c = (v, fertig) -> { s.farbe(v, fertig); zeig[0].run(); if (fertig) farbReihen(dazu); };
+            dazuMitte(f, s.breit() ? 300 : 236);
+        }
+
+        // Vorher und jetzt nebeneinander, dazu der Farbwert
+        LinearLayout z = ui.zeile();
+        LinearLayout v = new LinearLayout(s);
+        v.setBackground(ui.feld(false)); v.setPadding(ui.px(4), ui.px(4), ui.px(4), ui.px(4));
+        View altFeld = new View(s); altFeld.setBackgroundColor(alt);
+        altFeld.setContentDescription("Zurück zur vorherigen Farbe"); altFeld.setOnClickListener(x -> wahl.farbe(alt, true));
+        neuFeld.setContentDescription("Aktuelle Farbe");
+        v.addView(altFeld, ui.lp(0, -1, 1)); v.addView(neuFeld, ui.lp(0, -1, 1));
+        z.addView(v, ui.rand(ui.lp(0, 48, 1), 0, 0, 8, 0));
         hex.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         hex.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(7)});
         hex.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        hex.setOnEditorActionListener((v, a, e) -> {
-            try { int c = Color.parseColor((v.getText().toString().startsWith("#") ? "" : "#") + v.getText()); f.setze(c); s.farbe(c, true); }
+        hex.setOnEditorActionListener((q, a, e) -> {
+            try { wahl.farbe(Color.parseColor((q.getText().toString().startsWith("#") ? "" : "#") + q.getText()), true); }
             catch (IllegalArgumentException x) { s.hinweis("Bitte sechs Stellen eingeben, zum Beispiel #1E6BFF"); }
             return false;
         });
-        dazu(hex);
-        if (!s.zuletzt.isEmpty()) { kopf("Zuletzt benutzt"); felder(s.zuletzt, f); }
-        kopf("Paletten");
-        for (int[] p : PALETTEN) { List<Integer> q = new ArrayList<>(); for (int x : p) q.add(x); felder(q, f); }
+        z.addView(hex, ui.lp(0, 48, 1));
+        dazu(z);
+        zeig[0].run();
+        l.addView(dazu, ui.lp(-1, -2));
+        farbReihen(dazu);
         return "Farbe";
     }
 
-    private void dazuMitte(View v, int g) { LinearLayout.LayoutParams p = ui.lp(g, g); p.gravity = Gravity.CENTER_HORIZONTAL; p.bottomMargin = ui.px(10); l.addView(v, p); }
+    private C wahl;
 
-    private void felder(List<Integer> f, FarbFeld ziel) {
-        View[] v = new View[f.size()];
-        for (int i = 0; i < v.length; i++) {
-            final int c = f.get(i);
-            v[i] = new View(s);
-            v[i].setMinimumHeight(ui.px(40));
-            v[i].setBackground(new Ui.Schnitt(8 * ui.dp, 1.2f * ui.dp, new int[]{c}, new int[]{0xFF5B6FB8}));
-            v[i].setContentDescription(String.format("Farbe #%06X", c & 0xFFFFFF));
-            v[i].setOnClickListener(x -> { ziel.setze(c); ziel.c.farbe(c, true); });
-        }
-        dazu(ui.raster(7, v));
+    /** Alles unter dem Farbrad: Abstufungen, passende Farben, zuletzt benutzte und Paletten. */
+    private void farbReihen(LinearLayout z) {
+        z.removeAllViews();
+        float[] h = new float[3];
+        Color.colorToHSV(s.lw.farbe, h);
+        List<Integer> stufen = new ArrayList<>(), passt = new ArrayList<>();
+        for (int i = 0; i < 7; i++) stufen.add(i < 3 ? Ui.mix(0xFF000000, s.lw.farbe, .28f + i * .22f) : i == 3 ? s.lw.farbe : Ui.mix(s.lw.farbe, -1, (i - 3) * .22f));
+        for (int g : new int[]{-60, -30, 30, 60, 120, 180, 240}) passt.add(Color.HSVToColor(new float[]{(h[0] + g + 360) % 360, h[1], h[2]}));
+        reihe(z, "Abstufungen", stufen, null);
+        if (h[1] > .04f && h[2] > .04f) reihe(z, "Passt dazu", passt, null);
+        if (!s.zuletzt.isEmpty()) reihe(z, "Zuletzt benutzt", s.zuletzt, null);
+        final List<Integer> eigen = eigene();
+        List<View> v = new ArrayList<>();
+        for (int c : eigen) v.add(feld(c, () -> { eigen.remove((Integer) c); eigeneSichern(eigen); farbReihen(z); }));
+        ImageView plus = ui.icon(R.drawable.ic_plus, "Aktuelle Farbe in die eigene Palette", () -> {
+            if (eigen.contains(s.lw.farbe)) { s.hinweis("Diese Farbe ist schon in deiner Palette."); return; }
+            if (eigen.size() >= 34) { s.hinweis("Deine Palette ist voll. Halte eine Farbe gedrückt, um sie zu entfernen."); return; }
+            eigen.add(s.lw.farbe); eigeneSichern(eigen); farbReihen(z);
+        });
+        plus.setBackground(ui.feld(false)); plus.setMinimumHeight(ui.px(40));
+        v.add(plus);
+        ueber(z, "Eigene Palette");
+        z.addView(ui.raster(7, v.toArray(new View[0])));
+        z.addView(ui.text("Mit Plus merkst du dir die aktuelle Farbe, langes Drücken entfernt sie.", 12.5f, Ui.LEISE));
+        String[] n = {"Farbnacht", "Landschaft", "Haut und Wärme"};
+        for (int i = 0; i < PALETTEN.length; i++) { List<Integer> q = new ArrayList<>(); for (int x : PALETTEN[i]) q.add(x); reihe(z, n[i], q, null); }
     }
+
+    private void ueber(LinearLayout z, String t) { z.addView(ui.fett(t, 13, Ui.LEISE), ui.rand(ui.lp(-1, -2), 0, 10, 0, 5)); }
+
+    private void reihe(LinearLayout z, String t, List<Integer> f, Runnable lang) {
+        ueber(z, t);
+        View[] v = new View[f.size()];
+        for (int i = 0; i < v.length; i++) v[i] = feld(f.get(i), lang);
+        z.addView(ui.raster(7, v));
+    }
+
+    private View feld(final int c, Runnable lang) {
+        View v = new View(s);
+        v.setMinimumHeight(ui.px(40));
+        v.setBackground(new Ui.Schnitt(8 * ui.dp, (c == s.lw.farbe ? 2.4f : 1) * ui.dp, new int[]{c}, new int[]{c == s.lw.farbe ? Ui.EIS : Ui.LINIE}));
+        v.setContentDescription(String.format("Farbe #%06X", c & 0xFFFFFF));
+        v.setOnClickListener(x -> wahl.farbe(c, true));
+        if (lang != null) v.setOnLongClickListener(x -> { lang.run(); return true; });
+        return v;
+    }
+
+    private List<Integer> eigene() {
+        List<Integer> l = new ArrayList<>();
+        for (String x : Pen.sp(s).getString("palette", "").split(" ")) if (!x.isEmpty()) l.add((int) Long.parseLong(x, 16));
+        return l;
+    }
+
+    private void eigeneSichern(List<Integer> l) {
+        StringBuilder b = new StringBuilder();
+        for (int x : l) b.append(Integer.toHexString(x)).append(' ');
+        Pen.sp(s).edit().putString("palette", b.toString().trim()).apply();
+    }
+
+    private void dazuMitte(View v, int g) { LinearLayout.LayoutParams p = ui.lp(g, g); p.gravity = Gravity.CENTER_HORIZONTAL; p.topMargin = ui.px(4); p.bottomMargin = ui.px(12); l.addView(v, p); }
+
+    interface C { void farbe(int f, boolean fertig); }
 
     /** Achteckiger Farbtonring mit Feld fuer Saettigung und Helligkeit. */
     static final class FarbFeld extends View {
-        interface C { void farbe(int f, boolean fertig); }
         C c;
         private final float[] hsv = {0, 0, 0};
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -193,7 +310,7 @@ final class Tafeln {
             LinearLayout z = ui.zeile();
             z.setBackground(ui.feld(i == d.aktiv)); z.setPadding(ui.px(e.schnitt ? 26 : 8), ui.px(5), ui.px(2), ui.px(5));
             ImageView v = new ImageView(s);
-            v.setImageBitmap(Store.klein(e.bmp, 120)); v.setBackgroundColor(0xFFE9EDF8); v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            v.setImageBitmap(Store.klein(e.bmp, 120)); v.setBackgroundColor(d.papierAn ? d.papier : 0xFFE9EDF8); v.setScaleType(ImageView.ScaleType.FIT_CENTER);
             z.addView(v, ui.lp(58, 44));
             LinearLayout t = ui.spalte();
             t.addView(ui.einzeilig(ui.fett(e.name, 15, i == d.aktiv ? Ui.TEXT : Ui.LEISE)));
@@ -211,22 +328,36 @@ final class Tafeln {
         View pf = new View(s); pf.setBackgroundColor(d.papier);
         pz.addView(pf, ui.lp(58, 34));
         pz.addView(ui.fett("Papier", 15, Ui.LEISE), ui.rand(ui.lp(0, -2, 1), 10, 0, 4, 0));
-        pz.setContentDescription("Papierfarbe auf aktuelle Farbe setzen");
-        pz.setOnClickListener(x -> ui.dialog("Papierfarbe", ui.text("Papier in der gerade gewählten Farbe einfärben oder wieder weiß machen?", 15, Ui.LEISE), "Aktuelle Farbe", () -> { d.struktur(() -> { d.papier = s.lw.farbe; d.papierAn = true; }); neu(""); }, "Abbrechen"));
-        pz.addView(ui.icon(R.drawable.ic_redo, "Papier wieder weiß", () -> { d.struktur(() -> d.papier = -1); neu(""); }), ui.lp(46, 46));
+        pz.setContentDescription("Papierfarbe ändern");
+        pz.setOnClickListener(x -> {
+            final android.app.Dialog[] dl = new android.app.Dialog[1];
+            int[] f = {-1, 0xFFF6EFDF, 0xFFD9DCE2, 0xFF1D1B1A, s.lw.farbe};
+            String[] n = {"Weiß", "Naturweiß", "Hellgrau", "Schwarz", "Aktuelle Farbe"};
+            LinearLayout v = ui.spalte();
+            for (int i = 0; i < f.length; i++) {
+                final int c = f[i];
+                LinearLayout r = ui.zeile();
+                r.setBackground(ui.feld(d.papier == c)); r.setPadding(ui.px(12), ui.px(8), ui.px(12), ui.px(8));
+                View q = new View(s); q.setBackground(new Ui.Schnitt(7 * ui.dp, ui.dp, new int[]{c}, new int[]{Ui.LINIE}));
+                r.addView(q, ui.lp(44, 32)); r.addView(ui.fett(n[i], 15, Ui.TEXT), ui.rand(ui.lp(0, -2, 1), 14, 0, 0, 0));
+                ui.klick(r, () -> { d.struktur(() -> { d.papier = c; d.papierAn = true; }); dl[0].dismiss(); neu(""); });
+                v.addView(r, ui.rand(ui.lp(-1, -2), 0, 0, 0, 6));
+            }
+            dl[0] = ui.dialog("Papierfarbe", v, null, null, "Schließen");
+        });
         ImageView pa = ui.icon(d.papierAn ? R.drawable.ic_auge : R.drawable.ic_augezu, d.papierAn ? "Papier ausblenden" : "Papier einblenden", () -> { d.struktur(() -> d.papierAn = !d.papierAn); neu(""); });
         pz.addView(pa, ui.lp(46, 46));
         dazu(pz);
 
         final Layer e = d.akt();
         kopf(e.name);
-        final float[] vor = {e.deckkraft};
-        dazu(ui.regler("Deckkraft", 0, 1, e.deckkraft, false, Ui::proz, v -> { e.deckkraft = v; d.allesUngueltig(); s.lw.invalidate(); }));
+        final Doc.Stand vorher = new Doc.Stand(d);
+        dazu(ui.regler("Deckkraft", 0, 1, e.deckkraft, false, Ui::proz, v -> { e.deckkraft = v; d.allesUngueltig(); s.lw.invalidate(); }, () -> { d.merkeStruktur(vorher); neu(""); }));
         dazu(ui.knopf("Füllmethode: " + Layer.MODUS[e.modus], false, () -> modus(e)));
         dazu(ui.raster(6,
                 ui.icon(R.drawable.ic_hoch, "Nach oben", () -> { d.schieben(1); neu(""); }), ui.icon(R.drawable.ic_runter, "Nach unten", () -> { d.schieben(-1); neu(""); }),
-                ui.icon(R.drawable.ic_doppeln, "Duplizieren", () -> { if (!s.voll()) { d.doppeln(); neu(""); } }), ui.icon(R.drawable.ic_vereinen, "Mit Ebene darunter vereinen", () -> { if (!d.vereinen()) s.hinweis("Darunter liegt keine Ebene."); neu(""); }),
-                ui.icon(R.drawable.ic_text, "Umbenennen", () -> { EditText t = ui.eingabe(e.name, "Name"); ui.dialog("Ebene benennen", t, "Übernehmen", () -> { String n = t.getText().toString().trim(); if (!n.isEmpty()) d.struktur(() -> e.name = n); neu(""); }, "Abbrechen"); }),
+                ui.icon(R.drawable.ic_doppeln, "Duplizieren", () -> { if (!s.voll()) { d.doppeln(); neu(""); } }), ui.icon(R.drawable.ic_vereinen, "Mit Ebene darunter vereinen", () -> { if (!d.vereinen()) s.hinweis(d.aktiv == 0 ? "Darunter liegt keine Ebene." : "Blende beide Ebenen ein, um sie zu vereinen."); neu(""); }),
+                ui.icon(R.drawable.ic_stift, "Umbenennen", () -> { EditText t = ui.eingabe(e.name, "Name"); ui.dialog("Ebene benennen", t, "Übernehmen", () -> { String n = t.getText().toString().trim(); if (!n.isEmpty()) d.struktur(() -> e.name = n); neu(""); }, "Abbrechen"); }),
                 ui.icon(R.drawable.ic_loeschen, "Ebene löschen", () -> { if (d.ebenen.size() < 2) s.hinweis("Mindestens eine Ebene muss bleiben."); else { d.loeschen(); s.ui.toast("Ebene gelöscht. Rückgängig holt sie zurück."); neu(""); } })));
         dazu(ui.schalter("Transparenz sperren", "Malt nur, wo schon Farbe ist", e.alphaSperre, v -> { d.struktur(() -> e.alphaSperre = v); neu(""); }));
         dazu(ui.schalter("Schnittmaske", "Nur innerhalb der Ebene darunter sichtbar", e.schnitt, v -> { d.struktur(() -> e.schnitt = v); neu(""); }));
@@ -252,18 +383,37 @@ final class Tafeln {
         View[] v = new View[7];
         for (int i = 0; i < 7; i++) { final int k = w[i]; v[i] = ui.wahl(n[i], s.lw.en.symmetrie == k, () -> { s.lw.en.symmetrie = k; s.lw.invalidate(); s.tafelNeu(); s.ereignis("symmetrie"); }); }
         dazu(ui.text("Spiegelt jeden Strich beim Malen.", 14, Ui.LEISE));
-        dazu(ui.raster(2, v));
+        for (int i = 0; i < 7; i++) v[i] = symmetrie(n[i], w[i]);
+        dazu(ui.raster(4, v));
         kopf("Lineal");
         dazu(ui.text("Halte den Stift am Ende eines Strichs kurz still. Der Strich wird gerade und du kannst das Ende noch ziehen.", 14, Ui.LEISE));
-        kopf("Eingabe");
-        String[] f = {"Automatisch", "Nur Stift", "Auch Finger"};
-        View[] z = new View[3];
-        for (int i = 0; i < 3; i++) { final int k = i; z[i] = ui.wahl(f[i], s.pen.finger == k, () -> { s.pen.finger = k; s.pen.sichern(s); s.tafelNeu(); }); z[i].setPadding(0, 0, 0, 0); }
-        dazu(ui.raster(3, z));
-        dazu(ui.schalter("Handballen ignorieren", "Finger zählen nicht, solange der Stift nah ist", s.pen.ballen, x -> { s.pen.ballen = x; s.pen.sichern(s); }));
-        dazu(ui.schalter("Linkshänder", "Werkzeuge rechts, Tafeln links", Pen.sp(s).getBoolean("linkshand", false), x -> { Pen.sp(s).edit().putBoolean("linkshand", x).apply(); s.lw.post(s::bauen); }));
-        dazu(ui.knopf("Stift kalibrieren", true, () -> s.startActivity(new Intent(s, Kalibrierung.class))));
+        kopf("Formen");
+        dazu(ui.eintrag(R.drawable.ic_form, "Linie, Rechteck, Ellipse", "Aufziehen mit dem aktuellen Pinsel", false, () -> { s.schliessen(); s.nimm(CanvasView.Werkzeug.FORM); }));
+        kopf("Stift und Finger");
+        dazu(ui.eintrag(R.drawable.ic_stift, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen, Finger", true, () -> s.einstellungen("stift")));
         return "Hilfen";
+    }
+
+    /** Knopf mit den Spiegelachsen als Bild. */
+    private View symmetrie(String n, final int k) {
+        final boolean an = s.lw.en.symmetrie == k;
+        LinearLayout z = ui.spalte();
+        z.setGravity(Gravity.CENTER); z.setBackground(ui.feld(an)); z.setPadding(ui.px(2), ui.px(8), ui.px(2), ui.px(8));
+        z.addView(new View(s) {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                float x = getWidth() / 2f, y = getHeight() / 2f, r = y - ui.dp;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.6f * ui.dp); p.setColor(an ? Ui.EIS : Ui.LEISE);
+                if (k == 0) { c.drawRect(x - r, y - r, x + r, y + r, p); return; }
+                if (k == 1 || k == 3) c.drawLine(x, y - r, x, y + r, p);
+                if (k == 2 || k == 3) c.drawLine(x - r, y, x + r, y, p);
+                if (k > 3) for (int i = 0; i < k; i++) { double a = 2 * Math.PI * i / k - Math.PI / 2; c.drawLine(x, y, x + (float) Math.cos(a) * r, y + (float) Math.sin(a) * r, p); }
+            }
+        }, ui.lp(30, 30));
+        z.addView(ui.einzeilig(ui.fett(n, 11, an ? Ui.TEXT : Ui.LEISE)), ui.rand(ui.lp(-2, -2), 0, 5, 0, 0));
+        z.setContentDescription(n); z.setSelected(an);
+        ui.klick(z, () -> { s.lw.en.symmetrie = k; s.lw.invalidate(); s.tafelNeu(); s.ereignis("symmetrie"); });
+        return z;
     }
 
     // ---------- Export ----------
@@ -272,17 +422,23 @@ final class Tafeln {
     private String export() {
         dazu(ui.schalter("Papier mitspeichern", "Aus: Hintergrund bleibt durchsichtig", papier, v -> papier = v));
         dazu(ui.raster(2, ui.knopf("In die Galerie", true, () -> s.galerie(papier, false)), ui.knopf("Teilen", false, () -> s.galerie(papier, true))));
-        kopf("Als Datei speichern");
-        for (final Export.Fmt f : Export.Fmt.values()) {
+        gruppe("Zum Zeigen", Export.Fmt.PNG, Export.Fmt.JPG, Export.Fmt.WEBP, Export.Fmt.GIF);
+        gruppe("Zum Weiterarbeiten", Export.Fmt.PSD, Export.Fmt.ORA, Export.Fmt.SVG);
+        gruppe("Zum Drucken und Archivieren", Export.Fmt.PDF, Export.Fmt.TIFF, Export.Fmt.BMP);
+        return "Speichern";
+    }
+
+    private void gruppe(String t, Export.Fmt... fmt) {
+        kopf(t);
+        for (final Export.Fmt f : fmt) {
             LinearLayout z = ui.zeile();
-            z.setBackground(ui.feld(false)); z.setMinimumHeight(ui.px(54)); z.setPadding(ui.px(14), ui.px(6), ui.px(12), ui.px(6));
+            z.setBackground(ui.feld(false)); z.setMinimumHeight(ui.px(50)); z.setPadding(ui.px(14), ui.px(6), ui.px(12), ui.px(6));
             z.addView(ui.titel(f.name, 16), ui.lp(64, -2));
             z.addView(ui.text(f.info, 13, Ui.LEISE), ui.lp(0, -2, 1));
             z.setContentDescription("Als " + f.name + " speichern. " + f.info);
             z.setOnClickListener(v -> s.exportieren(f, papier));
             dazu(z);
         }
-        return "Speichern";
     }
 
     // ---------- Lernen ----------
@@ -293,7 +449,7 @@ final class Tafeln {
             dazu(Kurse.karte(s, ui, i, () -> { s.schliessen(); s.kurse.start(k); }));
         }
         kopf("Gesten");
-        String[][] g = {{"1 Finger", "Verschieben, sobald ein Stift erkannt ist"}, {"2 Finger", "Verschieben, zoomen, drehen"}, {"2 Finger tippen", "Rückgängig"}, {"3 Finger tippen", "Wiederholen"}, {"Finger halten", "Pipette"}, {"Stift stillhalten", "Strich wird gerade"}};
+        String[][] g = {{"1 Finger", "Verschieben, sobald ein Stift erkannt ist"}, {"2 Finger", "Verschieben, zoomen, drehen"}, {"2 Finger tippen", "Rückgängig"}, {"3 Finger tippen", "Wiederholen"}, {"4 Finger tippen", "Nur Leinwand"}, {"Finger halten", "Pipette"}, {"Stift stillhalten", "Strich wird gerade"}};
         for (String[] x : g) { LinearLayout z = ui.zeile(); z.addView(ui.fett(x[0], 14, Ui.EIS), ui.lp(128, -2)); z.addView(ui.text(x[1], 14, Ui.LEISE), ui.lp(0, -2, 1)); dazu(z); }
         dazu(ui.knopf("Stift-Assistent öffnen", true, () -> s.startActivity(new Intent(s, Kalibrierung.class))));
         return "Lernen";
@@ -301,14 +457,23 @@ final class Tafeln {
 
     // ---------- Mehr ----------
     private String mehr() {
-        dazu(ui.knopf("Bild einfügen", false, s::bildWaehlen));
-        dazu(ui.knopf("Text einfügen", false, this::text));
-        dazu(ui.knopf("Bild umbenennen", false, s::umbenennen));
-        dazu(ui.knopf("Ansicht einpassen", false, () -> { s.lw.einpassen(); s.schliessen(); }));
-        dazu(ui.knopf("Stift kalibrieren", false, () -> s.startActivity(new Intent(s, Kalibrierung.class))));
-        dazu(ui.knopf("Idee oder Fehler melden", false, () -> Idee.zeigen(s, ui)));
+        kopf("Bild");
+        dazu(ui.eintrag(R.drawable.ic_bild, "Bild einfügen", "Foto oder Vorlage auf eine neue Ebene", false, s::bildWaehlen));
+        dazu(ui.eintrag(R.drawable.ic_text, "Text einfügen", "In der aktuellen Farbe", false, this::text));
+        dazu(ui.eintrag(R.drawable.ic_stift, "Bild umbenennen", s.d.titel, false, s::umbenennen));
+        kopf("Ansicht");
+        dazu(ui.eintrag(R.drawable.ic_trafo, "Ansicht einpassen", null, false, () -> { s.lw.einpassen(); s.zoomZeigen(); s.schliessen(); }));
+        dazu(ui.eintrag(R.drawable.ic_vollbild, "Nur Leinwand", "Alles ausblenden, auch mit vier Fingern", false, () -> s.freieLeinwand(true)));
+        kopf("Einstellungen");
+        dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Farbwelt, Größe, Schnellzugriff", true, () -> s.einstellungen("optik")));
+        dazu(ui.eintrag(R.drawable.ic_stufen, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen", true, () -> s.einstellungen("stift")));
+        kopf("Farbnacht");
+        dazu(ui.eintrag(R.drawable.ic_schule, "Lernen", "Kurse und Gesten", true, () -> s.tafel("lernen")));
+        dazu(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", null, false, () -> Idee.zeigen(s, ui)));
+        dazu(ui.eintrag(R.drawable.ic_laden, "Updates", null, true, () -> s.einstellungen("updates")));
+        dazu(ui.eintrag(R.drawable.ic_herz, "Über Farbnacht", "Widmung, Impressum, Datenschutz", true, () -> s.einstellungen("info")));
         dazu(ui.text(s.d.w + " × " + s.d.h + " Pixel, " + s.d.ebenen.size() + " von " + s.d.maxEbenen() + " Ebenen", 13, Ui.LEISE));
-        return "Mehr";
+        return "Menü";
     }
 
     private void text() {

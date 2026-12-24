@@ -85,7 +85,7 @@ final class CanvasView extends View {
         c.concat(m);
         float z = zoom();
         pl.setPathEffect(null);
-        pl.setColor(0x5538C6FF); pl.setStrokeWidth(2 * dp / z);
+        pl.setColor(0x66000000); pl.setStrokeWidth(1.5f * dp / z);
         c.drawRect(0, 0, d.w, d.h, pl);
         if (!d.papierAn) c.drawRect(0, 0, d.w, d.h, schach);
         pb.setFilterBitmap(z < 3);
@@ -259,7 +259,7 @@ final class CanvasView extends View {
                 removeCallbacks(lang);
                 if (gmalt) auf(e.getX(), e.getY());
                 else if (probe != 0) { wirt.farbe(probe, true); wirt.ereignis("pipette"); probe = 0; }
-                else if (!bewegt && gmax > 1 && e.getEventTime() - gt < 320) wirt.aktion(gmax == 2 ? 3 : 7);
+                else if (!bewegt && gmax > 1 && e.getEventTime() - gt < 320) wirt.aktion(gmax == 2 ? 3 : gmax == 3 ? 7 : 8);
                 gz = 0; invalidate();
                 break;
             case MotionEvent.ACTION_CANCEL: fingerEnde(); break;

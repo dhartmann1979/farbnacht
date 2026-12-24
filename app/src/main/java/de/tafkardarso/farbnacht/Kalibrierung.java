@@ -35,7 +35,7 @@ public final class Kalibrierung extends Activity {
         if (getIntent().getBooleanExtra("fein", false)) schritt = ERGEBNIS;
         wurzel = new FrameLayout(this);
         FrameLayout aussen = new FrameLayout(this);
-        aussen.setBackgroundResource(R.drawable.himmel);
+        ui.hintergrund(aussen);
         aussen.addView(wurzel);
         setContentView(aussen);
         ui.vollbild(wurzel, false);
@@ -74,7 +74,7 @@ public final class Kalibrierung extends Activity {
             @Override protected void onDraw(Canvas c) {
                 float b = getWidth() / 9f;
                 p.setStrokeWidth(getHeight());
-                for (int i = 0; i < 9; i++) { p.setColor(i > schritt ? 0xFF28345F : i == schritt ? Ui.VIOLETT : Ui.EIS); c.drawLine(i * b + 3 * ui.dp, getHeight() / 2f, (i + 1) * b - 3 * ui.dp, getHeight() / 2f, p); }
+                for (int i = 0; i < 9; i++) { p.setColor(i > schritt ? Ui.BAHN : i == schritt ? Ui.VIOLETT : Ui.EIS); c.drawLine(i * b + 3 * ui.dp, getHeight() / 2f, (i + 1) * b - 3 * ui.dp, getHeight() / 2f, p); }
             }
         };
         s.addView(balken, ui.rand(ui.lp(-1, 4), 0, 4, 0, 12));
@@ -127,7 +127,12 @@ public final class Kalibrierung extends Activity {
     }
 
     private void feldSeite(String t, int art) {
-        inhalt.addView(ui.text(t, breit() ? 18 : 16, Ui.TEXT));
+        if (breit() && schritt >= LEICHT && schritt != KREUZE) {
+            LinearLayout z = ui.zeile();
+            z.addView(ui.text(t, 18, Ui.TEXT), ui.lp(0, -2, 1));
+            z.addView(new Haltung(ui, schritt), ui.rand(ui.lp(210, 88), 20, 0, 0, 0));
+            inhalt.addView(z);
+        } else inhalt.addView(ui.text(t, breit() ? 18 : 16, Ui.TEXT));
         info = ui.fett(" ", 15, Ui.EIS);
         inhalt.addView(info, ui.rand(ui.lp(-1, -2), 0, 4, 0, 8));
         feld = new Feld(this, art);
@@ -196,20 +201,23 @@ public final class Kalibrierung extends Activity {
         inhalt.addView(ui.titel("Wer darf malen?", 17), ui.rand(ui.lp(-1, -2), 0, 12, 0, 6));
         inhalt.addView(ui.raster(3, w));
         inhalt.addView(ui.schalter("Handballen ignorieren", "Du kannst die Hand beim Malen ablegen", pen.ballen, v -> pen.ballen = v));
-        inhalt.addView(ui.schalter("Ich bin Linkshänder", "Werkzeuge rechts, Tafeln links", Pen.sp(this).getBoolean("linkshand", false), v -> Pen.sp(this).edit().putBoolean("linkshand", v).apply()));
+        inhalt.addView(ui.schalter("Ich bin Linkshänder", "Werkzeuge rechts, Tafeln links", Optik.linkshand, v -> Optik.setze(this, "linkshand", v)));
     }
 
-    private void taste(String n, int wert, java.util.function.IntConsumer c) {
+    /** Zeile mit der Belegung einer Stifttaste, auch fuer die Einstellungen. */
+    static View taste(Activity a, Ui ui, String n, int wert, java.util.function.IntConsumer c) {
         LinearLayout z = ui.zeile();
         z.addView(ui.fett(n, 15, Ui.TEXT), ui.lp(0, -2, 1));
         z.addView(ui.knopf(Pen.AKTION[wert], false, () -> {
             LinearLayout l = ui.spalte();
             final android.app.Dialog[] d = new android.app.Dialog[1];
-            for (int i = 0; i < Pen.AKTION.length; i++) { final int k = i; l.addView(ui.wahl(Pen.AKTION[i], i == wert, () -> { c.accept(k); d[0].dismiss(); bauen(); }), ui.rand(ui.lp(-1, -2), 0, 0, 0, 6)); }
+            for (int i = 0; i < Pen.AKTION.length; i++) { final int k = i; l.addView(ui.wahl(Pen.AKTION[i], i == wert, () -> { d[0].dismiss(); c.accept(k); }), ui.rand(ui.lp(-1, -2), 0, 0, 0, 6)); }
             d[0] = ui.dialog(n, l, null, null, "Schließen");
         }), ui.lp(0, -2, 1.5f));
-        inhalt.addView(z, ui.rand(ui.lp(-1, -2), 0, 0, 0, 8));
+        return z;
     }
+
+    private void taste(String n, int wert, java.util.function.IntConsumer c) { inhalt.addView(taste(this, ui, n, wert, v -> { c.accept(v); bauen(); }), ui.rand(ui.lp(-1, -2), 0, 0, 0, 8)); }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { tastePruefen(e); return super.dispatchGenericMotionEvent(e); }
     @Override public boolean dispatchTouchEvent(MotionEvent e) { tastePruefen(e); return super.dispatchTouchEvent(e); }
@@ -272,6 +280,33 @@ public final class Kalibrierung extends Activity {
         finish();
     }
 
+    /** Zeigt, wie fest und wie flach der Stift gehalten werden soll. */
+    static final class Haltung extends View {
+        private final Ui ui; private final int schritt; private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Haltung(Ui ui, int schritt) { super(ui.a); this.ui = ui; this.schritt = schritt; setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
+
+        @Override protected void onDraw(Canvas c) {
+            float d = ui.dp, x = getWidth() * .56f, y = getHeight() - 14 * d;
+            boolean flach = schritt == NEIGUNG;
+            float dick = schritt == LEICHT ? 1.5f : schritt == NORMAL ? 4 : schritt == FEST ? 9 : 15;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(dick * d); p.setShader(new LinearGradient(0, 0, x, 0, Ui.EIS & 0xFFFFFF, Ui.EIS, Shader.TileMode.CLAMP));
+            c.drawLine(12 * d, y, x - dick * d / 2, y, p); p.setShader(null);
+            c.save(); c.rotate(flach ? 68 : 34, x, y);
+            Path q = new Path();
+            q.moveTo(x, y); q.lineTo(x - 6 * d, y - 15 * d); q.lineTo(x - 6 * d, y - 92 * d); q.lineTo(x + 6 * d, y - 92 * d); q.lineTo(x + 6 * d, y - 15 * d); q.close();
+            p.setStyle(Paint.Style.FILL); p.setColor(Ui.mix(Ui.FELD, Ui.TEXT, .82f)); c.drawPath(q, p);
+            q.rewind(); q.moveTo(x, y); q.lineTo(x - 6 * d, y - 15 * d); q.lineTo(x + 6 * d, y - 15 * d); q.close();
+            p.setColor(Ui.BLAU); c.drawPath(q, p);
+            p.setColor(Ui.LINIE); c.drawRect(x - 2.2f * d, y - 46 * d, x + 2.2f * d, y - 24 * d, p);
+            c.restore();
+            // Pfeile nach unten: mehr Pfeile, mehr Druck
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.4f * d); p.setColor(Ui.VIOLETT);
+            int n = schritt == LEICHT ? 1 : schritt == NORMAL ? 2 : schritt == FEST ? 3 : 0;
+            for (int i = 0; i < n; i++) { float px = 22 * d, py = 16 * d + i * 13 * d; q.rewind(); q.moveTo(px - 8 * d, py); q.lineTo(px, py + 8 * d); q.lineTo(px + 8 * d, py); c.drawPath(q, p); }
+        }
+    }
+
     /** Messfeld: 0 frei, 1 Druck messen, 2 Zielkreuze, 3 Neigung, 4 Probe mit Kennlinie. */
     static final class Feld extends View {
         private final Kalibrierung k;
@@ -305,7 +340,7 @@ public final class Kalibrierung extends Activity {
                 p.setColor(Ui.MAGENTA); c.drawCircle(x, y, 13 * dp, p);
             }
             c.restore();
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.6f * dp); p.setColor(0xFF3E8BE0); c.drawPath(q, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.6f * dp); p.setColor(Ui.LINIE); c.drawPath(q, p);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -366,8 +401,8 @@ public final class Kalibrierung extends Activity {
         @Override protected void onDraw(Canvas c) {
             float dp = k.ui.dp, l = 14 * dp, o = 12 * dp, w = getWidth() - 2 * l, h = getHeight() - o - 28 * dp;
             Pen q = k.pen;
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF0A1138); c.drawRect(l, o, l + w, o + h, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * dp); p.setColor(0xFF24346F);
+            p.setStyle(Paint.Style.FILL); p.setColor(Ui.FELD); c.drawRect(l, o, l + w, o + h, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * dp); p.setColor(Ui.mix(Ui.FELD, Ui.LINIE, .6f));
             for (int i = 0; i <= 4; i++) { c.drawLine(l + w * i / 4, o, l + w * i / 4, o + h, p); c.drawLine(l, o + h * i / 4, l + w, o + h * i / 4, p); }
             Path f = new Path(); f.moveTo(l, o + h);
             for (int i = 0; i <= 160; i++) f.lineTo(l + w * i / 160, o + h * (1 - q.druck(i / 160f)));

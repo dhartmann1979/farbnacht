@@ -16,15 +16,50 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 ![Kalibrierung](docs/kalibrierung.png)
 
 ## Installieren
-APK aufs Tablet kopieren, antippen und die Installation aus dieser Quelle erlauben. Ab Android 10.
+Die APK aus dem [neuesten Release](https://github.com/dhartmann1979/farbnacht/releases/latest) aufs Tablet laden, antippen und die Installation aus dieser Quelle erlauben. Ab Android 10.
+
+## Updates
+![Update auf der Startseite](docs/update.png)
+
+Farbnacht fragt beim Öffnen bei GitHub nach einer neuen Version, höchstens einmal je Stunde. Gibt es eine, erscheint sie auf der Startseite. Ein Tipp auf „Jetzt aktualisieren“ lädt und installiert sie.
+
+- **Beim ersten Mal** fragt Android, ob Farbnacht Apps installieren darf. Das ist einmalig.
+- **Ab Android 12** installiert Android danach ohne weitere Frage. Android 10 und 11 zeigen jedes Mal eine Bestätigung.
+- Farbnacht schließt sich beim Aktualisieren und zeigt beim nächsten Öffnen, was neu ist.
+- Vor der Installation prüft die App die SHA-256-Summe, Android zusätzlich die Signatur.
+- Die automatische Suche lässt sich unten auf der Startseite unter „Updates“ abschalten.
+
+Der Play Store ist nicht beteiligt. Play Protect gehört zu Android und kann von der App nicht abgeschaltet werden.
+
+## Ideen-Birne
+![Idee oder Fehler melden](docs/idee.png)
+
+Die Glühbirne auf der Startseite und im Studio nimmt Wünsche und Fehler auf. „Auf GitHub öffnen“ zeigt den ausgefüllten Eintrag im Browser, dort wird er abgeschickt. Nötig ist ein GitHub-Konto. Entwürfe bleiben in der App gespeichert.
 
 ## Stift einrichten
 Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Später erreichst du ihn über das Druckfeld oben im Studio.
 
+## Neue Version veröffentlichen
+1. In `app/src/main/AndroidManifest.xml` `versionCode` um 1 erhöhen und `versionName` anpassen.
+2. In `CHANGELOG.md` einen Abschnitt `## <Version>` schreiben. Er erscheint im Release und in der App.
+3. Nach `main` übernehmen. GitHub baut, testet, signiert und veröffentlicht die Version, die Apps finden sie von selbst.
+
+Änderungen ohne neue Versionsnummer lösen kein Release aus. Den Ablauf steuert `.github/workflows/release.yml`, die Arbeit macht `tools/veroeffentlichen.sh`. Das Skript bricht ab, wenn ein Test scheitert, der Changelog fehlt oder der Signaturschlüssel nicht zur ersten Version passt.
+
+**Schlüssel einmalig hinterlegen:** Das Repo braucht unter *Settings → Secrets and variables → Actions* das Secret `FARBNACHT_SIGNATUR`. Der Wert ist der gepackte Inhalt von `signatur/`:
+```
+tar czf - -C signatur farbnacht.p12 farbnacht.passwort | base64 -w0
+```
+
 ## Bauen
 ```
-WERKZEUG=/pfad tools/bauen.sh
+tools/einrichten.sh ~/werkzeug                     # einmalig, lädt alle Werkzeuge
+WERKZEUG=~/werkzeug tools/bauen.sh                 # braucht signatur/ oder KEYSTORE
+WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh         # mit Wegwerfschlüssel
+WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests
+WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
+WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben
 ```
-Vorher einmal `tools/einrichten.sh /pfad` ausführen, es lädt alle Werkzeuge. `WERKZEUG=/pfad tools/testen.sh` startet die Tests. `tools/marke.py` zeichnet Icons und Banner neu, `tools/icons.py` die Symbole der App.
+`tools/marke.py` zeichnet Icons und Banner neu, `tools/icons.py` die Symbole der App.
 
-**Den Ordner `signatur/` sicher aufbewahren und nicht veröffentlichen.** Nur mit diesem Schlüssel lassen sich Updates über die installierte App spielen.
+**Den Ordner `signatur/` sicher aufbewahren und nie ins Repo legen.** Nur mit diesem Schlüssel lassen sich Updates über die installierte App spielen.

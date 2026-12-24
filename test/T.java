@@ -196,6 +196,11 @@ public class T {
 
     /** Setzt die Optik zurueck, weil sie sonst in andere Tests wirkt. */
     @After public void optikZurueck() { Context c = org.robolectric.RuntimeEnvironment.getApplication(); for (String k : new String[]{"o.welt", "o.akzent"}) Optik.setze(c, k, 0); Optik.setze(c, "o.umgebung", 1); Optik.setze(c, "o.groesse", 1); Optik.setze(c, "o.namen", true); Optik.setze(c, "linkshand", false); }
+    static Ui.Bahn bahn(View v, String s) {
+        if (v instanceof Ui.Bahn && s.contentEquals(v.getContentDescription())) return (Ui.Bahn) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { Ui.Bahn r = bahn(((ViewGroup) v).getChildAt(i), s); if (r != null) return r; }
+        return null;
+    }
     static Einstellungen seite(String s) { return Robolectric.buildActivity(Einstellungen.class, new Intent().putExtra("seite", s)).setup().get(); }
 
     @Test public void i_einstellungen() throws Exception {
@@ -216,7 +221,7 @@ public class T {
         // Farbtafel: Regler, eigene Palette, zurueck zur vorherigen Farbe
         s.tafel("farbe"); tipp(s, "Regler"); shot(s, "80-farbregler"); tipp(s, "Aktuelle Farbe in die eigene Palette"); assertEquals("ffc1121f", Pen.sp(s).getString("palette", "")); tipp(s, "Farbe #1E6BFF"); assertEquals(0xFF1E6BFF, v.farbe); tipp(s, "Zurück zur vorherigen Farbe"); assertEquals(0xFFC1121F, v.farbe); tipp(s, "Farbrad"); s.schliessen();
         // Deckkraft einer Ebene laesst sich zuruecknehmen
-        s.tafel("ebenen"); Ui.Bahn b = (Ui.Bahn) finde(s.tafelRahmen, "Deckkraft"); assertNotNull(b); int n = s.d.rueck.size(); b.c.accept(.4f); b.c.accept(.3f); b.fertig.run(); assertEquals(n + 1, s.d.rueck.size()); assertEquals(.3f, s.d.akt().deckkraft, .001); s.aktion(3); assertEquals(1, s.d.akt().deckkraft, .001); s.schliessen();
+        s.tafel("ebenen"); Ui.Bahn b = bahn(s.tafelRahmen, "Deckkraft"); assertNotNull(b); int n = s.d.rueck.size(); b.c.accept(.4f); b.c.accept(.3f); b.fertig.run(); assertEquals(n + 1, s.d.rueck.size()); assertEquals(.3f, s.d.akt().deckkraft, .001); s.aktion(3); assertEquals(1, s.d.akt().deckkraft, .001); s.schliessen();
         // Nur Leinwand
         tipp(s, "Nur Leinwand"); assertEquals(View.GONE, s.kopf.getVisibility()); shot(s, "81-frei"); s.onBackPressed(); assertEquals(View.VISIBLE, s.kopf.getVisibility()); assertFalse(s.isFinishing());
         for (int i = 1; i < 3; i++) { c.pause(); Optik.setze(s, "o.welt", i); c.resume(); idle(); s.tafel(i == 1 ? "ebenen" : "pinsel"); shot(s, "82-welt" + i); s.schliessen(); }

@@ -303,7 +303,7 @@ public final class Kalibrierung extends Activity {
             // Pfeile nach unten: mehr Pfeile, mehr Druck
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.4f * d); p.setColor(Ui.VIOLETT);
             int n = schritt == LEICHT ? 1 : schritt == NORMAL ? 2 : schritt == FEST ? 3 : 0;
-            for (int i = 0; i < n; i++) { float px = 22 * d, py = 16 * d + i * 13 * d; q.rewind(); q.moveTo(px - 8 * d, py); q.lineTo(px, py + 8 * d); q.lineTo(px + 8 * d, py); c.drawPath(q, p); }
+            for (int i = 0; i < n; i++) { float px = x - 34 * d, py = 14 * d + i * 13 * d; q.rewind(); q.moveTo(px - 8 * d, py); q.lineTo(px, py + 8 * d); q.lineTo(px + 8 * d, py); c.drawPath(q, p); }
         }
     }
 

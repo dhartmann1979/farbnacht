@@ -143,12 +143,12 @@ public final class Einstellungen extends Activity {
             View q = new View(this); q.setBackground(new Ui.Schnitt(8 * ui.dp, 0, new int[]{f[0], f[1], f[3]}, new int[]{0}));
             v[i] = kachel(Optik.AKZENTE[i], null, Optik.akzent == i, q, 30, () -> setze("o.akzent", n));
         }
-        k.addView(ui.raster(4, v));
+        k.addView(ui.raster(breit() ? 4 : 2, v));
 
         k = karte("Rund um die Leinwand", "Ein neutrales Grau hilft, Farben und Helligkeit richtig einzuschätzen.");
         v = new View[4];
         for (int i = 0; i < 4; i++) { final int n = i; v[i] = kachel(Optik.UMGEBUNGEN[i], null, Optik.umgebung == i, new Atelier(Optik.welt, i), breit() ? 64 : 48, () -> setze("o.umgebung", n)); }
-        k.addView(ui.raster(4, v));
+        k.addView(ui.raster(breit() ? 4 : 2, v));
 
         k = karte("Größe der Bedienung", null);
         v = new View[3];
@@ -170,7 +170,7 @@ public final class Einstellungen extends Activity {
         LinearLayout z = ui.spalte();
         z.setBackground(ui.feld(an)); z.setPadding(ui.px(8), ui.px(8), ui.px(8), ui.px(8));
         z.addView(bild, ui.lp(-1, h));
-        TextView t = ui.fett(n, 14, an ? Ui.TEXT : Ui.LEISE);
+        TextView t = ui.einzeilig(ui.fett(n, breit() ? 14 : 13, an ? Ui.TEXT : Ui.LEISE));
         z.addView(t, ui.rand(ui.lp(-1, -2), 2, 7, 0, 0));
         if (info != null) z.addView(ui.text(info, 12.5f, Ui.LEISE), ui.rand(ui.lp(-1, -2), 2, 1, 0, 0));
         z.setContentDescription(n); z.setSelected(an);
@@ -301,7 +301,7 @@ public final class Einstellungen extends Activity {
 
     /** Das Graffiti fuer Meggy. Es sprueht sich beim Oeffnen selbst an die Wand, Antippen wiederholt es. */
     final class Wandbild extends View {
-        private final Bitmap wand, bild, maske = Bitmap.createBitmap(200, 105, Bitmap.Config.ALPHA_8);
+        private final Bitmap wand, bild, maske = Bitmap.createBitmap(200, 105, Bitmap.Config.ARGB_8888);
         private final Canvas mc = new Canvas(maske);
         private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), dose = new Paint(), schnitt = new Paint(Paint.FILTER_BITMAP_FLAG);
         final ValueAnimator lauf = ValueAnimator.ofFloat(0, 1);

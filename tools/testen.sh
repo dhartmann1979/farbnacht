@@ -12,4 +12,4 @@ android_custom_package=de.tafkardarso.farbnacht
 P
 CP="$T/cfg:$T/out:$R/build/cls:$(ls "$W"/rlib/*.jar | tr '\n' ':')$W/android.jar"
 javac -nowarn -proc:none -cp "$CP" -d "$T/out" "$R/test/T.java"
-java -Xmx5g -Dausgabe="$W" -Drobolectric.offline=true -Drobolectric.dependency.dir="$W/sdk" --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED -cp "$CP" de.tafkardarso.farbnacht.T "$@" 2>&1 | grep -vE 'Picked up|Invalid ID|^\s+at (java|org|jdk|sun)'
+java -Xmx5g -Dausgabe="$W" -Drobolectric.offline=true -Drobolectric.dependency.dir="$W/sdk" --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED -cp "$CP" de.tafkardarso.farbnacht.T "$@" 2>&1 | grep -vE 'Picked up|Invalid ID|^\s+at (java|org|jdk|sun)'

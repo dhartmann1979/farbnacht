@@ -62,7 +62,7 @@ public final class Galerie extends Activity {
         oben.addView(logo, ui.lp(40, 40));
         oben.addView(ui.titel("Farbnacht", br ? 26 : 22), ui.rand(ui.lp(0, -2, 1), 12, 0, 0, 0));
         oben.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(48, 48));
-        oben.addView(ui.icon(R.drawable.ic_zahnrad, "Einstellungen", () -> einstellungen("optik")), ui.lp(48, 48));
+        oben.addView(ui.icon(R.drawable.ic_einstellen, "Einstellungen", () -> einstellungen("optik")), ui.lp(48, 48));
         l.addView(oben, ui.rand(ui.lp(-1, -2), 0, 0, 0, 10));
 
         String st = pen.kalibriert ? "Stift feinabstimmen" : "Stift einrichten";

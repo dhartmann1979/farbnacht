@@ -452,7 +452,7 @@ final class Tafeln {
         String[][] g = {{"1 Finger", "Verschieben, sobald ein Stift erkannt ist"}, {"2 Finger", "Verschieben, zoomen, drehen"}, {"2 Finger tippen", "Rückgängig"}, {"3 Finger tippen", "Wiederholen"}, {"4 Finger tippen", "Nur Leinwand"}, {"Finger halten", "Pipette"}, {"Stift stillhalten", "Strich wird gerade"}};
         for (String[] x : g) { LinearLayout z = ui.zeile(); z.addView(ui.fett(x[0], 14, Ui.EIS), ui.lp(128, -2)); z.addView(ui.text(x[1], 14, Ui.LEISE), ui.lp(0, -2, 1)); dazu(z); }
         dazu(ui.knopf("Stift-Assistent öffnen", true, () -> s.startActivity(new Intent(s, Kalibrierung.class))));
-        return "Lernen";
+        return "Hilfe";
     }
 
     // ---------- Mehr ----------
@@ -468,7 +468,7 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Farbwelt, Größe, Schnellzugriff", true, () -> s.einstellungen("optik")));
         dazu(ui.eintrag(R.drawable.ic_stufen, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen", true, () -> s.einstellungen("stift")));
         kopf("Farbnacht");
-        dazu(ui.eintrag(R.drawable.ic_schule, "Lernen", "Kurse und Gesten", true, () -> s.tafel("lernen")));
+        dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Kurse und Gesten", true, () -> s.tafel("lernen")));
         dazu(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", null, false, () -> Idee.zeigen(s, ui)));
         dazu(ui.eintrag(R.drawable.ic_laden, "Updates", null, true, () -> s.einstellungen("updates")));
         dazu(ui.eintrag(R.drawable.ic_herz, "Über Farbnacht", "Widmung, Impressum, Datenschutz", true, () -> s.einstellungen("info")));

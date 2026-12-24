@@ -306,6 +306,7 @@ final class Tafeln {
         dazu(ui.knopf("Bild umbenennen", false, s::umbenennen));
         dazu(ui.knopf("Ansicht einpassen", false, () -> { s.lw.einpassen(); s.schliessen(); }));
         dazu(ui.knopf("Stift kalibrieren", false, () -> s.startActivity(new Intent(s, Kalibrierung.class))));
+        dazu(ui.knopf("Idee oder Fehler melden", false, () -> Idee.zeigen(s, ui)));
         dazu(ui.text(s.d.w + " × " + s.d.h + " Pixel, " + s.d.ebenen.size() + " von " + s.d.maxEbenen() + " Ebenen", 13, Ui.LEISE));
         return "Mehr";
     }

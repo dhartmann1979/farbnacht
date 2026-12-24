@@ -1,0 +1,57 @@
+# Jeder Pull Request wird gebaut und getestet. Landet auf main eine neue Versionsnummer, erscheint sie als signiertes Release.
+name: Farbnacht
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: farbnacht-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v5
+        with: { path: ~/werkzeug, key: "werkzeug-${{ hashFiles('tools/einrichten.sh') }}" }
+      - run: tools/einrichten.sh ~/werkzeug
+      - run: WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh
+      - run: WERKZEUG=~/werkzeug tools/testen.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: bilder, path: ~/werkzeug/shots, if-no-files-found: ignore }
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v5
+        with: { path: ~/werkzeug, key: "werkzeug-${{ hashFiles('tools/einrichten.sh') }}" }
+      - run: tools/einrichten.sh ~/werkzeug
+      - name: Signaturschlüssel bereitlegen
+        env:
+          FARBNACHT_SIGNATUR: ${{ secrets.FARBNACHT_SIGNATUR }}
+        run: |
+          [ -n "$FARBNACHT_SIGNATUR" ] || { echo "::error::Das Secret FARBNACHT_SIGNATUR fehlt. Siehe README, Abschnitt Neue Version veröffentlichen."; exit 1; }
+          mkdir -m 700 "$RUNNER_TEMP/signatur"
+          printf %s "$FARBNACHT_SIGNATUR" | base64 -di | tar xz -C "$RUNNER_TEMP/signatur"
+          echo "::add-mask::$(cat "$RUNNER_TEMP/signatur/farbnacht.passwort")"
+      - name: Bauen, testen, signieren, veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: WERKZEUG=~/werkzeug KEYSTORE="$RUNNER_TEMP/signatur/farbnacht.p12" tools/veroeffentlichen.sh
+      - name: Schlüssel entfernen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signatur"

@@ -8,6 +8,15 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class T {
     static long t = 1000;
+    /** Startet alle Tests oder nur die genannten: tools/testen.sh g_update h_idee */
+    public static void main(String[] a) {
+        org.junit.runner.Request r = org.junit.runner.Request.aClass(T.class);
+        if (a.length > 0) r = r.filterWith(new org.junit.runner.manipulation.Filter() {
+            @Override public boolean shouldRun(Description d) { return d.isSuite() || Arrays.asList(a).contains(d.getMethodName()); }
+            @Override public String describe() { return String.join(", ", a); }
+        });
+        JUnitCore c = new JUnitCore(); c.addListener(new org.junit.internal.TextListener(System.out)); System.exit(c.run(r).wasSuccessful() ? 0 : 1);
+    }
     static void idle() { ShadowLooper.idleMainLooper(); }
     static void shot(Activity a, String n) throws Exception {
         idle(); View v = a.getWindow().getDecorView();
@@ -108,6 +117,54 @@ public class T {
         Dialog d = ShadowDialog.getLatestDialog(); assertNotNull(d); tipp2(d, "Stift einrichten"); assertEquals(Kalibrierung.class.getName(), Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
         tipp(g, "Neues Bild"); d = ShadowDialog.getLatestDialog(); View v = d.getWindow().getDecorView(); idle(); Bitmap b = Px.neu(Math.max(1, v.getWidth()), Math.max(1, v.getHeight())); v.draw(new Canvas(b)); try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/21-neu.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
+    @Before public void ohneNetz() { Update.quelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; }
+    static void warte(java.util.concurrent.Callable<Boolean> b) throws Exception { for (int i = 0; i < 200 && !b.call(); i++) { Thread.sleep(25); idle(); } assertTrue("Zeit abgelaufen, lauf=" + Update.lauf + ", fehler=" + Update.fehler + ", da=" + Update.da, b.call()); }
+    static void bild(Dialog d, String n) throws Exception { idle(); View v = d.getWindow().getDecorView(); Bitmap b = Px.neu(v.getWidth(), v.getHeight()); v.draw(new Canvas(b)); try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/" + n + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
+    static String info(int code, byte[] apk, String url, String neu) throws Exception {
+        StringBuilder h = new StringBuilder(); for (byte x : java.security.MessageDigest.getInstance("SHA-256").digest(apk)) h.append(String.format("%02x", x));
+        return new org.json.JSONObject().put("versionCode", code).put("versionName", "1.2.0").put("apk", url).put("sha256", h.toString()).put("groesse", apk.length).put("neu", neu).toString();
+    }
+
+    @Test public void g_update() throws Exception {
+        final byte[] apk = new byte[300000]; new Random(1).nextBytes(apk); final byte[][] antwort = {null, apk};
+        com.sun.net.httpserver.HttpServer h = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        h.createContext("/", x -> { byte[] b = antwort[x.getRequestURI().getPath().equals("/apk") ? 1 : 0]; x.sendResponseHeaders(200, b.length); x.getResponseBody().write(b); x.close(); });
+        h.start(); String u = "http://127.0.0.1:" + h.getAddress().getPort();
+        try {
+            Update.quelle = u + "/update.json"; antwort[0] = info(99, apk, u + "/apk", "• Neue Pinsel für Kohle und Kreide\n• Aquarell läuft flüssiger").getBytes("UTF-8");
+            Context app = org.robolectric.RuntimeEnvironment.getApplication(); Pen.sp(app).edit().putBoolean("begruesst", true).commit();
+            // Gleiche oder aeltere Version meldet nichts
+            String[] t = new String[1]; antwort[0] = info(Update.eigenerCode(app), apk, u, "").getBytes("UTF-8"); Update.suchen(app, x -> t[0] = x); warte(() -> t[0] != null); assertNull(Update.da); assertEquals("Du hast die neueste Version.", t[0]);
+            antwort[0] = info(99, apk, u + "/apk", "• Neue Pinsel für Kohle und Kreide\n• Aquarell läuft flüssiger").getBytes("UTF-8");
+            Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); Update.suchen(g, null); warte(() -> Update.da != null); shot(g, "60-update");
+            // Ohne Erlaubnis fuehrt der Knopf zur Einstellung, danach laeuft das Update
+            tipp(g, "Jetzt aktualisieren"); tipp2(ShadowDialog.getLatestDialog(), "Weiter"); ShadowActivity.IntentForResult f = Shadows.shadowOf(g).getNextStartedActivityForResult(); assertEquals(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, f.intent.getAction());
+            android.content.pm.PackageInstaller pi = g.getPackageManager().getPackageInstaller(); assertTrue(pi.getMySessions().isEmpty());
+            Shadows.shadowOf(g.getPackageManager()).setCanRequestPackageInstalls(true); Shadows.shadowOf(g).receiveResult(f.intent, Activity.RESULT_CANCELED, null);
+            // Robolectric antwortet nach commit() sofort mit einer Meldung ohne Status, daher steht hier danach ein Fehlertext
+            warte(() -> Pen.sp(app).getInt("update.code", 0) == 99 && Update.lauf == null && Update.fehler != null); assertTrue(Update.fehler, Update.fehler.startsWith("Android hat das Update abgelehnt"));
+            android.content.pm.PackageInstaller.SessionInfo si = pi.getMySessions().get(0); assertEquals(app.getPackageName(), si.getAppPackageName());
+            // Android verlangt doch eine Bestaetigung, danach bricht der Nutzer ab
+            new Update.Empfang().onReceive(app, new Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1).putExtra(Intent.EXTRA_INTENT, new Intent("frage"))); idle(); assertEquals("frage", Shadows.shadowOf((Application) app).getNextStartedActivity().getAction());
+            new Update.Empfang().onReceive(app, new Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, 3)); idle(); assertNull(Update.lauf); assertNotNull(finde(g.getWindow().getDecorView(), "Die Installation wurde abgebrochen."));
+            // Veraenderte Datei wird nie installiert
+            antwort[1] = apk.clone(); antwort[1][5]++; tipp(g, "Jetzt aktualisieren"); warte(() -> Update.fehler != null); assertTrue(Update.fehler, Update.fehler.contains("nicht installiert")); assertNull(Update.lauf);
+            // Nach dem Update einmal zeigen, was neu ist
+            Pen.sp(app).edit().putInt("update.code", Update.eigenerCode(app)).putString("update.neu", "Testneuigkeit").commit(); Robolectric.buildActivity(Galerie.class).setup(); idle(); assertNotNull(finde(ShadowDialog.getLatestDialog().getWindow().getDecorView(), "Testneuigkeit")); assertFalse(Pen.sp(app).contains("update.code"));
+        } finally { h.stop(0); }
+    }
+
+    @Test public void h_idee() throws Exception {
+        Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); tipp(g, "Idee oder Fehler melden"); Dialog d = ShadowDialog.getLatestDialog();
+        List<EditText> e = new ArrayList<>(); felder(d.getWindow().getDecorView(), e); e.get(0).setText("Eigene Pinsel & Farben speichern"); e.get(1).setText("Dann muss ich sie nicht\njedes Mal neu einstellen.");
+        bild(d, "61-idee"); d.dismiss(); tipp(g, "Idee oder Fehler melden"); d = ShadowDialog.getLatestDialog(); e.clear(); felder(d.getWindow().getDecorView(), e); assertEquals("Eigene Pinsel & Farben speichern", e.get(0).getText().toString());
+        tipp2(d, "Fehler"); tipp2(d, "Auf GitHub öffnen"); android.net.Uri u = Shadows.shadowOf(g).getNextStartedActivity().getData();
+        assertEquals("/dhartmann1979/farbnacht/issues/new", u.getPath()); assertEquals("fehler.yml", u.getQueryParameter("template")); assertEquals("Eigene Pinsel & Farben speichern", u.getQueryParameter("title")); assertEquals("Dann muss ich sie nicht\njedes Mal neu einstellen.", u.getQueryParameter("beschreibung")); assertTrue(u.getQueryParameter("geraet").startsWith("Farbnacht "));
+        assertEquals("", Pen.sp(g).getString("idee.titel", ""));
+        tipp(g, "Updates"); bild(ShadowDialog.getLatestDialog(), "62-updates");
+    }
+    static void felder(View v, List<EditText> l) { if (v instanceof EditText) l.add((EditText) v); if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) felder(((ViewGroup) v).getChildAt(i), l); }
+
     static void tipp2(Dialog d, String s) { View v = finde(d.getWindow().getDecorView(), s); assertNotNull(v); v.performClick(); idle(); }
 
     @Test public void d_kurse_gesten() throws Exception {

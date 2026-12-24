@@ -2,6 +2,7 @@ package de.tafkardarso.farbnacht;
 
 import android.graphics.*;
 import java.util.*;
+import java.util.stream.IntStream;
 
 /** Dokument: Ebenen, Auswahl, Verlauf und gekachelte Anzeige. */
 final class Doc {
@@ -19,7 +20,11 @@ final class Doc {
     final int kx, ky;
     final Bitmap[] kachel;
     final boolean[] alt;
-    private final Paint pm = new Paint(Paint.FILTER_BITMAP_FLAG), pr = new Paint();
+    /** Je Kachel Papier und alle Ebenen unter der aktiven, fertig verrechnet. Beim Malen aendert sich nur darueber etwas. */
+    private final Bitmap[] unten;
+    private final boolean[] untenOk, oertlich;
+    private int untenBis = -1;
+    private boolean eingefroren;
 
     interface Akt { void zurueck(); void vor(); long bytes(); }
     final ArrayDeque<Akt> rueck = new ArrayDeque<>(), vor = new ArrayDeque<>();
@@ -29,6 +34,7 @@ final class Doc {
         this.w = w; this.h = h;
         kx = (w + TS - 1) / TS; ky = (h + TS - 1) / TS;
         kachel = new Bitmap[kx * ky]; alt = new boolean[kx * ky];
+        unten = new Bitmap[kx * ky]; untenOk = new boolean[kx * ky]; oertlich = new boolean[kx * ky];
         Arrays.fill(alt, true);
     }
 
@@ -46,62 +52,105 @@ final class Doc {
     }
 
     // ---------- Anzeige ----------
+    /** Nur fuer Aenderungen an der aktiven Ebene; alles andere meldet allesUngueltig(). */
     void ungueltig(float l, float t, float r, float b) {
         int x0 = Math.max(0, (int) Math.floor(l) / TS), y0 = Math.max(0, (int) Math.floor(t) / TS);
         int x1 = Math.min(kx - 1, (int) r / TS), y1 = Math.min(ky - 1, (int) b / TS);
-        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) alt[y * kx + x] = true;
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) alt[y * kx + x] = oertlich[y * kx + x] = true;
         geaendert = true;
     }
 
-    void allesUngueltig() { Arrays.fill(alt, true); geaendert = true; }
+    void allesUngueltig() { Arrays.fill(alt, true); Arrays.fill(oertlich, false); Arrays.fill(untenOk, false); geaendert = true; }
 
     void auffrischen() {
-        for (int i = 0; i < alt.length; i++) if (alt[i]) {
-            alt[i] = false;
-            int x = i % kx * TS, y = i / kx * TS;
-            if (kachel[i] == null) kachel[i] = Px.neu(Math.min(TS, w - x), Math.min(TS, h - y));
-            kachel[i].eraseColor(0);
-            Canvas c = new Canvas(kachel[i]);
+        final int[] neu = new int[alt.length];
+        int n = 0;
+        for (int i = 0; i < alt.length; i++) if (alt[i]) { alt[i] = false; neu[n++] = i; }
+        if (n == 0) return;
+        if (untenBis != aktiv) { Arrays.fill(untenOk, false); untenBis = aktiv; }
+        // Zwischenspeicher lohnt erst ab zwei Ebenen darunter und kostet hoechstens so viel Speicher wie eine Ebene
+        final boolean puffer = aktiv >= 2 && (long) w * h <= 24_000_000L && (nass == null || nass.ebene == akt());
+        if (nass != null) kornVorbereiten();
+        // Kacheln sind voneinander unabhaengig. Ein lebender Vektorstrich bleibt auf einem Thread, Path ist nicht threadfest.
+        if (n > 1 && live == null) IntStream.range(0, n).parallel().forEach(k -> kachelNeu(neu[k], puffer));
+        else for (int k = 0; k < n; k++) kachelNeu(neu[k], puffer);
+    }
+
+    private void kachelNeu(int i, boolean puffer) {
+        int x = i % kx * TS, y = i / kx * TS, kw = Math.min(TS, w - x), kh = Math.min(TS, h - y);
+        if (kachel[i] == null) kachel[i] = Px.neu(kw, kh);
+        kachel[i].eraseColor(0);
+        Canvas c = new Canvas(kachel[i]);
+        if (!puffer || !oertlich[i]) {
             c.translate(-x, -y);
             malen(c, papierAn, 0, ebenen.size());
+            return;
         }
+        if (!untenOk[i]) {
+            if (unten[i] == null) unten[i] = Px.neu(kw, kh); else unten[i].eraseColor(0);
+            Canvas u = new Canvas(unten[i]);
+            u.translate(-x, -y);
+            malen(u, papierAn, 0, aktiv);
+            untenOk[i] = true;
+        }
+        c.drawBitmap(unten[i], 0, 0, null);
+        c.translate(-x, -y);
+        malen(c, false, aktiv, ebenen.size());
     }
 
     void malen(Canvas c, boolean mitPapier, int von, int bis) {
         if (mitPapier) c.drawColor(papier);
+        Paint pm = new Paint(Paint.FILTER_BITMAP_FLAG), pr = new Paint(); // eigene Paints: mehrere Threads malen gleichzeitig
         Layer basis = null;
+        for (int i = 0; i < von; i++) { Layer l = ebenen.get(i); if (!l.schnitt || basis == null) basis = l; }
         for (int i = von; i < bis; i++) {
             Layer l = ebenen.get(i);
-            boolean sch = l.schnitt && basis != null;
-            if (!sch) basis = l;
-            if (!l.sichtbar || l.deckkraft <= 0 || sch && !basis.sichtbar) continue;
-            boolean lebt = nass != null && nass.ebene == l || live != null && akt() == l;
-            pm.setAlpha(Math.round(l.deckkraft * 255));
-            pm.setBlendMode(Layer.BM[l.modus]);
-            if (!sch && !lebt) { c.drawBitmap(l.bmp, 0, 0, pm); continue; }
-            c.saveLayer(null, pm);
-            c.drawBitmap(l.bmp, 0, 0, null);
-            if (nass != null && nass.ebene == l) nassMalen(c, l.alphaSperre);
-            if (live != null && akt() == l) live.malen(c);
-            if (sch) {
-                pr.setBlendMode(BlendMode.DST_IN);
-                c.drawBitmap(basis.bmp, 0, 0, pr);
+            if (!eingefroren) { basis = ebeneMalen(c, l, basis, pm, pr); continue; }
+            synchronized (l) {
+                if (basis == null) basis = ebeneMalen(c, l, null, pm, pr);
+                else synchronized (basis) { basis = ebeneMalen(c, l, basis, pm, pr); }
             }
-            c.restore();
         }
     }
 
+    /** Malt eine Ebene und gibt die Basis fuer die naechste Schnittmaske zurueck. */
+    private Layer ebeneMalen(Canvas c, Layer l, Layer basis, Paint pm, Paint pr) {
+        boolean sch = l.schnitt && basis != null;
+        if (!sch) basis = l;
+        if (!l.sichtbar || l.deckkraft <= 0 || sch && !basis.sichtbar) return basis;
+        boolean lebt = nass != null && nass.ebene == l || live != null && akt() == l;
+        pm.setAlpha(Math.round(l.deckkraft * 255));
+        pm.setBlendMode(Layer.BM[l.modus]);
+        if (!sch && !lebt) { c.drawBitmap(l.bmp, 0, 0, pm); return basis; }
+        c.saveLayer(null, pm);
+        c.drawBitmap(l.bmp, 0, 0, null);
+        if (nass != null && nass.ebene == l) nassMalen(c, l.alphaSperre);
+        if (live != null && akt() == l) live.malen(c);
+        if (sch) {
+            pr.setBlendMode(BlendMode.DST_IN);
+            c.drawBitmap(basis.bmp, 0, 0, pr);
+        }
+        c.restore();
+        return basis;
+    }
+
     private static Bitmap kornBild;
+    private static Shader kornShader;
 
     /** Papierkorn in voller Aufloesung: nimmt der Lasur auf den Papierspitzen etwas Farbe. */
-    private static Paint korn() {
+    private static synchronized void kornVorbereiten() {
         if (kornBild == null) {
             int[] p = new int[65536];
             for (int i = 0; i < p.length; i++) p[i] = (int) (Px.KORN[i] * Px.KORN[i] * 78) << 24;
             kornBild = Bitmap.createBitmap(p, 256, 256, Bitmap.Config.ARGB_8888);
+            kornShader = new BitmapShader(kornBild, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
         }
+    }
+
+    private static Paint korn() {
+        kornVorbereiten();
         Paint k = new Paint();
-        k.setShader(new BitmapShader(kornBild, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+        k.setShader(kornShader);
         k.setBlendMode(BlendMode.DST_OUT);
         return k;
     }
@@ -124,6 +173,22 @@ final class Doc {
         malen(new Canvas(b), mitPapier, 0, ebenen.size());
         return b;
     }
+
+    /**
+     * Unveraenderlicher Stand zum Speichern im Hintergrund, im UI-Thread aufzurufen. Teilt sich die Bilder mit dem Dokument;
+     * Layer.schreibbar() trennt sie erst, wenn weitergemalt wird. gleichKopieren trennt die aktive Ebene sofort, damit der
+     * naechste Strich nicht auf das Packen warten muss. Danach immer freigeben().
+     */
+    Doc schnappschuss(boolean gleichKopieren) {
+        Doc s = new Doc(w, h);
+        s.id = id; s.titel = titel; s.papier = papier; s.papierAn = papierAn; s.aktiv = aktiv; s.eingefroren = true;
+        for (Layer l : ebenen) s.ebenen.add(l.kopie());
+        synchronized (Layer.GEFROREN) { Layer.GEFROREN.addAll(s.ebenen); }
+        if (gleichKopieren) akt().schreibbar();
+        return s;
+    }
+
+    void freigeben() { synchronized (Layer.GEFROREN) { Layer.GEFROREN.removeAll(ebenen); } }
 
     // ---------- Aquarell fixieren ----------
     void trocknen() {
@@ -269,23 +334,30 @@ final class Doc {
         struktur(() -> { Collections.swap(ebenen, aktiv, z); aktiv = z; });
     }
 
+    /** Falsch, wenn darunter nichts liegt oder eine der beiden Ebenen ausgeblendet ist. */
     boolean vereinen() {
-        if (aktiv == 0) return false;
+        if (aktiv == 0 || !akt().sichtbar || !ebenen.get(aktiv - 1).sichtbar) return false;
         struktur(() -> {
             Layer u = ebenen.get(aktiv - 1), o = akt();
             Layer n = u.kopie();
-            boolean beide = u.vec != null && o.vec != null && o.modus == 0 && o.deckkraft == 1 && !o.schnitt;
+            boolean beide = u.vec != null && o.vec != null && o.modus == 0 && o.deckkraft == 1 && u.deckkraft == 1 && !o.schnitt && !u.schnitt;
+            Layer basis = null;
+            for (int i = 0; i < aktiv - 1; i++) { Layer l = ebenen.get(i); if (!l.schnitt || basis == null) basis = l; }
+            boolean us = u.schnitt && basis != null;
             n.bmp = Px.neu(w, h);
             if (beide) { n.vec = new ArrayList<>(u.vec); n.vec.addAll(o.vec); n.rendern(); }
             else {
                 n.vec = null; n.deckkraft = 1;
                 Canvas c = new Canvas(n.bmp);
                 Paint p = new Paint(); p.setAlpha(Math.round(u.deckkraft * 255));
+                Paint q = new Paint(); q.setBlendMode(BlendMode.DST_IN);
                 c.drawBitmap(u.bmp, 0, 0, p);
+                // Nur die untere Ebene war beschnitten: ihre Maske jetzt einrechnen, sonst schnitte sie auch die obere ab
+                if (us && !o.schnitt) { c.drawBitmap(basis.bmp, 0, 0, q); n.schnitt = false; }
                 p.setAlpha(Math.round(o.deckkraft * 255)); p.setBlendMode(Layer.BM[o.modus]);
                 c.saveLayer(null, p);
                 c.drawBitmap(o.bmp, 0, 0, null);
-                if (o.schnitt) { Paint q = new Paint(); q.setBlendMode(BlendMode.DST_IN); c.drawBitmap(u.bmp, 0, 0, q); }
+                if (o.schnitt && !us) c.drawBitmap(u.bmp, 0, 0, q); // teilen sich beide eine Basis, schneidet diese weiterhin
                 c.restore();
             }
             ebenen.set(aktiv - 1, n); ebenen.remove(aktiv); aktiv--;

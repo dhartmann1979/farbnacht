@@ -32,8 +32,27 @@ final class Layer {
         return l;
     }
 
+    /** Ebenen aus Schnappschuessen, die der Hintergrund-Thread gerade speichert (siehe Doc.schnappschuss). */
+    static final List<Layer> GEFROREN = new ArrayList<>();
+
+    /**
+     * Vor jedem Schreiben in das vorhandene Bild aufrufen: Haengt noch ein Schnappschuss daran, bekommt er vorher eine Kopie.
+     * Liest der Hintergrund diese Ebene gerade, wartet der Aufruf, bis sie fertig ist.
+     */
+    Bitmap schreibbar() {
+        Layer[] f;
+        synchronized (GEFROREN) { if (GEFROREN.isEmpty()) return bmp; f = GEFROREN.toArray(new Layer[0]); }
+        Bitmap k = null;
+        for (Layer x : f) if (x.bmp == bmp) synchronized (x) {
+            try { if (k == null) k = bmp.copy(Bitmap.Config.ARGB_8888, true); }
+            catch (OutOfMemoryError e) { return bmp; } // dann lieber ein halber Strich in der Datei als ein Absturz
+            x.bmp = k;
+        }
+        return bmp;
+    }
+
     void rendern() {
-        bmp.eraseColor(0);
+        schreibbar().eraseColor(0);
         Canvas c = new Canvas(bmp);
         for (VStroke s : vec) s.malen(c);
     }
@@ -45,7 +64,6 @@ final class Layer {
         int farbe;
         final Path pfad = new Path();
         final RectF box = new RectF();
-        private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         VStroke(int f) { farbe = f; }
 
@@ -69,7 +87,11 @@ final class Layer {
             } else box.set(x - r - 1, y - r - 1, x + r + 1, y + r + 1);
         }
 
-        void malen(Canvas c) { P.setColor(farbe); c.drawPath(pfad, P); }
+        void malen(Canvas c) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); // kein gemeinsamer Paint: auch der Export-Thread malt
+            p.setColor(farbe);
+            c.drawPath(pfad, p);
+        }
 
         VStroke mit(Matrix m) {
             VStroke s = new VStroke(farbe);

@@ -490,7 +490,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     /** Legt das Bild in Bilder/Farbnacht ab; auf Wunsch danach teilen. */
     void galerie(boolean papier, boolean teilen) {
         ui.toast("Wird gespeichert …");
-        final Doc g = d;
+        final Doc g = d.schnappschuss(true); // weitermalen, waehrend gespeichert wird
         final String n = dateiname();
         Store.HG.execute(() -> {
             Uri u = null;
@@ -512,7 +512,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
             } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 if (u != null) getContentResolver().delete(u, null, null);
                 runOnUiThread(() -> hinweis("Speichern fehlgeschlagen: " + e.getMessage()));
-            }
+            } finally { g.freigeben(); }
         });
     }
 
@@ -526,13 +526,14 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         });
         if (rq == SPEICHERN && exFmt != null) {
             ui.toast("Wird gespeichert …");
-            final Doc g = d; final Export.Fmt f = exFmt; final boolean p = exPapier;
+            final Doc g = d.schnappschuss(true); final Export.Fmt f = exFmt; final boolean p = exPapier;
             Store.HG.execute(() -> {
                 try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
                     if (o == null) throw new IOException("Ziel nicht beschreibbar");
                     Export.schreiben(g, f, p, o);
                     runOnUiThread(() -> { ui.toast(f.name + " gespeichert"); ereignis("export"); });
                 } catch (IOException | RuntimeException | OutOfMemoryError e) { runOnUiThread(() -> hinweis("Speichern fehlgeschlagen: " + e.getMessage())); }
+                finally { g.freigeben(); }
             });
         }
     }
@@ -546,11 +547,12 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         if (d.rueck.isEmpty() && d.vor.isEmpty() && d.id == null) return; // unberuehrtes Blatt nicht ablegen
         d.geaendert = false;
         if (d.id == null) d.id = "w" + System.currentTimeMillis();
-        final Doc g = d;
+        final Doc o = d, g = d.schnappschuss(false);
         final Context c = getApplicationContext();
         Store.HG.execute(() -> {
             try { Store.sichern(c, g); }
-            catch (IOException | RuntimeException | OutOfMemoryError e) { g.geaendert = true; new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, "Speichern fehlgeschlagen: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
+            catch (IOException | RuntimeException | OutOfMemoryError e) { o.geaendert = true; new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, "Speichern fehlgeschlagen: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
+            finally { g.freigeben(); }
         });
     }
 

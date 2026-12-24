@@ -10,5 +10,5 @@ android_resource_apk=$R/build/roh.apk
 android_custom_package=de.tafkardarso.farbnacht
 P
 CP="$T/cfg:$T/out:$R/build/cls:$(ls "$W"/rlib/*.jar | tr '\n' ':')$W/android.jar"
-javac -nowarn -proc:none -cp "$CP" -d "$T/out" "$R/test/T.java"
-java -Xmx5g -Dausgabe="$W" -Drobolectric.offline=true -Drobolectric.dependency.dir="$W/sdk" --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED -cp "$CP" org.junit.runner.JUnitCore de.tafkardarso.farbnacht.T 2>&1 | grep -vE 'Picked up|Invalid ID|^\s+at (java|org|jdk|sun)'
+javac -nowarn -proc:none -cp "$CP" -d "$T/out" "$R"/test/*.java
+java -Xmx5g -Dausgabe="$W" -Drobolectric.offline=true -Drobolectric.dependency.dir="$W/sdk" --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED -cp "$CP" org.junit.runner.JUnitCore ${KLASSEN:-de.tafkardarso.farbnacht.T de.tafkardarso.farbnacht.Kern} 2>&1 | grep -vE 'Picked up|Invalid ID|^\s+at (java|org|jdk|sun)'

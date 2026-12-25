@@ -534,7 +534,9 @@ Farbnacht sucht beim Öffnen nach einer neuen Version, höchstens einmal je Stun
 
 ![Eine Idee aufschreiben](idee.webp)
 
-Mit der Glühbirne auf der Startseite und im Atelier schreibst du einen Wunsch oder einen Fehler auf. **Auf GitHub öffnen** zeigt den fertigen Eintrag im Browser, dort schickst du ihn ab. Du brauchst dafür ein GitHub-Konto, und der Eintrag ist öffentlich. Ein Entwurf bleibt in der App gespeichert.
+Mit der Glühbirne auf der Startseite und im Atelier schreibst du einen Wunsch oder einen Fehler auf. **Senden** schickt ihn direkt aus der App, ein Konto brauchst du nicht. Danach nennt dir Farbnacht die Nummer deines Eintrags. Ohne Internet bleibt er gespeichert und geht beim nächsten Öffnen von selbst raus.
+
+Der Eintrag ist für alle auf GitHub zu sehen, ohne deinen Namen. Schreib deshalb nichts Privates hinein. Die Gerätedaten helfen bei der Fehlersuche, du kannst sie abschalten.
 
 ## Wenn etwas nicht klappt
 

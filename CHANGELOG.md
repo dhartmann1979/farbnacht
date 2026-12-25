@@ -2,6 +2,11 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.8.0
+- **Ideen-Birne ohne Konto:** Wünsche und Fehler sendest du jetzt direkt aus Farbnacht. Du brauchst kein GitHub-Konto und verlässt die App nicht.
+- Ohne Internet bleibt dein Eintrag gespeichert und geht beim nächsten Öffnen von selbst raus.
+- Handbuch und Datenschutz sind angepasst.
+
 ## 1.7.0
 **3D-Maus**
 - **SpaceMouse von 3Dconnexion:** Schieben bewegt das Blatt, Hochziehen und Herunterdrücken zoomt, Drehen dreht. Steck Kabel oder Funkempfänger in den USB-Anschluss und erlaube den Zugriff.

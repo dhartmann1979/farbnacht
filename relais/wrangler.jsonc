@@ -1,0 +1,8 @@
+{
+  "name": "farbnacht-ideen",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // Höchstens 5 Einträge je Minute von einem Anschluss
+  "ratelimits": [{ "name": "BREMSE", "namespace_id": "7101", "simple": { "limit": 5, "period": 60 } }]
+}

@@ -1,0 +1,18 @@
+# Einträge aus der App legt die Zwischenstelle mit Daniels Zugang an. Über eigene Einträge benachrichtigt GitHub nicht,
+# über diesen Kommentar schon.
+name: Idee aus der App
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+jobs:
+  melden:
+    if: contains(github.event.issue.labels.*.name, 'aus-der-app')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh issue comment "$NUMMER" -R "$GITHUB_REPOSITORY" --body "Neu über die Ideen-Birne eingegangen."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMMER: ${{ github.event.issue.number }}

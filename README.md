@@ -122,7 +122,9 @@ Der Play Store ist nicht beteiligt. Play Protect gehört zu Android und kann von
 ## Ideen-Birne
 ![Idee oder Fehler melden](docs/idee.png)
 
-Die Glühbirne auf der Startseite und im Studio nimmt Wünsche und Fehler auf. „Auf GitHub öffnen“ zeigt den ausgefüllten Eintrag im Browser, dort wird er abgeschickt. Nötig ist ein GitHub-Konto. Entwürfe bleiben in der App gespeichert.
+Die Glühbirne auf der Startseite und im Studio nimmt Wünsche und Fehler auf. „Senden“ schickt den Eintrag direkt aus der App, ohne GitHub-Konto. Er erscheint hier unter [Issues](https://github.com/dhartmann1979/farbnacht/issues) mit dem Label `aus-der-app`, ohne Namen des Absenders. Ohne Internet wartet er in der App und geht beim nächsten Öffnen raus.
+
+**Zwischenstelle:** In der APK steckt kein Zugang zu GitHub. Die App sendet an einen kleinen Cloudflare Worker, der das Issue anlegt. Der Code steht in `relais/worker.js`, getestet mit `node --test relais/test.mjs`. Der Worker braucht das Secret `GITHUB_TOKEN`: ein Fine-grained Token nur für dieses Repo, nur mit *Issues: Read and write*. Gegen Spam nimmt er höchstens 5 Einträge je Minute und Anschluss und 40 am Tag an, doppelt gesendete erkennt er. Der Ablauf `idee.yml` kommentiert jeden Eintrag, damit GitHub Daniel benachrichtigt.
 
 ## Stift einrichten
 Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Danach liegt alles zum Stift an einem Ort: *Einstellungen → Stift*. Das Druckfeld oben im Atelier führt ebenfalls dorthin.

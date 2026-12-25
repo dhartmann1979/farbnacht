@@ -24,6 +24,7 @@ jobs:
       - run: tools/einrichten.sh ~/werkzeug
       - run: WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh
       - run: WERKZEUG=~/werkzeug tools/testen.sh
+      - run: node --test relais/test.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: bilder, path: ~/werkzeug/shots, if-no-files-found: ignore }

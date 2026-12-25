@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 /** SpaceMouse: Berichte, Bewegung, Tasten und Einstellungen. Die Berichte sind nachgebildet, ein echtes Geraet ist nicht beteiligt. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Maus {
-    @Before public void ohneNetz() { Update.quelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; SpaceMouse.letzteTaste = SpaceMouse.akku = -1; }
+    @Before public void ohneNetz() { Update.quelle = Idee.stelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; SpaceMouse.letzteTaste = SpaceMouse.akku = -1; }
 
     static byte[] b(int art, int... w) { byte[] r = new byte[1 + 2 * w.length]; r[0] = (byte) art; for (int i = 0; i < w.length; i++) { r[1 + 2 * i] = (byte) w[i]; r[2 + 2 * i] = (byte) (w[i] >> 8); } return r; }
     /** Laesst n Millisekunden vergehen, mit einem Bild alle 16 ms. Ohne das bliebe die Uhr zwischen den Bildern stehen. */

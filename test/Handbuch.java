@@ -103,7 +103,7 @@ public class Handbuch {
         try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/" + n + ".webp")) { assertTrue(Bitmap.createScaledBitmap(b, 1440, 1440 * b.getHeight() / b.getWidth(), true).compress(Bitmap.CompressFormat.WEBP_LOSSY, 82, o)); }
     }
 
-    @Before public void ohneNetz() { Update.quelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; }
+    @Before public void ohneNetz() { Update.quelle = Idee.stelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; }
 
     static Context app() { Context c = RuntimeEnvironment.getApplication(); Pen.sp(c).edit().putBoolean("begruesst", true).putBoolean("eingerichtet", true).putBoolean("p.da", true).putBoolean("p.kal", true).putInt("p.stufen", 4096).putString("farben", "ffe0357f ffff7a3d ff8a3fe0 ffffc22e ff38c6ff ff1e6bff ff2f7f4f").putInt("farbe", 0xFFE0357F).putBoolean("kurs.0", true).putBoolean("kurs.1", true).commit(); return c; }
 

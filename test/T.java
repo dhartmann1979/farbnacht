@@ -120,7 +120,7 @@ public class T {
         for (String n : new String[]{"Stift einrichten", "Stift feinabstimmen"}) assertNull(finde(g.getWindow().getDecorView(), n));
         tipp(g, "Neues Bild"); d = ShadowDialog.getLatestDialog(); View v = d.getWindow().getDecorView(); idle(); Bitmap b = Px.neu(Math.max(1, v.getWidth()), Math.max(1, v.getHeight())); v.draw(new Canvas(b)); try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/21-neu.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
-    @Before public void ohneNetz() { Update.quelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; }
+    @Before public void ohneNetz() { Update.quelle = Idee.stelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; }
     static void warte(java.util.concurrent.Callable<Boolean> b) throws Exception { for (int i = 0; i < 200 && !b.call(); i++) { Thread.sleep(25); idle(); } assertTrue("Zeit abgelaufen, lauf=" + Update.lauf + ", fehler=" + Update.fehler + ", da=" + Update.da, b.call()); }
     static void bild(Dialog d, String n) throws Exception { idle(); View v = d.getWindow().getDecorView(); Bitmap b = Px.neu(v.getWidth(), v.getHeight()); v.draw(new Canvas(b)); try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/" + n + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
     static String info(int code, byte[] apk, String url, String neu) throws Exception {
@@ -161,9 +161,20 @@ public class T {
         Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); tipp(g, "Idee oder Fehler melden"); Dialog d = ShadowDialog.getLatestDialog();
         List<EditText> e = new ArrayList<>(); felder(d.getWindow().getDecorView(), e); e.get(0).setText("Eigene Pinsel & Farben speichern"); e.get(1).setText("Dann muss ich sie nicht\njedes Mal neu einstellen.");
         bild(d, "61-idee"); d.dismiss(); tipp(g, "Idee oder Fehler melden"); d = ShadowDialog.getLatestDialog(); e.clear(); felder(d.getWindow().getDecorView(), e); assertEquals("Eigene Pinsel & Farben speichern", e.get(0).getText().toString());
-        tipp2(d, "Fehler"); tipp2(d, "Auf GitHub öffnen"); android.net.Uri u = Shadows.shadowOf(g).getNextStartedActivity().getData();
-        assertEquals("/dhartmann1979/farbnacht/issues/new", u.getPath()); assertEquals("fehler.yml", u.getQueryParameter("template")); assertEquals("Eigene Pinsel & Farben speichern", u.getQueryParameter("title")); assertEquals("Dann muss ich sie nicht\njedes Mal neu einstellen.", u.getQueryParameter("beschreibung")); assertTrue(u.getQueryParameter("geraet").startsWith("Farbnacht "));
-        assertEquals("", Pen.sp(g).getString("idee.titel", ""));
+        // Ohne Netz bleibt der Eintrag liegen und geht spaeter genau einmal raus
+        tipp2(d, "Fehler"); tipp2(d, "Senden"); warte(() -> ShadowToast.getTextOfLatestToast().startsWith("Gerade nicht erreichbar")); assertEquals("", Pen.sp(g).getString("idee.titel", ""));
+        final List<org.json.JSONObject> an = new java.util.concurrent.CopyOnWriteArrayList<>(); final int[] status = {502};
+        com.sun.net.httpserver.HttpServer h = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        h.createContext("/", x -> { try { an.add(new org.json.JSONObject(new String(x.getRequestBody().readAllBytes(), "UTF-8"))); } catch (org.json.JSONException f) { throw new IOException(f); } byte[] r = "{\"nummer\":12}".getBytes(); x.sendResponseHeaders(status[0], r.length); x.getResponseBody().write(r); x.close(); });
+        h.start(); Idee.stelle = "http://127.0.0.1:" + h.getAddress().getPort() + "/";
+        try {
+            Idee.nachholen(g); warte(() -> an.size() == 1); Idee.leeren(g, null); warte(() -> an.size() == 2); status[0] = 201;
+            Robolectric.buildActivity(Galerie.class).setup(); warte(() -> an.size() == 3 && "[]".equals(Pen.sp(g).getString("idee.post", "")));
+            org.json.JSONObject o = an.get(2); assertEquals(an.get(0).getString("id"), o.getString("id")); assertEquals("fehler", o.getString("art")); assertEquals("Eigene Pinsel & Farben speichern", o.getString("titel")); assertEquals("Dann muss ich sie nicht\njedes Mal neu einstellen.", o.getString("text")); assertTrue(o.getString("geraet").startsWith("Farbnacht "));
+            // Mit Netz kommt sofort die Bestaetigung
+            tipp(g, "Idee oder Fehler melden"); d = ShadowDialog.getLatestDialog(); e.clear(); felder(d.getWindow().getDecorView(), e); e.get(0).setText("Zweite Idee"); tipp2(d, "Senden");
+            warte(() -> ShadowToast.getTextOfLatestToast().contains("Nummer 12")); assertEquals(4, an.size()); Idee.nachholen(g); assertEquals("[]", Pen.sp(g).getString("idee.post", ""));
+        } finally { h.stop(0); }
         tipp(g, "Updates"); bild(ShadowDialog.getLatestDialog(), "62-updates");
     }
     /** Nimmt wie Drive nur bestimmte Schreibmodi an und faellt auf Wunsch aus. */

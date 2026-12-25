@@ -2,6 +2,11 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.3.2
+- **Stiftkalibrierung in den Einstellungen:** Assistent, Kennlinie, Tasten und Messwerte liegen jetzt gesammelt unter Einstellungen, Stift. Die Knöpfe auf der Startseite, in den Hilfen und unter Hilfe sind weg.
+- Beim ersten Start bietet Farbnacht den Assistenten weiter von selbst an. Danach landest du bei deinen Messwerten in den Einstellungen.
+- Handbuch und Bilder sind angepasst.
+
 ## 1.3.1
 - Impressum aktualisiert.
 

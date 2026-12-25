@@ -114,7 +114,10 @@ public class T {
 
     @Test public void c_galerie() throws Exception {
         ActivityController<Galerie> c = Robolectric.buildActivity(Galerie.class); c.setup(); Galerie g = c.get(); idle(); shot(g, "20-galerie");
-        Dialog d = ShadowDialog.getLatestDialog(); assertNotNull(d); tipp2(d, "Stift einrichten"); assertEquals(Kalibrierung.class.getName(), Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
+        Dialog d = ShadowDialog.getLatestDialog(); assertNotNull(d); tipp2(d, "Stift einrichten");
+        Set<String> auf = new HashSet<>(); for (int i = 0; i < 2; i++) auf.add(Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
+        assertEquals(new HashSet<>(Arrays.asList(Einstellungen.class.getName(), Kalibrierung.class.getName())), auf);
+        for (String n : new String[]{"Stift einrichten", "Stift feinabstimmen"}) assertNull(finde(g.getWindow().getDecorView(), n));
         tipp(g, "Neues Bild"); d = ShadowDialog.getLatestDialog(); View v = d.getWindow().getDecorView(); idle(); Bitmap b = Px.neu(Math.max(1, v.getWidth()), Math.max(1, v.getHeight())); v.draw(new Canvas(b)); try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/21-neu.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
     @Before public void ohneNetz() { Update.quelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; }

@@ -26,7 +26,7 @@ final class Kurse {
                     {"Jetzt kräftig aufdrücken. Der Strich wird dunkel und breiter.", "fest", ""},
                     {"Leg den Stift flach und schraffiere mit der Seite der Spitze. Das gibt breite, weiche Flächen. Liefert dein Stift keine Neigung, tippe auf Weiter.", "neigung", ""},
                     {"Zieh eine Linie und halte am Ende kurz still. Der Strich wird gerade.", "lineal", ""},
-                    {"Die Tasten am Stift kannst du frei belegen: Radierer, Pipette, Rückgängig und mehr. Das stellst du im Stift-Assistenten ein.", "", "mehr"}},
+                    {"Die Tasten am Stift kannst du frei belegen: Radierer, Pipette, Rückgängig und mehr. Das stellst du in den Einstellungen unter „Stift“ ein.", "", "mehr"}},
             {{"Aquarell", "Nass in nass, Lasuren, Verläufe", "ic_wischer"},
                     {"Wähle „Aquarell nass“ in der Gruppe „Live“.", "pinsel:aqua_nass", "pinsel"},
                     {"Setz einen breiten Strich und schau zu: Die Farbe läuft und sammelt sich an den Rändern.", "strich:aquarell", ""},

@@ -73,7 +73,7 @@ Der Play Store ist nicht beteiligt. Play Protect gehört zu Android und kann von
 Die Glühbirne auf der Startseite und im Studio nimmt Wünsche und Fehler auf. „Auf GitHub öffnen“ zeigt den ausgefüllten Eintrag im Browser, dort wird er abgeschickt. Nötig ist ein GitHub-Konto. Entwürfe bleiben in der App gespeichert.
 
 ## Stift einrichten
-Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Später erreichst du ihn über das Druckfeld oben im Atelier oder unter *Einstellungen → Stift*.
+Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Danach liegt alles zum Stift an einem Ort: *Einstellungen → Stift*. Das Druckfeld oben im Atelier führt ebenfalls dorthin.
 
 ![Kalibrierung](docs/kalibrierung.png)
 

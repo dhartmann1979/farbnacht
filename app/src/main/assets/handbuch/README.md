@@ -335,7 +335,7 @@ Zwei Kurse führen dich auf der Leinwand hindurch. **Graffiti: Dose und Tag** ze
 
 ![Die Farbtafel mit Farbrad, Abstufungen und Paletten](farbe.webp)
 
-Tippe auf das farbige Achteck. Beim **Farbrad** wählst du außen den Farbton, innen Sättigung und Helligkeit. Wer lieber genau einstellt, wechselt oben zu **Regler**. Darunter siehst du links die vorherige und rechts die neue Farbe. Ein Tipp auf die linke holt sie zurück. Daneben kannst du einen Farbwert wie #1E6BFF eintippen.
+Tippe auf den farbigen Knopf. Beim **Farbrad** wählst du außen den Farbton, innen Sättigung und Helligkeit. Wer lieber genau einstellt, wechselt oben zu **Regler**. Darunter siehst du links die vorherige und rechts die neue Farbe. Ein Tipp auf die linke holt sie zurück. Daneben kannst du einen Farbwert wie #1E6BFF eintippen.
 
 - **Abstufungen** zeigt dieselbe Farbe von dunkel bis hell.
 - **Passt dazu** schlägt verwandte Farben und Kontraste vor.
@@ -614,11 +614,45 @@ Die Kurse findest du auf der Startseite im Menü unter „Kurse“ und im Atelie
 
 Die Einstellungen erreichst du auf der Startseite oben rechts und im Atelier über das Menü.
 
+### Bedienart
+
+Kommst du von einem anderen Zeichenprogramm? Unter **Optik** stellst du mit einem Tipp Aufbau, Aussehen und Gesten um. Jede Bedienart merkt sich ihre eigenen Einstellungen. Wechselst du zurück, ist alles wie vorher.
+
+| Bedienart | Nach Art von | Was sie ausmacht |
+|---|---|---|
+| Farbnacht | eigener Aufbau | Werkzeuge an der Seite, Lieblingspinsel und Farben oben |
+| Klar | Procreate | Viel Platz: Malwerkzeuge oben rechts, alles andere oben links |
+| Werkstatt | Clip Studio Paint, Krita | Farbe und Ebenen bleiben neben dem Blatt offen |
+| Skizzenbuch | Sketchbook, Infinite Painter | Pinselpalette am Rand und zwei Pucks unten |
+| Daumen | ibis Paint | Werkzeuge, Regler und Rückgängig unten |
+
+Farbnacht gehört zu keinem dieser Programme. Die Namen gehören ihren Inhabern.
+
+![Klar: die Pinseltafel klappt unter ihrem Knopf auf](bedienart-klar.webp)
+
+**Klar:** Am Rand liegen nur Größe, Pipette, Deckkraft und Rückgängig. Füllen, Formen und Hand findest du hinter dem Knopf mit den vier Kästchen. Am Handy stehen Symmetrie und Speichern im Menü.
+
+![Werkstatt: Farbe und Ebenen bleiben offen](bedienart-werkstatt.webp)
+
+**Werkstatt:** Ein Tipp auf „Farbe“ oder „Ebenen“ klappt die Tafel ein und gibt der anderen mehr Platz. Am Handy reicht der Platz dafür nicht, dort öffnen sich die Tafeln wie gewohnt.
+
+![Skizzenbuch: Palette und Pucks](bedienart-skizzenbuch.webp)
+
+**Skizzenbuch:** Zieh auf dem linken Puck hoch und runter für die Größe, links und rechts für die Deckkraft. Der rechte Puck ändert genauso Helligkeit und Sättigung. Ein Tipp öffnet alle Pinsel oder die Farbtafel. Die Pinselpalette gibt es nur auf dem Tablet.
+
+![Daumen: alles unten](bedienart-daumen.webp)
+
+**Daumen:** Gut fürs Handy. Farbe und Ebenen liegen gleich neben Pinsel und Radierer.
+
+### Optik anpassen
+
 - **Farbwelt:** Farbnacht, Graphit oder Tageslicht. Dein Bild bleibt davon unberührt.
 - **Akzentfarbe:** die Farbe für Knöpfe und Markierungen.
 - **Rund um die Leinwand:** Ein neutrales Grau hilft, Farben richtig einzuschätzen.
+- **Ecken:** angeschnitten, rund oder eckig.
 - **Größe der Bedienung:** macht Schrift und Knöpfe größer oder kleiner.
 - **Im Atelier:** Namen unter den Werkzeugen, Schnellzugriff, Druckanzeige und die Ansicht für Linkshänder.
+- **Gesten:** „Drei Finger ziehen“ ändert Größe und Deckkraft, „Schnell zusammenkneifen“ passt das Blatt ein. Beides kannst du in jeder Bedienart einschalten.
 
 Den Stift richtest du unter **Stift** ein, die SpaceMouse unter **3D-Maus**. Unter **Über** findest du die Widmung, das Impressum und den Datenschutz.
 

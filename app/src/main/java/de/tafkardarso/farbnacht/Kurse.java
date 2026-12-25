@@ -15,7 +15,7 @@ final class Kurse {
                     {"Male einen Strich auf das Blatt. Drücke erst sanft, dann fester.", "strich", ""},
                     {"Tippe auf das Pinsel-Symbol, um alle Pinsel zu sehen.", "tafel:pinsel", "pinsel"},
                     {"Such dir einen anderen Pinsel aus. Die Vorschau zeigt einen echten Strich von leicht nach fest.", "pinsel:", ""},
-                    {"Öffne jetzt die Farbe über das farbige Achteck.", "tafel:farbe", "farbe"},
+                    {"Öffne jetzt die Farbe über den farbigen Knopf.", "tafel:farbe", "farbe"},
                     {"Außen wählst du den Farbton, innen Sättigung und Helligkeit.", "farbe", ""},
                     {"Zieh am Regler „Größe“. In der Bildmitte siehst du, wie dick der Strich wird.", "groesse", "groesse"},
                     {"Etwas misslungen? Tippe auf Rückgängig oder tippe mit zwei Fingern auf das Blatt.", "undo", "undo"},
@@ -108,13 +108,15 @@ final class Kurse {
         return z;
     }
 
+    boolean laeuft() { return kurs >= 0; }
+
     void start(int k) { kurs = k; schritt = 1; zeigen(); }
 
     void anbringen() {
         karte = new FrameLayout(s);
         boolean br = s.breit();
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(br ? s.ui.px(460) : -1, -2, Gravity.TOP | (br ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT));
-        p.setMargins(s.ui.px(br ? 0 : 8), s.ui.px(58), s.ui.px(br ? 0 : 8), 0);
+        p.setMargins(s.ui.px(br ? 0 : 8), s.oben() + s.ui.px(2), s.ui.px(br ? 0 : 8), 0);
         s.wurzel.addView(karte, p);
         if (kurs >= 0) zeigen();
     }
@@ -127,6 +129,9 @@ final class Kurse {
         // kurze Pause, damit man das Ergebnis sieht
         karte.postDelayed(() -> { if (kurs >= 0 && schritt == k) weiter(); }, e.equals("zoom") ? 900 : 450);
     }
+
+    /** Im Skizzenbuch gibt es statt des Reglers einen Puck. */
+    private static String text(String t) { return Optik.stil == Optik.SKIZZE ? t.replace("Zieh am Regler „Größe“.", "Zieh auf dem linken Puck nach oben oder unten.") : t; }
 
     private void weiter() { schritt++; zeigen(); }
 
@@ -149,7 +154,7 @@ final class Kurse {
         z.addView(ui.text(fertig ? "" : schritt + " von " + (k.length - 1), 13, Ui.LEISE));
         z.addView(ui.icon(R.drawable.ic_zu, "Kurs beenden", this::ende), ui.lp(44, 40));
         l.addView(z);
-        TextView t = ui.text(fertig ? "Geschafft! Probier das Gelernte gleich an einem eigenen Bild aus." : k[schritt][0], 16, Ui.TEXT);
+        TextView t = ui.text(fertig ? "Geschafft! Probier das Gelernte gleich an einem eigenen Bild aus." : text(k[schritt][0]), 16, Ui.TEXT);
         t.setPadding(0, 0, ui.px(8), ui.px(8));
         t.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         l.addView(t);

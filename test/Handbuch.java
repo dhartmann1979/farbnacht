@@ -225,6 +225,14 @@ public class Handbuch {
         foto(Siegel.zeige(Siegel.datei(see(), Export.Fmt.JPG, true, new Signatur("Tafkardarso", "Bergsee bei Nacht")), "image/jpeg"), "pruefen");
     }
 
+    @Test public void bedienarten() throws Exception {
+        Context c = app(); sichern(c, see(), 7);
+        for (int i = 1; i < Optik.STILE.length; i++) {
+            Optik.stil(c, i); Studio s = offen("w7"); s.waehle(s.finde("bleistift")); s.farbe(0xFFE0357F, true); T.idle(); if (i == Optik.KLAR) s.tafel("pinsel"); foto(s, "bedienart-" + Optik.STILE[i].toLowerCase(Locale.ROOT)); s.finish();
+        }
+        Optik.stil(c, 0);
+    }
+
     @Test public void updateUndIdee() throws Exception {
         Context c = app(); sichern(c, skizze(), 5);
         Update.da = new Update.Stand(new org.json.JSONObject().put("versionCode", 99).put("versionName", "2.0").put("sha256", "").put("groesse", 1).put("apk", "").put("neu", "• Hier steht, was die neue Version bringt\n• Verbesserungen und behobene Fehler"));

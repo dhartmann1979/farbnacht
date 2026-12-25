@@ -13,7 +13,7 @@ import java.util.*;
 
 /** Einstellungen: Optik und Bedienung, Stift und Kalibrierung, Updates und Ideen, Ueber Farbnacht mit der Widmung. */
 public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
-    private static final String[][] SEITEN = {{"optik", "Optik", "Farbwelt, Größe, Bedienung"}, {"stift", "Stift", "Kalibrierung, Tasten, Hand"}, {"maus", "3D-Maus", "SpaceMouse, Tasten, Tempo"}, {"signatur", "Signatur", "Wasserzeichen und Prüfung"}, {"updates", "Updates", "Neue Versionen und Ideen"}, {"info", "Über", "Widmung, Impressum"}};
+    private static final String[][] SEITEN = {{"optik", "Optik", "Bedienart, Farbwelt, Gesten"}, {"stift", "Stift", "Kalibrierung, Tasten, Hand"}, {"maus", "3D-Maus", "SpaceMouse, Tasten, Tempo"}, {"signatur", "Signatur", "Wasserzeichen und Prüfung"}, {"updates", "Updates", "Neue Versionen und Ideen"}, {"info", "Über", "Widmung, Impressum"}};
     private static final int[] BILDER = {R.drawable.ic_optik, R.drawable.ic_stufen, R.drawable.ic_spacemouse, R.drawable.ic_signatur, R.drawable.ic_laden, R.drawable.ic_herz};
 
     static final String WIDMUNG = "Weil es nix Vernünftiges gibt,\ngibt es jetzt Farbnacht.";
@@ -127,8 +127,17 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
 
     // ---------- Optik ----------
     private void optik() {
-        LinearLayout k = karte("Farbwelt", "Gilt für alle Menüs und Tafeln, dein Bild bleibt unverändert.");
-        View[] v = new View[3];
+        final int stil = Optik.stil;
+        LinearLayout k = karte("Bedienart", "Stellt Aufbau, Aussehen und Gesten um, wie du es von anderen Zeichenprogrammen kennst. Alles darunter kannst du danach weiter anpassen, jede Bedienart merkt sich ihre Einstellungen.");
+        View[] v = new View[Optik.STILE.length];
+        for (int i = 0; i < v.length; i++) { final int n = i; v[i] = kachel(Optik.STILE[i], null, stil == i, new Aufbau(i, Optik.weltVon(this, i)), breit() ? 82 : 92, () -> { Optik.stil(this, n); neu(); }); }
+        k.addView(ui.raster(breit() ? 5 : 2, v));
+        k.addView(ui.fett(Optik.VORBILD[stil], 14, Ui.EIS), ui.rand(ui.lp(-1, -2), 2, 4, 0, 0));
+        k.addView(ui.text(Optik.STIL_INFO[stil], 14, Ui.TEXT), ui.rand(ui.lp(-1, -2), 2, 2, 0, 0));
+        k.addView(ui.text("Farbnacht gehört zu keinem dieser Programme. Die Namen gehören ihren Inhabern.", 12, Ui.LEISE), ui.rand(ui.lp(-1, -2), 2, 8, 0, 0));
+
+        k = karte("Farbwelt", "Gilt für alle Menüs und Tafeln, dein Bild bleibt unverändert.");
+        v = new View[3];
         for (int i = 0; i < 3; i++) { final int n = i; v[i] = kachel(Optik.WELTEN[i], breit() ? Optik.WELT_INFO[i] : null, Optik.welt == i, new Atelier(i, -1), 84, () -> setze("o.welt", n)); }
         k.addView(ui.raster(3, v));
 
@@ -146,18 +155,77 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
         for (int i = 0; i < 4; i++) { final int n = i; v[i] = kachel(Optik.UMGEBUNGEN[i], null, Optik.umgebung == i, new Atelier(Optik.welt, i), breit() ? 64 : 48, () -> setze("o.umgebung", n)); }
         k.addView(ui.raster(breit() ? 4 : 2, v));
 
+        k = karte("Ecken", null);
+        v = new View[3];
+        for (int i = 0; i < 3; i++) { final int n = i; v[i] = ui.wahl(Optik.ECKEN[i], Optik.ecken == i, () -> setze("o.ecken", n)); v[i].setPadding(0, 0, 0, 0); }
+        k.addView(ui.raster(3, v));
+
         k = karte("Größe der Bedienung", null);
         v = new View[3];
         for (int i = 0; i < 3; i++) { final int n = i; v[i] = ui.wahl(Optik.GROESSEN[i], Optik.groesse == i, () -> setze("o.groesse", n)); }
         k.addView(ui.raster(3, v));
 
         k = karte("Im Atelier", null);
-        k.addView(ui.schalter("Namen unter den Werkzeugen", "Aus: nur Symbole und mehr Platz fürs Bild", Optik.namen, x -> Optik.setze(this, "o.namen", x)));
-        if (breit()) {
-            k.addView(ui.schalter("Schnellzugriff", "Lieblingspinsel und letzte Farben oben im Kopf", Optik.schnell, x -> Optik.setze(this, "o.schnell", x)));
-            k.addView(ui.schalter("Druckanzeige", "Zeigt beim Malen den gemessenen Stiftdruck", Optik.druck, x -> Optik.setze(this, "o.druck", x)));
+        boolean kopfleiste = stil == Optik.KLAR || stil == Optik.SKIZZE;
+        if (!kopfleiste) k.addView(ui.schalter("Namen unter den Werkzeugen", "Aus: nur Symbole und mehr Platz fürs Bild", Optik.namen, x -> Optik.setze(this, "o.namen", x)));
+        if (breit() && stil != Optik.KLAR) {
+            k.addView(ui.schalter("Schnellzugriff", stil == Optik.SKIZZE ? "Pinselpalette mit letzten Farben am Rand" : "Lieblingspinsel und letzte Farben oben im Kopf", Optik.schnell, x -> Optik.setze(this, "o.schnell", x)));
+            if (!kopfleiste) k.addView(ui.schalter("Druckanzeige", "Zeigt beim Malen den gemessenen Stiftdruck", Optik.druck, x -> Optik.setze(this, "o.druck", x)));
         }
         k.addView(ui.schalter("Für Linkshänder", "Werkzeuge rechts, Tafeln links", Optik.linkshand, x -> Optik.setze(this, "linkshand", x)));
+
+        k = karte("Gesten", "Immer dabei: zwei Finger tippen macht rückgängig, drei wiederholen, vier zeigen nur die Leinwand.");
+        k.addView(ui.schalter("Drei Finger ziehen", "Hoch und runter ändert die Größe, links und rechts die Deckkraft", Optik.ziehen, x -> Optik.setze(this, "o.ziehen", x)));
+        k.addView(ui.schalter("Schnell zusammenkneifen", "Passt das ganze Blatt in die Ansicht ein", Optik.kneifen, x -> Optik.setze(this, "o.kneifen", x)));
+    }
+
+    /** Schema einer Bedienart: wo Leisten, Tafeln und Regler liegen. */
+    private final class Aufbau extends View {
+        private final int stil, welt;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private Canvas c; private float d;
+        Aufbau(int stil, int welt) { super(Einstellungen.this); this.stil = stil; this.welt = welt; }
+        private void feld(int farbe, float l, float t, float r, float u) { p.setColor(farbe); c.drawRect(l, t, r, u, p); }
+        private void punkte(int farbe, int n, float x, float y, float dx, float dy) { for (int i = 0; i < n; i++) feld(farbe, x + i * dx, y + i * dy, x + i * dx + 4 * d, y + i * dy + 4 * d); }
+        @Override protected void onDraw(Canvas k) {
+            c = k; d = ui.dp;
+            float w = getWidth(), h = getHeight(), o = 10 * d;
+            int[] f = Ui.WELT[welt]; int an = Optik.FARBEN[welt == 2 ? 4 : 0][0], leiste = f[1] | 0xFF000000, zeichen = f[7];
+            c.drawColor(stil == Optik.WERKSTATT ? 0xFF777777 : stil == Optik.SKIZZE ? 0xFFD2D3D6 : 0xFF1A1B1E);
+            float l = 16 * d, r = w - 8 * d, u = h - 6 * d;
+            if (stil == Optik.WERKSTATT) r = w - w * .32f - 6 * d;
+            if (stil == Optik.DAUMEN) { l = 8 * d; u = h - 26 * d; }
+            if (stil == Optik.EIGEN) l = 24 * d;
+            feld(-1, l, o + 5 * d, r, u);
+            feld(leiste, 0, 0, w, o);
+            float y = 3 * d;
+            if (stil == Optik.KLAR) {
+                punkte(zeichen, 4, 4 * d, y, 7 * d, 0); punkte(an, 1, w - 36 * d, y, 0, 0); punkte(zeichen, 4, w - 29 * d, y, 7 * d, 0);
+                feld(leiste, 3 * d, o + 10 * d, 12 * d, h - 8 * d); feld(an, 7 * d, o + 14 * d, 8.5f * d, h - 12 * d);
+            } else if (stil == Optik.SKIZZE) {
+                punkte(zeichen, 7, w / 2 - 24 * d, y, 7 * d, 0);
+                feld(leiste, 3 * d, o + 6 * d, 13 * d, h - 10 * d); punkte(zeichen, 5, 6 * d, o + 10 * d, 0, 8 * d);
+                p.setColor(leiste); c.drawCircle(w / 2 - 8 * d, h - 12 * d, 8 * d, p); c.drawCircle(w / 2 + 11 * d, h - 12 * d, 8 * d, p);
+                p.setColor(an); c.drawCircle(w / 2 + 11 * d, h - 12 * d, 5 * d, p); c.drawCircle(w / 2 - 8 * d, h - 12 * d, 2.5f * d, p);
+            } else if (stil == Optik.DAUMEN) {
+                punkte(zeichen, 3, w - 24 * d, y, 7 * d, 0);
+                feld(leiste, 0, h - 21 * d, w, h);
+                feld(an, 8 * d, h - 17 * d, w / 2 - 5 * d, h - 15.5f * d); feld(an, w / 2 + 5 * d, h - 17 * d, w - 8 * d, h - 15.5f * d);
+                punkte(zeichen, 7, w / 2 - 29 * d, h - 9 * d, 9 * d, 0);
+            } else {
+                punkte(zeichen, 3, w - 24 * d, y, 7 * d, 0);
+                feld(leiste, 0, o, 10 * d, h); punkte(an, 1, 3 * d, o + 4 * d, 0, 0); punkte(zeichen, 6, 3 * d, o + 12 * d, 0, 8 * d);
+                if (stil == Optik.EIGEN) { feld(leiste, 13 * d, o + 12 * d, 20 * d, h - 10 * d); punkte(0xFFE0357F, 1, w / 2, y, 0, 0); punkte(an, 1, w / 2 + 7 * d, y, 0, 0); }
+                else {
+                    float x = w - w * .32f, m = (o + h) / 2;
+                    feld(leiste, x, o, w, h); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f * d); p.setColor(an); c.drawCircle((x + w) / 2, (o + m) / 2, 10 * d, p); p.setStyle(Paint.Style.FILL);
+                    for (int i = 0; i < 3; i++) feld(i == 0 ? an : f[3], x + 4 * d, m + (3 + i * 9) * d, w - 4 * d, m + (9 + i * 9) * d);
+                }
+            }
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(3 * d); p.setColor(0xFF1E6BFF);
+            float m = (o + 5 * d + u) / 2; Path q = new Path(); q.moveTo(l + (r - l) * .2f, m); q.cubicTo(l + (r - l) * .4f, m - 12 * d, l + (r - l) * .6f, m + 12 * d, l + (r - l) * .8f, m); c.drawPath(q, p);
+            p.setStyle(Paint.Style.FILL);
+        }
     }
 
     private void setze(String n, int v) { Optik.setze(this, n, v); neu(); }

@@ -73,11 +73,20 @@ Das läuft über die Dateiauswahl von Android und die Drive-App, ohne eigene Anm
 
 Erreichbar über das Menü im Atelier und oben rechts auf der Startseite.
 
+- **Bedienart:** stellt Aufbau, Aussehen und Gesten um. Zur Wahl stehen Farbnacht, Klar (nach Art von Procreate), Werkstatt (Clip Studio Paint und Krita), Skizzenbuch (Sketchbook und Infinite Painter) und Daumen (ibis Paint). Farbnacht gehört zu keinem dieser Programme.
 - **Optik:** Farbwelt, Akzentfarbe, Umgebung der Leinwand, Größe der Bedienung, Namen, Schnellzugriff, Druckanzeige, Linkshänder
 - **Stift:** Kennlinie und Messwerte, Assistent, Feinabstimmung, Tasten, Finger und Handballen
 - **3D-Maus:** SpaceMouse verbinden, Tasten belegen, Tempo und Richtung
 - **Updates:** Suche nach neuen Versionen, Ideen-Birne
 - **Über:** Widmung, Impressum, Datenschutz, Schriften
+
+| Klar | Werkstatt |
+|---|---|
+| ![Klar](docs/klar.png) | ![Werkstatt](docs/werkstatt.png) |
+
+| Skizzenbuch | Daumen |
+|---|---|
+| ![Skizzenbuch](docs/skizzenbuch.png) | ![Daumen](docs/daumen.png) |
 
 | Graphit | Tageslicht |
 |---|---|

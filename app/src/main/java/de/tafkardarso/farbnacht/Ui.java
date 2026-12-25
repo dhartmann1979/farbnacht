@@ -66,9 +66,10 @@ final class Ui {
 
     void hintergrund(View v) { if (Optik.welt == 0) v.setBackgroundResource(R.drawable.himmel); else v.setBackgroundColor(GRUND); }
 
-    /** Umriss mit abgeschnittener Ecke oben links und unten rechts, die Form der Marke. */
+    /** Umriss mit abgeschnittener Ecke oben links und unten rechts, die Form der Marke. Auf Wunsch rund oder eckig. */
     static Path schnitt(Path p, float l, float t, float r, float u, float e) {
         p.rewind();
+        if (Optik.ecken > 0) { float k = Math.min(e * (Optik.ecken == 1 ? 1.5f : .25f), Math.min(r - l, u - t) / 2); p.addRoundRect(l, t, r, u, k, k, Path.Direction.CW); return p; }
         p.moveTo(l + e, t); p.lineTo(r, t); p.lineTo(r, u - e); p.lineTo(r - e, u); p.lineTo(l, u); p.lineTo(l, t + e); p.close();
         return p;
     }
@@ -118,7 +119,7 @@ final class Ui {
 
     TextView fett(String s, float g, int f) { TextView t = text(s, g, f); t.setTypeface(plexB); return t; }
 
-    TextView titel(String s, float g) { TextView t = text(s, g, TEXT); t.setTypeface(exo); t.setPadding(0, 0, px(4), 0); if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true); return t; }
+    TextView titel(String s, float g) { TextView t = text(s, g, TEXT); t.setTypeface(Optik.stil == Optik.EIGEN ? exo : plexB); t.setPadding(0, 0, px(4), 0); if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true); return t; }
 
     TextView knopf(String s, boolean haupt, Runnable r) {
         TextView t = fett(s, 15, haupt ? WEISS : TEXT);

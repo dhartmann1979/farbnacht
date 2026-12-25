@@ -2,6 +2,17 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.10.0
+**Bedienart wählen**
+- Unter Einstellungen, Optik stellst du Aufbau, Aussehen und Gesten mit einem Tipp um. Jede Bedienart merkt sich ihre Einstellungen, der bisherige Aufbau bleibt als „Farbnacht“ erhalten.
+- **Klar**, nach Art von Procreate: viel Platz fürs Bild, Malwerkzeuge oben rechts, am Rand nur Größe, Pipette und Deckkraft.
+- **Werkstatt**, nach Art von Clip Studio Paint und Krita: Farbe und Ebenen bleiben auf dem Tablet neben dem Blatt offen.
+- **Skizzenbuch**, nach Art von Sketchbook und Infinite Painter: Pinselpalette am Rand und zwei Pucks, an denen du Größe, Deckkraft und Farbe ziehst.
+- **Daumen**, nach Art von ibis Paint: Werkzeuge, Regler und Rückgängig liegen unten, gut fürs Handy.
+- **Neue Gesten:** drei Finger ziehen für Größe und Deckkraft, schnell zusammenkneifen zum Einpassen. Beides lässt sich einzeln schalten.
+- **Ecken:** angeschnitten, rund oder eckig, passend zu jeder Bedienart.
+- Farbnacht gehört zu keinem der genannten Programme. Die Namen gehören ihren Inhabern.
+
 ## 1.9.1
 **Schneller**
 - Speichern, Laden und der Export mit vielen Ebenen nutzen jetzt mehrere Prozessorkerne. Am Rechner gemessen mit zwölf Ebenen: Speichern, Laden, PSD und SVG rund doppelt so schnell. Große Bilder brauchen beim Export weniger Speicher.

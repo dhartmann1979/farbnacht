@@ -16,7 +16,7 @@ public class T {
     static long t = 1000;
     /** Startet alle Tests oder nur die genannten: tools/testen.sh g_update h_idee */
     public static void main(String[] a) {
-        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Siegel.class, Druck.class, Maus.class, Spruehen.class);
+        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Siegel.class, Druck.class, Maus.class, Stile.class, Spruehen.class);
         if (a.length > 0) r = r.filterWith(new org.junit.runner.manipulation.Filter() {
             @Override public boolean shouldRun(Description d) { return d.isSuite() || Arrays.asList(a).contains(d.getMethodName()); }
             @Override public String describe() { return String.join(", ", a); }
@@ -275,7 +275,7 @@ public class T {
     static long summe(Bitmap b) { int[] z = new int[b.getWidth() * b.getHeight()]; Px.get(b, z, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight()); long s = 0; for (int c : z) s += c >>> 24; return s; }
 
     /** Setzt die Optik zurueck, weil sie sonst in andere Tests wirkt. */
-    @After public void optikZurueck() { Context c = org.robolectric.RuntimeEnvironment.getApplication(); for (String k : new String[]{"o.welt", "o.akzent"}) Optik.setze(c, k, 0); Optik.setze(c, "o.umgebung", 1); Optik.setze(c, "o.groesse", 1); Optik.setze(c, "o.namen", true); Optik.setze(c, "linkshand", false); }
+    @After public void optikZurueck() { Context c = org.robolectric.RuntimeEnvironment.getApplication(); Pen.sp(c).edit().remove("o.stil").remove("o.ecken").remove("o.ziehen").remove("o.kneifen").remove("o.schnell").remove("o.druck").commit(); for (String k : new String[]{"o.welt", "o.akzent"}) Optik.setze(c, k, 0); Optik.setze(c, "o.umgebung", 1); Optik.setze(c, "o.groesse", 1); Optik.setze(c, "o.namen", true); Optik.setze(c, "linkshand", false); }
     static Ui.Bahn bahn(View v, String s) {
         if (v instanceof Ui.Bahn && s.contentEquals(v.getContentDescription())) return (Ui.Bahn) v;
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { Ui.Bahn r = bahn(((ViewGroup) v).getChildAt(i), s); if (r != null) return r; }

@@ -17,7 +17,10 @@ final class Tafeln {
     private final LinearLayout l;
     private ImageView probe;
 
-    Tafeln(Studio s, LinearLayout l) { this.s = s; ui = s.ui; this.l = l; }
+    /** dock: steht dauerhaft neben dem Blatt und ist schmaler. */
+    private final boolean dock;
+
+    Tafeln(Studio s, LinearLayout l, boolean dock) { this.s = s; ui = s.ui; this.l = l; this.dock = dock; }
 
     String bau(String n) {
         switch (n) {
@@ -196,7 +199,7 @@ final class Tafeln {
         };
         v.setMinimumHeight(ui.px(56));
         v.setContentDescription("Dose " + n); v.setTooltipText(n); v.setSelected(an);
-        ui.klick(v, () -> { s.farbe(c, true); s.tafelNeu(); });
+        ui.klick(v, () -> { s.tafelFarbe(c, true); s.tafelNeu(); });
         return v;
     }
 
@@ -246,7 +249,7 @@ final class Tafeln {
         };
         final C wahl = (c, fertig) -> {
             float h = hsv[0]; Color.colorToHSV(c, hsv); if (hsv[1] == 0 || hsv[2] == 0) hsv[0] = h;
-            f.setze(c); s.farbe(c, fertig); zeig[0].run();
+            f.setze(c); s.tafelFarbe(c, fertig); zeig[0].run();
             if (fertig) farbReihen(dazu);
         };
         this.wahl = wahl;
@@ -262,14 +265,14 @@ final class Tafeln {
                 l.addView(z, ui.rand(ui.lp(-1, -2), 0, 6, 0, 0));
                 Ui.Bahn b = bahn[i] = new Ui.Bahn(s, false, 0, i == 0 ? 359.9f : 1, 0, false, ui.dp);
                 b.setContentDescription(n[i]);
-                b.c = v -> { hsv[k] = v; s.farbe(Color.HSVToColor(hsv), false); zeig[0].run(); };
-                b.fertig = () -> { s.farbe(Color.HSVToColor(hsv), true); farbReihen(dazu); };
+                b.c = v -> { hsv[k] = v; s.tafelFarbe(Color.HSVToColor(hsv), false); zeig[0].run(); };
+                b.fertig = () -> { s.tafelFarbe(Color.HSVToColor(hsv), true); farbReihen(dazu); };
                 l.addView(b, ui.lp(-1, 40));
             }
         } else {
             f.setze(s.lw.farbe);
-            f.c = (v, fertig) -> { s.farbe(v, fertig); zeig[0].run(); if (fertig) farbReihen(dazu); };
-            dazuMitte(f, s.breit() ? 300 : 236);
+            f.c = (v, fertig) -> { s.tafelFarbe(v, fertig); zeig[0].run(); if (fertig) farbReihen(dazu); };
+            dazuMitte(f, dock ? 200 : s.breit() ? 300 : 236);
         }
 
         // Vorher und jetzt nebeneinander, dazu der Farbwert
@@ -629,6 +632,8 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_oeffnen, "Bild öffnen", "PNG, JPG, WebP oder ORA", true, s::oeffnen));
         dazu(ui.eintrag(R.drawable.ic_drucken, "Drucken", "Drucker oder Thermodrucker", true, s::drucken));
         dazu(ui.eintrag(R.drawable.ic_dose, "Graffiti-Modus", "Sprühdosen, Farbläufer und Wände", true, () -> { s.graffiti(true); s.tafel("graffiti"); }));
+        if (!s.hat("export")) dazu(ui.eintrag(R.drawable.ic_export, "Speichern und teilen", "PNG, PSD, PDF und mehr", true, () -> s.tafel("export")));
+        if (!s.hat("hilfen")) dazu(ui.eintrag(R.drawable.ic_symmetrie, "Symmetrie und Lineal", "Spiegeln beim Malen", true, () -> s.tafel("hilfen")));
         kopf("Bild");
         dazu(ui.eintrag(R.drawable.ic_bild, "Bild einfügen", "Foto oder Vorlage auf eine neue Ebene", false, s::bildWaehlen));
         dazu(ui.eintrag(R.drawable.ic_text, "Text einfügen", "In der aktuellen Farbe", false, this::text));
@@ -637,7 +642,7 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_trafo, "Ansicht einpassen", null, false, () -> { s.lw.einpassen(); s.zoomZeigen(); s.schliessen(); }));
         dazu(ui.eintrag(R.drawable.ic_vollbild, "Nur Leinwand", "Alles ausblenden, auch mit vier Fingern", false, () -> s.freieLeinwand(true)));
         kopf("Einstellungen");
-        dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Farbwelt, Größe, Schnellzugriff", true, () -> s.einstellungen("optik")));
+        dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Bedienart, Farbwelt, Größe, Gesten", true, () -> s.einstellungen("optik")));
         dazu(ui.eintrag(R.drawable.ic_stufen, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen", true, () -> s.einstellungen("stift")));
         dazu(ui.eintrag(R.drawable.ic_spacemouse, "3D-Maus", "SpaceMouse: Tasten und Tempo", true, () -> s.einstellungen("maus")));
         dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur und Wasserzeichen", "Name einbetten, Bilder prüfen", true, () -> s.einstellungen("signatur")));

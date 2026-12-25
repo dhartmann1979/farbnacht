@@ -19,6 +19,8 @@ final class CanvasView extends View {
         void farbe(int f, boolean fertig);
         void hinweis(String s);
         void aktion(int a);
+        /** Drei Finger ziehen: Groesse und Deckkraft um diesen Anteil des Bildschirms aendern. */
+        void regeln(float hoch, float rechts, boolean fertig);
         void zustand();
         void druck(float roh, float p, float tilt);
     }
@@ -245,8 +247,10 @@ final class CanvasView extends View {
 
     // Finger
     private int gz, gmax;
-    private float gx, gy, gd, gw, ax, ay, dreh;
+    private float gx, gy, gd, gw, ax, ay, dreh, gd0, rx, ry;
     private long gt;
+    /** Drei Finger ziehen: 0 nichts, 1 noch offen, 2 Groesse, 3 Deckkraft. */
+    private int regelt;
     private boolean bewegt, gmalt;
     private final Runnable lang = () -> { if (gz == 1 && !bewegt && !gmalt) { probeZeigen(ax, ay); } };
 
@@ -266,6 +270,8 @@ final class CanvasView extends View {
                 probe = 0;
                 gz = n; gmax = Math.max(gmax, n);
                 merkeGeste(e);
+                if (n == 2) gd0 = gd;
+                if (n == 3 && Optik.ziehen && regelt == 0) { regelt = 1; rx = gx; ry = gy; }
                 break;
             case MotionEvent.ACTION_MOVE:
                 if (gz == 0) return;
@@ -276,9 +282,11 @@ final class CanvasView extends View {
                     zieh(punkt(e.getX(), e.getY(), .6f, 0, 0), e.getX(), e.getY());
                     zeigen();
                 } else if (probe != 0) probeZeigen(e.getX(), e.getY());
-                else if (gmax > 1 || bewegt) geste(e);
+                else if (regelt > 0) regeln(e);
+                else if (gmax > 1 || bewegt && gmax > 0) geste(e);
                 break;
             case MotionEvent.ACTION_POINTER_UP:
+                if (Optik.kneifen && n == 2 && gmax == 2 && e.getEventTime() - gt < 350 && gd0 > 0 && gd < gd0 * .75f) { bewegt = true; gmax = 0; einpassen(); wirt.ereignis("zoom"); }
                 merkeGeste(e, e.getActionIndex());
                 gz = n - 1;
                 break;
@@ -287,13 +295,26 @@ final class CanvasView extends View {
                 if (gmalt) auf(e.getX(), e.getY());
                 else if (probe != 0) { wirt.farbe(probe, true); wirt.ereignis("pipette"); probe = 0; }
                 else if (!bewegt && gmax > 1 && e.getEventTime() - gt < 320) wirt.aktion(gmax == 2 ? 3 : gmax == 3 ? 7 : 8);
+                regelnEnde();
                 gz = 0; invalidate();
                 break;
             case MotionEvent.ACTION_CANCEL: fingerEnde(); break;
         }
     }
 
-    private void fingerEnde() { removeCallbacks(lang); if (gmalt) abbruch(); gmalt = false; gz = 0; probe = 0; invalidate(); }
+    /** Die erste deutliche Richtung gilt, bis alle Finger weg sind. */
+    private void regeln(MotionEvent e) {
+        if (e.getPointerCount() < 3) return;
+        float[] g = mitte(e, -1);
+        float dx = g[0] - rx, dy = ry - g[1];
+        if (regelt == 1) { if (Math.hypot(dx, dy) < 14 * dp) return; regelt = Math.abs(dy) > Math.abs(dx) ? 2 : 3; bewegt = true; }
+        wirt.regeln(regelt == 2 ? dy / getHeight() : 0, regelt == 3 ? dx / getWidth() : 0, false);
+        rx = g[0]; ry = g[1];
+    }
+
+    private void regelnEnde() { if (regelt > 1) wirt.regeln(0, 0, true); regelt = 0; }
+
+    private void fingerEnde() { regelnEnde(); removeCallbacks(lang); if (gmalt) abbruch(); gmalt = false; gz = 0; probe = 0; invalidate(); }
 
     private void merkeGeste(MotionEvent e) { merkeGeste(e, -1); }
 

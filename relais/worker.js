@@ -20,8 +20,8 @@ export default {
     const github = (pfad, mehr) => fetch(`https://api.github.com/repos/${REPO}${pfad}`, { ...mehr, headers: {
       authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "farbnacht-ideen" } });
 
-    // Im Browser aufgerufen: zeigt nur, ob der Schlüssel bei GitHub gilt
-    if (anfrage.method === "GET") return antwort(200, { bereit: (await github("/issues?per_page=1")).ok });
+    // Im Browser aufgerufen: zeigt, ob der Schlüssel Issues anlegen darf. Ohne Titel legt GitHub nichts an und antwortet mit 422.
+    if (anfrage.method === "GET") return antwort(200, { bereit: (await github("/issues", { method: "POST", body: "{}" })).status === 422 });
 
     let e;
     try { e = await anfrage.json(); } catch { return antwort(400, { fehler: "Kein JSON" }); }

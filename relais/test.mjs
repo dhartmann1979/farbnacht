@@ -33,4 +33,5 @@ test("lehnt Unsinn ab", async () => {
   for (const e of ["kein json", "null", { ...gut, id: "x" }, { ...gut, art: "y" }, { ...gut, titel: " " }, { ...gut, titel: "a".repeat(121) }, { ...gut, text: 5 }]) assert.equal((await los(e)).status, 400);
   assert.equal((await los(null, {}, "GET")).status, 200); assert.equal((await worker.fetch(new Request("https://x/", { method: "PUT", body: "x" }), {})).status, 405);
 });
+test("Selbstprüfung", async () => { for (const [s, bereit] of [[422, true], [403, false]]) { status = s; assert.deepEqual(await (await los(null, {}, "GET")).json(), { bereit }); assert.deepEqual(gesendet, {}); } });
 test("GitHub-Fehler werden gemeldet", async () => { status = 401; assert.equal((await los(gut)).status, 502); });

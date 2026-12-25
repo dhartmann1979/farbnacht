@@ -13,6 +13,7 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Stift:** 4096 Druckstufen, Neigung, Tasten, Handballenerkennung
 - **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne
 - **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
+- **Drucken:** auf A4, A5, A6 und 10 × 15 über Android, auf Bon- und Etikettendrucker direkt über Bluetooth LE
 
 ![Aquarell](docs/aquarell.png)
 
@@ -29,6 +30,19 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 **Gesten:** zwei Finger tippen macht rückgängig, drei wiederholen, vier zeigen nur die Leinwand. Finger halten nimmt eine Farbe auf. Stift am Strichende stillhalten zieht den Strich gerade.
 
 **Tastatur:** Strg+Z, Strg+Y, B Pinsel, E Radierer, [ und ] Pinselgröße, Tabulator nur Leinwand.
+
+## Drucken
+![Druckmenü](docs/drucken.png)
+
+Im Atelier unter *Menü → Drucken*. Links steht die Vorschau, rechts Papier und Lage. „Neues Bild“ hat passende Vorlagen: A4, A5, A6, Bon mit 58 und 80 mm und Etiketten.
+
+- **Normale Drucker:** über den Druckdienst von Android, dort auch als PDF
+- **Thermodrucker:** Bluetooth LE mit ESC/POS, TSPL, Mini-Drucker (GB, GT, MX), Phomemo und NIIMBOT. Drucker, die nur klassisches Bluetooth können, gehen nicht.
+- **Stand der Prüfung:** Die Datenströme sind mit nachgebauten Druckern getestet, noch nicht mit echten Geräten. Rückmeldungen gern über die Ideen-Birne.
+
+![Etikett auf dem Thermodrucker](docs/drucken-thermo.png)
+
+Die Protokolle stützen sich auf die öffentliche Dokumentation von [Cat-Printer](https://github.com/NaitLee/Cat-Printer), [catprinter](https://github.com/rbaron/catprinter), [phomemo-tools](https://github.com/vivier/phomemo-tools) und [niimbluelib](https://github.com/MultiMote/niimbluelib).
 
 ## Einstellungen
 ![Optik](docs/optik.png)
@@ -47,7 +61,7 @@ Erreichbar über das Menü im Atelier und oben rechts auf der Startseite.
 ![Widmung für Meggy](docs/widmung.png)
 
 ## Handbuch
-Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es unter „Hilfe“: auf der Startseite oben rechts und im Atelier über das Menü. Dort ist es ohne Internet lesbar.
+Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es auf der Startseite oben rechts und im Atelier im Menü. Dort ist es ohne Internet lesbar.
 
 ![Handbuch in der App](docs/handbuch.png)
 
@@ -94,7 +108,7 @@ tar czf - -C signatur farbnacht.p12 farbnacht.passwort | base64 -w0
 tools/einrichten.sh ~/werkzeug                     # einmalig, lädt alle Werkzeuge
 WERKZEUG=~/werkzeug tools/bauen.sh                 # braucht signatur/ oder KEYSTORE
 WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh         # mit Wegwerfschlüssel
-WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java)
+WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java, Drucken: test/Druck.java)
 WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
 WERKZEUG=~/werkzeug tools/handbuch.sh               # Bilder im Handbuch neu machen, danach neu bauen
 WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben

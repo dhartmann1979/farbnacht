@@ -2,6 +2,16 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.4.0
+**Drucken**
+- **Druckmenü mit Vorschau:** im Atelier unter Menü, Drucken. Normale Drucker bekommen A4, A5, A6 oder 10 × 15, eingepasst, seitenfüllend oder in Originalgröße.
+- **Thermodrucker über Bluetooth LE:** Bondrucker mit 58 und 80 mm, Etikettendrucker, Mini-Drucker, Phomemo und NIIMBOT, dazu Thermopapier in A6, A5 und A4. Farbnacht erkennt die Sprache am Namen, ein Probestreifen hilft beim Einrichten.
+- Der Druck auf Thermodrucker ist bisher nur mit nachgebauten Geräten getestet. Klappt etwas nicht, melde es bitte mit dem Modell über die Ideen-Birne.
+
+**Neu und Öffnen**
+- Neue Vorlagen: A4, A5 und A6 hoch und quer, Bon und Etiketten in sechs Größen.
+- Neues Bild, Bild öffnen und das Handbuch stehen jetzt direkt im Menü des Ateliers.
+
 ## 1.3.0
 - **Handbuch:** erklärt die ganze App mit Anleitungen, Tabellen und Bildern, vom ersten Strich bis zu den Füllmethoden. Du findest es auf der Startseite oben rechts und im Atelier unter Menü, Hilfe. Es funktioniert ohne Internet.
 - Dasselbe Handbuch steht auf GitHub.

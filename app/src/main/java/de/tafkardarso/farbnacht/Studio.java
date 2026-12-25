@@ -39,7 +39,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     private final Map<String, Bitmap> proben = new HashMap<>();
     private final Map<String, View> marken = new HashMap<>();
     List<Integer> zuletzt = new ArrayList<>();
-    private static final int BILD = 1, SPEICHERN = 2;
+    private static final int BILD = 1, SPEICHERN = 2, OEFFNEN = 3;
 
     boolean breit() { Configuration c = getResources().getConfiguration(); return c.screenWidthDp >= 720 && c.screenHeightDp >= 480; }
 
@@ -664,6 +664,29 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     // ---------- Laden, Speichern, Exportieren ----------
     void bildWaehlen() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), BILD); }
 
+    /** Das jetzige Bild wird beim Verlassen gesichert, das neue bekommt ein eigenes Atelier. */
+    void neuesBild() { Neu.zeigen(this, ui, this::finish); }
+
+    void oeffnen() {
+        try { startActivityForResult(Galerie.dateiwahl(), OEFFNEN); } catch (ActivityNotFoundException e) { hinweis("Auf diesem Gerät fehlt eine Dateiauswahl."); }
+    }
+
+    private boolean druckt;
+
+    void drucken() {
+        if (d == null || druckt) return;
+        druckt = true;
+        ui.toast("Druck wird vorbereitet …");
+        final Doc g = d.schnappschuss(true);
+        final String n = dateiname();
+        Store.HG.execute(() -> {
+            String f = null;
+            try { Drucken.ablegen(this, g); } catch (IOException | RuntimeException | OutOfMemoryError e) { f = "" + e.getMessage(); } finally { g.freigeben(); }
+            final String fehler = f;
+            runOnUiThread(() -> { druckt = false; if (isDestroyed()) return; if (fehler != null) hinweis("Drucken fehlgeschlagen: " + fehler); else startActivity(new Intent(this, Drucken.class).putExtra("titel", n)); });
+        });
+    }
+
     String dateiname() { String s = d.titel.replaceAll("[^\\p{L}\\p{N}._ -]", "").trim(); return s.isEmpty() ? "Farbnacht" : s; }
 
     void exportieren(Export.Fmt f, boolean papier) {
@@ -707,6 +730,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         // Android hatte die App waehrend der Auswahl beendet: erst laden, dann weitermachen
         if (d == null) { spaeter = () -> onActivityResult(rq, rs, i); return; }
         final Uri u = i.getData();
+        if (rq == OEFFNEN) { startActivity(new Intent(this, Studio.class).setData(u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); finish(); return; }
         if (rq == BILD) Store.HG.execute(() -> {
             try { Bitmap b = bild(ImageDecoder.createSource(getContentResolver(), u), Math.max(d.w, d.h)); runOnUiThread(() -> einsetzen("Bild", b)); }
             catch (IOException | RuntimeException | OutOfMemoryError e) { runOnUiThread(() -> hinweis("Bild konnte nicht geladen werden.")); }

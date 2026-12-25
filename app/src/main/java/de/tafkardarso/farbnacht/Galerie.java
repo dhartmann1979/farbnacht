@@ -6,7 +6,6 @@ import android.content.res.Configuration;
 import android.graphics.*;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
@@ -103,7 +102,10 @@ public final class Galerie extends Activity {
 
     private void einstellungen(String seite) { startActivity(new Intent(this, Einstellungen.class).putExtra("seite", seite)); }
 
-    private void oeffnen() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/zip", "application/octet-stream"}), 1); }
+    private void oeffnen() { startActivityForResult(dateiwahl(), 1); }
+
+    /** Auswahl fuer Bilder und ORA-Dateien, auch fuer das Atelier. */
+    static Intent dateiwahl() { return new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/zip", "application/octet-stream"}); }
 
     private View banner() {
         ImageView banner = new ImageView(this) {
@@ -145,34 +147,7 @@ public final class Galerie extends Activity {
         return k;
     }
 
-    private void neu() {
-        Point p = new Point();
-        getWindowManager().getDefaultDisplay().getRealSize(p);
-        int max = Math.max(p.x, p.y), min = Math.min(p.x, p.y);
-        final Object[][] g = {{"ArtPad Pro quer", 2176, 1600}, {"ArtPad Pro hoch", 1600, 2176}, {"Dieses Display quer", max, min}, {"Dieses Display hoch", min, max}, {"Quadrat", 2048, 2048}, {"A4 hoch, 200 dpi", 1654, 2339}, {"A4 quer, 200 dpi", 2339, 1654}, {"A4 hoch, 300 dpi", 2480, 3508}, {"Full HD", 1920, 1080}, {"4K", 3840, 2160}};
-        LinearLayout s = ui.spalte();
-        final android.app.Dialog[] d = new android.app.Dialog[1];
-        List<View> v = new ArrayList<>();
-        Set<String> da = new HashSet<>();
-        for (final Object[] x : g) {
-            if (!da.add(x[1] + "x" + x[2])) continue;
-            v.add(ui.wahl(x[0] + "\n" + x[1] + " × " + x[2], false, () -> { d[0].dismiss(); los((int) x[1], (int) x[2]); }));
-        }
-        s.addView(ui.raster(2, v.toArray(new View[0])));
-        s.addView(ui.fett("Eigene Größe in Pixel", 15, Ui.TEXT), ui.rand(ui.lp(-1, -2), 0, 8, 0, 6));
-        EditText b = ui.eingabe("2176", "Breite"), h = ui.eingabe("1600", "Höhe");
-        b.setInputType(InputType.TYPE_CLASS_NUMBER); h.setInputType(InputType.TYPE_CLASS_NUMBER);
-        s.addView(ui.raster(2, b, h));
-        d[0] = ui.dialog("Neues Bild", s, "Eigene Größe", () -> {
-            try {
-                int bw = Integer.parseInt(b.getText().toString()), bh = Integer.parseInt(h.getText().toString());
-                if (bw < 16 || bh < 16 || bw > 8000 || bh > 8000 || (long) bw * bh > 24_000_000L) throw new NumberFormatException();
-                los(bw, bh);
-            } catch (NumberFormatException e) { ui.toast("Bitte 16 bis 8000 Pixel je Seite, zusammen höchstens 24 Megapixel."); }
-        }, "Abbrechen");
-    }
-
-    private void los(int w, int h) { startActivity(new Intent(this, Studio.class).putExtra("w", w).putExtra("h", h)); }
+    private void neu() { Neu.zeigen(this, ui, null); }
 
     @Override protected void onActivityResult(int rq, int rs, Intent i) {
         super.onActivityResult(rq, rs, i);

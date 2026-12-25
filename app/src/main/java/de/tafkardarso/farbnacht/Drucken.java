@@ -245,7 +245,7 @@ public final class Drucken extends Activity {
         PrintAttributes.MediaSize m = a.getMediaSize() == null ? seite() : a.getMediaSize();
         PrintAttributes.Margins k = a.getMinMargins();
         float w = m.getWidthMils() * .072f, h = m.getHeightMils() * .072f, r = Math.max(rand, k == null ? 0 : .0254f * Math.max(Math.max(k.getLeftMils(), k.getRightMils()), Math.max(k.getTopMils(), k.getBottomMils())));
-        Export.pdf(bild, w, h, lage(w, h, 72 / 25.4f, r), innen(w, h, 72 / 25.4f, r), o);
+        Export.pdf(bild, w, h, lage(w, h, 72 / 25.4f, r), innen(w, h, 72 / 25.4f, r), null, o);
     }
 
     // ---------- Thermodrucker ----------

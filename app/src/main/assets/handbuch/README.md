@@ -13,6 +13,7 @@ Dieses Handbuch liegt auch in der App: auf der Startseite oben rechts, im Atelie
 - [Auswählen und Transformieren](#auswählen-und-transformieren)
 - [Symmetrie](#symmetrie)
 - [Speichern und teilen](#speichern-und-teilen)
+- [Signatur und Wasserzeichen](#signatur-und-wasserzeichen)
 - [Drucken](#drucken)
 - [Kurse](#kurse)
 - [Einstellungen](#einstellungen)
@@ -374,6 +375,53 @@ Auf der Startseite steht „Drive“ unter dem Bild. „Drive ausstehend“ hei�
 
 **Wichtig:** Bilder ohne Kopie in Drive liegen nur auf diesem Gerät. Löschst du die App, sind sie weg. Sichere Bilder, die dir wichtig sind, in Google Drive oder als ORA-Datei. Farbnacht öffnet sie später mit allen Ebenen wieder.
 
+## Signatur und Wasserzeichen
+
+![Name eintragen in den Einstellungen](signatur.webp)
+
+Farbnacht kann deinen Namen in jedes Bild einbetten, das du exportierst oder teilst. Er steht dann an zwei Stellen: unsichtbar in den Pixeln und lesbar in den Bildeigenschaften.
+
+1. Öffne in den Einstellungen die Seite **Signatur**.
+2. Trag deinen Namen oder Künstlernamen ein. Es passen 24 Zeichen, Umlaute zählen doppelt.
+3. Speichere oder teile dein Bild wie gewohnt.
+
+In der Tafel „Speichern“ schaltest du **Mit Signatur** für einzelne Bilder aus. Ohne Namen wird nichts eingebettet. Das Wasserzeichen enthält auch das Datum des Speicherns.
+
+### Welches Format trägt was?
+
+| Format | Wasserzeichen | Bildeigenschaften |
+|---|---|---|
+| PNG, JPG, WebP, TIFF, GIF, PDF | Ja | Ja |
+| BMP | Ja | Nein, das Format kann es nicht |
+| PSD, ORA | Nur im Gesamtbild, nicht in den Ebenen | Ja |
+| SVG | Nein | Ja |
+
+Sicherungen in Google Drive und die Bilder in der App bleiben ohne Signatur. Welche Bildeigenschaften ein Programm anzeigt, ist verschieden. Am zuverlässigsten klappt es mit JPG.
+
+### Was das Wasserzeichen aushält
+
+| Änderung | Name noch lesbar? |
+|---|---|
+| Als JPG packen, auch stark | Ja |
+| Verkleinern bis etwa auf ein Drittel, Vergrößern bis auf das Doppelte | Ja |
+| Zuschneiden | Ja, ab etwa 400 × 400 Pixeln Rest |
+| Drehen um 90 Grad, Spiegeln | Ja |
+| Bildschirmfoto, Messenger | Meistens, je nach Verkleinerung |
+| Starkes Packen als WebP | Bei fast leeren Blättern oft nicht |
+| Schräg drehen, Verzerren, Foto vom Bildschirm, Ausdruck | Nein |
+
+Bilder unter etwa 256 Pixeln Kantenlänge sind für das Zeichen zu klein. Durchsichtige Stellen tragen nichts.
+
+**Wichtig:** Das Zeichen ist ein Hinweis auf dich, kein Beweis. Jeder kann in Farbnacht jeden Namen eintragen, und wer sich auskennt, kann das Zeichen entfernen.
+
+### Ein Bild prüfen
+
+![Das Ergebnis einer Prüfung](pruefen.webp)
+
+Tippe in den Einstellungen unter „Signatur“ auf **Datei prüfen** oder unten auf der Startseite auf **Bild auf Wasserzeichen prüfen**. Aus einer anderen App teilst du das Bild einfach an „Wasserzeichen prüfen“. Farbnacht zeigt den gefundenen Namen, das Datum, die Größe seit dem Speichern und den Urheber aus den Bildeigenschaften. Alles passiert auf deinem Gerät.
+
+Bei einem veränderten Bild probiert Farbnacht viele Größen durch, das kann bis zu einer Minute dauern. TIFF, PSD, PDF und SVG kann Android nicht anzeigen, dort liest die Prüfung nur die Bildeigenschaften.
+
 ## Drucken
 
 Das Druckmenü öffnest du im Atelier über das Menü oder beim Speichern über **Drucken**. Links siehst du, was aus dem Drucker kommt. Oben wählst du zwischen einem normalen Drucker und einem Thermodrucker. Ein Bild aus einer Bon- oder Etikettenvorlage startet gleich mit dem Thermodrucker und dem passenden Papier.
@@ -386,7 +434,7 @@ Das Druckmenü öffnest du im Atelier über das Menü oder beim Speichern über 
 2. Lege fest, ob das Bild ganz zu sehen sein soll, die Seite füllt oder in Originalgröße erscheint.
 3. Tippe auf **Drucken**. Es öffnet sich das Druckfenster von Android. Dort wählst du Drucker, Anzahl und Farbe oder speicherst die Seite als PDF.
 
-Fehlt dein Drucker in der Liste, installiere die Druck-App des Herstellers. **Papierfarbe mitdrucken** erscheint, wenn dein Bild auf farbigem Papier liegt. Ausgeschaltet bleibt der Grund weiß.
+Fehlt dein Drucker in der Liste, installiere die Druck-App des Herstellers. **Papierfarbe mitdrucken** erscheint, wenn dein Bild auf farbigem Papier liegt. Ausgeschaltet bleibt der Grund weiß. Drucke tragen keine Signatur. Brauchst du sie im PDF, nimm PDF in der Tafel „Speichern“.
 
 ### Thermodrucker über Bluetooth
 

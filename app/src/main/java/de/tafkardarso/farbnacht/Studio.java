@@ -705,7 +705,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     void galerie(boolean papier, boolean teilen) {
         ui.toast("Wird gespeichert …");
         final Doc g = d.schnappschuss(true); // weitermalen, waehrend gespeichert wird
-        final String n = dateiname();
+        final String n = dateiname(); final Signatur sig = Signatur.laden(this, d.titel);
         Store.HG.execute(() -> {
             Uri u = null;
             try {
@@ -714,7 +714,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
                 v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Farbnacht"); v.put(MediaStore.Images.Media.IS_PENDING, 1);
                 u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                 if (u == null) throw new IOException("Galerie nicht erreichbar");
-                try (OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) throw new IOException("Galerie nicht erreichbar"); Export.schreiben(g, Export.Fmt.PNG, papier, o); }
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) throw new IOException("Galerie nicht erreichbar"); Export.schreiben(g, Export.Fmt.PNG, papier, sig, o); }
                 v.clear(); v.put(MediaStore.Images.Media.IS_PENDING, 0);
                 getContentResolver().update(u, v, null, null);
                 final Uri z = u;
@@ -744,11 +744,11 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         });
         if (rq == SPEICHERN && exFmt != null) {
             ui.toast("Wird gespeichert …");
-            final Doc g = d.schnappschuss(true); final Export.Fmt f = exFmt; final boolean p = exPapier;
+            final Doc g = d.schnappschuss(true); final Export.Fmt f = exFmt; final boolean p = exPapier; final Signatur sig = Signatur.laden(this, d.titel);
             Store.HG.execute(() -> {
                 try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
                     if (o == null) throw new IOException("Ziel nicht beschreibbar");
-                    Export.schreiben(g, f, p, o);
+                    Export.schreiben(g, f, p, sig, o);
                     runOnUiThread(() -> { ui.toast(f.name + " gespeichert"); ereignis("export"); });
                 } catch (IOException | RuntimeException | OutOfMemoryError e) { runOnUiThread(() -> hinweis("Speichern fehlgeschlagen: " + e.getMessage())); }
                 finally { g.freigeben(); }
@@ -814,7 +814,7 @@ public final class Studio extends Activity implements CanvasView.Wirt {
     }
 
     @Override protected void onPause() { super.onPause(); sichern(); }
-    @Override protected void onResume() { super.onResume(); pen = Pen.laden(this); lw.pen = pen; if (gebaut != Optik.stand) neuAussehen(); if (druckAnzeige != null) druckText(); }
+    @Override protected void onResume() { super.onResume(); pen = Pen.laden(this); lw.pen = pen; if (gebaut != Optik.stand) neuAussehen(); else if ("export".equals(offen)) tafelNeu(); if (druckAnzeige != null) druckText(); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); sichern(); if (d != null) b.putString("id", d.id); if (exFmt != null) { b.putString("exFmt", exFmt.name()); b.putBoolean("exPapier", exPapier); } b.putBoolean("driveDannZu", driveDannZu); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) ui.vollbild(wurzel, true); }

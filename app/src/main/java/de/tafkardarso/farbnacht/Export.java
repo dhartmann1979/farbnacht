@@ -25,21 +25,25 @@ final class Export {
         boolean durchsichtig() { return this != JPG && this != BMP && this != PDF; }
     }
 
-    static void schreiben(Doc d, Fmt f, boolean papier, OutputStream roh) throws IOException {
+    static void schreiben(Doc d, Fmt f, boolean papier, OutputStream roh) throws IOException { schreiben(d, f, papier, null, roh); }
+
+    /** Mit sig stehen Wasserzeichen und Urheber in der Datei. PSD und ORA tragen das Zeichen im Gesamtbild, die Ebenen bleiben unberuehrt. */
+    static void schreiben(Doc d, Fmt f, boolean papier, Signatur sig, OutputStream roh) throws IOException {
         OutputStream o = new BufferedOutputStream(roh, 1 << 16);
         Bitmap b = d.flach(papier && d.papierAn);
         if (!f.durchsichtig()) { Bitmap c = Px.neu(d.w, d.h); c.eraseColor(d.papierAn ? d.papier : -1); new Canvas(c).drawBitmap(b, 0, 0, null); b = c; }
+        if (sig != null && f != Fmt.SVG) sig.markieren(b);
         switch (f) {
-            case PNG: pruefe(b.compress(Bitmap.CompressFormat.PNG, 100, o)); break;
-            case JPG: pruefe(b.compress(Bitmap.CompressFormat.JPEG, 95, o)); break;
-            case WEBP: webp(b, o); break;
-            case PSD: psd(d, b, papier && d.papierAn, o); break;
-            case TIFF: tiff(b, o); break;
-            case PDF: pdf(b, o); break;
-            case SVG: svg(d, papier && d.papierAn, o); break;
-            case ORA: { boolean an = d.papierAn; d.papierAn = an && papier; try { Store.ora(d, b, o); } finally { d.papierAn = an; } } break;
+            case PNG: pruefe(b.compress(Bitmap.CompressFormat.PNG, 100, sig == null ? o : sig.png(o))); break;
+            case JPG: pruefe(b.compress(Bitmap.CompressFormat.JPEG, 95, sig == null ? o : sig.jpg(o))); break;
+            case WEBP: if (sig == null) webp(b, o); else { ByteArrayOutputStream z = new ByteArrayOutputStream(); webp(b, z); sig.webp(z.toByteArray(), d.w, d.h, o); } break;
+            case PSD: psd(d, b, papier && d.papierAn, sig, o); break;
+            case TIFF: tiff(b, sig, o); break;
+            case PDF: pdf(b, sig, o); break;
+            case SVG: svg(d, papier && d.papierAn, sig, o); break;
+            case ORA: { boolean an = d.papierAn; d.papierAn = an && papier; try { Store.ora(d, b, sig, o); } finally { d.papierAn = an; } } break;
             case BMP: bmp(b, o); break;
-            case GIF: gif(b, o); break;
+            case GIF: gif(b, sig, o); break;
         }
         o.flush();
     }
@@ -55,10 +59,10 @@ final class Export {
     private static int[] pixel(Bitmap b) { int[] p = new int[b.getWidth() * b.getHeight()]; b.getPixels(p, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight()); return p; }
 
     /** Eine Seite mit dem Bild, verlustfrei gepackt, 300 Pixel je Zoll. */
-    private static void pdf(Bitmap b, OutputStream aus) throws IOException { float w = b.getWidth() * .24f, h = b.getHeight() * .24f; pdf(b, w, h, new RectF(0, 0, w, h), new RectF(0, 0, w, h), aus); }
+    private static void pdf(Bitmap b, Signatur sig, OutputStream aus) throws IOException { float w = b.getWidth() * .24f, h = b.getHeight() * .24f; pdf(b, w, h, new RectF(0, 0, w, h), new RectF(0, 0, w, h), sig, aus); }
 
     /** Bild an einer Stelle der Seite, beschnitten auf einen Ausschnitt. Alle Masse in Punkt (1/72 Zoll), gerechnet von oben links. */
-    static void pdf(Bitmap b, float seiteB, float seiteH, RectF lage, RectF schnitt, OutputStream aus) throws IOException {
+    static void pdf(Bitmap b, float seiteB, float seiteH, RectF lage, RectF schnitt, Signatur sig, OutputStream aus) throws IOException {
         int w = b.getWidth(), h = b.getHeight();
         int[] p = pixel(b);
         ByteArrayOutputStream dat = new ByteArrayOutputStream();
@@ -71,27 +75,36 @@ final class Export {
         df.finish();
         String bw = String.format(Locale.ROOT, "%.2f", seiteB), bh = String.format(Locale.ROOT, "%.2f", seiteH);
         String inhalt = String.format(Locale.ROOT, "q %.2f %.2f %.2f %.2f re W n %.2f 0 0 %.2f %.2f %.2f cm /B Do Q", schnitt.left, seiteH - schnitt.bottom, schnitt.width(), schnitt.height(), lage.width(), lage.height(), lage.left, seiteH - lage.bottom);
-        String[] o = {"<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        String[] o = {"<</Type/Catalog/Pages 2 0 R" + (sig == null ? "" : "/Metadata 6 0 R") + ">>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
                 "<</Type/Page/Parent 2 0 R/MediaBox[0 0 " + bw + " " + bh + "]/Resources<</XObject<</B 5 0 R>>>>/Contents 4 0 R>>",
                 "<</Length " + inhalt.length() + ">>stream\n" + inhalt + "\nendstream",
                 "<</Type/XObject/Subtype/Image/Width " + w + "/Height " + h + "/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode/Length " + dat.size() + ">>stream\n"};
+        if (sig != null) {
+            o = Arrays.copyOf(o, 7);
+            o[5] = "<</Type/Metadata/Subtype/XML/Length " + sig.xmp().length + ">>stream\n" + new String(sig.xmp(), StandardCharsets.ISO_8859_1) + "\nendstream";
+            o[6] = "<</Author" + Signatur.pdfText(sig.name) + (sig.titel.isEmpty() ? "" : "/Title" + Signatur.pdfText(sig.titel)) + "/Subject" + Signatur.pdfText(sig.rechte()) + "/Creator(Farbnacht)>>";
+        }
         int pos = 0;
-        StringBuilder x = new StringBuilder("xref\n0 6\n0000000000 65535 f \n");
+        StringBuilder x = new StringBuilder("xref\n0 " + (o.length + 1) + "\n0000000000 65535 f \n");
         byte[] k = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n".getBytes(StandardCharsets.ISO_8859_1);
         aus.write(k); pos += k.length;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < o.length; i++) {
             x.append(String.format(Locale.ROOT, "%010d 00000 n \n", pos));
             byte[] t = ((i + 1) + " 0 obj\n" + o[i]).getBytes(StandardCharsets.ISO_8859_1), e = (i == 4 ? "\nendstream\nendobj\n" : "\nendobj\n").getBytes(StandardCharsets.ISO_8859_1);
             aus.write(t); pos += t.length;
             if (i == 4) { dat.writeTo(aus); pos += dat.size(); }
             aus.write(e); pos += e.length;
         }
-        aus.write((x + "trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n" + pos + "\n%%EOF\n").getBytes(StandardCharsets.ISO_8859_1));
+        aus.write((x + "trailer\n<</Size " + (o.length + 1) + "/Root 1 0 R" + (sig == null ? "" : "/Info 7 0 R") + ">>\nstartxref\n" + pos + "\n%%EOF\n").getBytes(StandardCharsets.ISO_8859_1));
     }
 
-    private static void svg(Doc d, boolean papier, OutputStream aus) throws IOException {
+    private static void svg(Doc d, boolean papier, Signatur sig, OutputStream aus) throws IOException {
         Writer o = new OutputStreamWriter(aus, StandardCharsets.UTF_8);
         o.write("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"" + d.w + "\" height=\"" + d.h + "\" viewBox=\"0 0 " + d.w + " " + d.h + "\">\n");
+        if (sig != null) {
+            String x = new String(sig.xmp(), StandardCharsets.UTF_8);
+            o.write((sig.titel.isEmpty() ? "" : "<title>" + Store.xml(sig.titel) + "</title>\n") + "<desc>" + Store.xml(sig.rechte()) + "</desc>\n<metadata>" + x.substring(x.indexOf("<x:"), x.indexOf("\n<?xpacket end")) + "</metadata>\n");
+        }
         if (papier) o.write(String.format("<rect width=\"100%%\" height=\"100%%\" fill=\"#%06x\"/>\n", d.papier & 0xFFFFFF));
         Layer basis = null;
         for (Layer l : d.ebenen) {
@@ -118,13 +131,15 @@ final class Export {
 
     private static final class EbeneRoh { String name; int modus, deck, flags, l, t, r, b; boolean schnitt; byte[][] k = new byte[4][]; }
 
-    private static void psd(Doc d, Bitmap flach, boolean papier, OutputStream aus) throws IOException {
+    private static void psd(Doc d, Bitmap flach, boolean papier, Signatur sig, OutputStream aus) throws IOException {
         DataOutputStream o = new DataOutputStream(aus);
         o.writeBytes("8BPS"); o.writeShort(1); o.write(new byte[6]); o.writeShort(papier ? 3 : 4); o.writeInt(d.h); o.writeInt(d.w); o.writeShort(8); o.writeShort(3);
         o.writeInt(0);
         // Aufloesung 300 dpi
-        o.writeInt(28); o.writeBytes("8BIM"); o.writeShort(1005); o.writeShort(0); o.writeInt(16);
+        byte[] xmp = sig == null ? new byte[0] : sig.xmp();
+        o.writeInt(28 + (sig == null ? 0 : 12 + (xmp.length + 1 & ~1))); o.writeBytes("8BIM"); o.writeShort(1005); o.writeShort(0); o.writeInt(16);
         for (int i = 0; i < 2; i++) { o.writeInt(300 << 16); o.writeShort(1); o.writeShort(1); }
+        if (sig != null) { o.writeBytes("8BIM"); o.writeShort(1060); o.writeShort(0); o.writeInt(xmp.length); o.write(xmp); if ((xmp.length & 1) == 1) o.writeByte(0); }
         List<EbeneRoh> e = new ArrayList<>();
         if (papier) { Bitmap p = Px.neu(d.w, d.h); p.eraseColor(d.papier); e.add(roh("Papier", p, 0, 1, true, false, false)); p.recycle(); }
         for (int i = 0; i < d.ebenen.size(); i++) { Layer l = d.ebenen.get(i); synchronized (l) { e.add(roh(l.name, l.bmp, l.modus, l.deckkraft, l.sichtbar, l.alphaSperre, l.schnitt && i > 0)); } }
@@ -209,7 +224,7 @@ final class Export {
     }
 
     // ---------- TIFF (RGBA, Deflate, 300 dpi) ----------
-    private static void tiff(Bitmap b, OutputStream aus) throws IOException {
+    private static void tiff(Bitmap b, Signatur sig, OutputStream aus) throws IOException {
         int w = b.getWidth(), h = b.getHeight();
         int[] p = pixel(b);
         ByteArrayOutputStream dat = new ByteArrayOutputStream();
@@ -222,17 +237,28 @@ final class Export {
         df.finish();
         if ((dat.size() & 1) == 1) dat.write(0);
         DataOutputStream o = new DataOutputStream(aus);
-        int n = 13, ex = 8 + dat.size(), ifd = ex + 24;
+        int n = 13, ex = 8 + dat.size(), text = ex + 24, ifd = text;
+        // Programm, Urheber, XMP, Copyright; die Eintraege muessen nach Nummern sortiert sein
+        byte[][] t = sig == null ? new byte[0][] : new byte[][]{Signatur.utf("Farbnacht\0"), Signatur.utf(sig.name + "\0"), sig.xmp(), Signatur.utf(sig.rechte() + "\0")};
+        int[] an = new int[4];
+        for (int i = 0; i < t.length; i++) { an[i] = ifd; ifd += t[i].length + 1 & ~1; n++; }
         o.writeBytes("MM"); o.writeShort(42); o.writeInt(ifd);
         dat.writeTo(o);
         for (int i = 0; i < 4; i++) o.writeShort(8);
         for (int i = 0; i < 2; i++) { o.writeInt(300); o.writeInt(1); }
+        for (byte[] v : t) { o.write(v); if ((v.length & 1) == 1) o.writeByte(0); }
         o.writeShort(n);
         tag(o, 256, 4, 1, w); tag(o, 257, 4, 1, h); tag(o, 258, 3, 4, ex); tag(o, 259, 3, 1, 8 << 16); tag(o, 262, 3, 1, 2 << 16); tag(o, 273, 4, 1, 8);
-        tag(o, 277, 3, 1, 4 << 16); tag(o, 278, 4, 1, h); tag(o, 279, 4, 1, dat.size()); tag(o, 282, 5, 1, ex + 8); tag(o, 283, 5, 1, ex + 16); tag(o, 296, 3, 1, 2 << 16); tag(o, 338, 3, 1, 2 << 16);
+        tag(o, 277, 3, 1, 4 << 16); tag(o, 278, 4, 1, h); tag(o, 279, 4, 1, dat.size()); tag(o, 282, 5, 1, ex + 8); tag(o, 283, 5, 1, ex + 16); tag(o, 296, 3, 1, 2 << 16);
+        if (sig != null) { text(o, 305, 2, t[0], an[0]); text(o, 315, 2, t[1], an[1]); }
+        tag(o, 338, 3, 1, 2 << 16);
+        if (sig != null) { text(o, 700, 1, t[2], an[2]); text(o, 33432, 2, t[3], an[3]); }
         o.writeInt(0);
         o.flush();
     }
+
+    /** Bis vier Bytes stehen im Eintrag selbst, alles andere an der Stelle an. */
+    private static void text(DataOutputStream o, int t, int typ, byte[] b, int an) throws IOException { tag(o, t, typ, b.length, b.length > 4 ? an : java.nio.ByteBuffer.wrap(Arrays.copyOf(b, 4)).getInt()); }
 
     private static void tag(DataOutputStream o, int t, int typ, int n, int v) throws IOException { o.writeShort(t); o.writeShort(typ); o.writeInt(n); o.writeInt(v); }
 
@@ -251,7 +277,7 @@ final class Export {
     private static void le(OutputStream o, int v, int n) throws IOException { for (int i = 0; i < n; i++) o.write(v >> 8 * i); }
 
     // ---------- GIF: Median-Cut-Palette, Fehlerverteilung, LZW ----------
-    private static void gif(Bitmap b, OutputStream o) throws IOException {
+    private static void gif(Bitmap b, Signatur sig, OutputStream o) throws IOException {
         int w = b.getWidth(), h = b.getHeight();
         int[] p = pixel(b);
         int[] hist = new int[32768];
@@ -311,6 +337,7 @@ final class Export {
         o.write("GIF89a".getBytes(StandardCharsets.US_ASCII));
         le(o, w, 2); le(o, h, 2); o.write(0xF7); o.write(0); o.write(0);
         for (int c : pal) { o.write(c >> 16); o.write(c >> 8); o.write(c); }
+        if (sig != null) sig.gif(o);
         o.write(new byte[]{0x21, (byte) 0xF9, 4, 1, 0, 0, (byte) 255, 0, 0x2C});
         le(o, 0, 4); le(o, w, 2); le(o, h, 2); o.write(0); o.write(8);
         lzw(idx, o);

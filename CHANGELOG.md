@@ -2,7 +2,7 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
-## 1.5.0
+## 1.6.0
 **Drucken**
 - **Druckmenü mit Vorschau:** im Atelier unter Menü, Drucken. Normale Drucker bekommen A4, A5, A6 oder 10 × 15, eingepasst, seitenfüllend oder in Originalgröße.
 - **Thermodrucker über Bluetooth LE:** Bondrucker mit 58 und 80 mm, Etikettendrucker, Mini-Drucker, Phomemo und NIIMBOT, dazu Thermopapier in A6, A5 und A4. Farbnacht erkennt die Sprache am Namen, ein Probestreifen hilft beim Einrichten.
@@ -11,6 +11,15 @@ Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 **Neu und Öffnen**
 - Neue Vorlagen: A4, A5 und A6 hoch und quer, Bon und Etiketten in sechs Größen.
 - Neues Bild, Bild öffnen und das Handbuch stehen jetzt direkt im Menü des Ateliers.
+
+## 1.5.0
+**Signatur als unsichtbares Wasserzeichen**
+- Trag unter Einstellungen, Signatur deinen Namen ein. Ab dann steckt er unsichtbar in jedem Bild, das du exportierst oder teilst, zusammen mit dem Datum. In der Tafel „Speichern“ schaltest du das jederzeit ab.
+- Name und Copyright stehen zusätzlich lesbar in den Bildeigenschaften. Nur BMP kann das nicht.
+- Das Zeichen übersteht in unseren Tests JPG, Verkleinern auf etwa ein Drittel, Zuschneiden und Drehen um 90 Grad.
+- **Bild prüfen:** zeigt, ob in einer Datei ein Wasserzeichen steckt, welcher Name darin steht und was in den Bildeigenschaften steht. Du findest es in den Einstellungen, unten auf der Startseite und beim Teilen aus anderen Apps.
+- Ohne eingetragenen Namen bleiben deine Dateien, wie sie waren.
+- Handbuch und Datenschutz sind ergänzt.
 
 ## 1.4.0
 **Google Drive**

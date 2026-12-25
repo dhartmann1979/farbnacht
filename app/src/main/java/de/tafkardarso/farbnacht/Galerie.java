@@ -90,6 +90,10 @@ public final class Galerie extends Activity {
         View[] v = new View[Kurse.ALLE.length];
         for (int i = 0; i < v.length; i++) { final int n = i; v[i] = Kurse.karte(this, ui, i, () -> startActivity(new Intent(this, Studio.class).putExtra("w", 2176).putExtra("h", 1600).putExtra("kurs", n).putExtra("titel", "Übung " + Kurse.ALLE[n][0][0]))); }
         l.addView(ui.raster(br ? 3 : 1, v));
+        TextView pr = ui.fett("Bild auf Wasserzeichen prüfen", 14, Ui.EIS);
+        pr.setPadding(0, ui.px(14), 0, ui.px(14));
+        pr.setOnClickListener(x -> startActivity(new Intent(this, Pruefen.class)));
+        l.addView(pr);
         TextView u = ui.fett("Über Farbnacht, Impressum und Datenschutz", 14, Ui.EIS);
         u.setPadding(0, ui.px(14), 0, ui.px(14));
         u.setOnClickListener(x -> einstellungen("info"));

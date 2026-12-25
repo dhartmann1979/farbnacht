@@ -15,6 +15,7 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Google Drive:** einmal je Bild den Ordner wählen, danach hält Farbnacht die Datei mit allen Ebenen aktuell
 - **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
 - **Drucken:** auf A4, A5, A6 und 10 × 15 über Android, auf Bon- und Etikettendrucker direkt über Bluetooth LE
+- **Signatur:** dein Name als unsichtbares Wasserzeichen und in den Bildeigenschaften, mit Prüfung für Bilddateien
 
 ![Aquarell](docs/aquarell.png)
 
@@ -67,6 +68,20 @@ Erreichbar über das Menü im Atelier und oben rechts auf der Startseite.
 | ![Graphit](docs/graphit.png) | ![Tageslicht](docs/tageslicht.png) |
 
 ![Widmung für Meggy](docs/widmung.png)
+
+## Signatur und Wasserzeichen
+| Name eintragen | Bild prüfen |
+|---|---|
+| ![Signatur](docs/signatur.png) | ![Prüfung](docs/pruefen.png) |
+
+Wer unter *Einstellungen → Signatur* einen Namen einträgt, findet ihn in jedem exportierten Bild an zwei Stellen: unsichtbar in den Pixeln (Steganographie) und lesbar in den Bildeigenschaften (Exif, XMP und die Felder des jeweiligen Formats).
+
+- **Aufbau:** Ein Muster aus 128 × 128 Feldern zu 2 × 2 Pixeln wiederholt sich über das Bild und ändert die Helligkeit um höchstens 3 von 255 Stufen. Ein Drittel der Felder ist ein Suchmuster, der Rest trägt Name (24 Bytes) und Datum mit Faltungscode und CRC-32. Der Code steht in `Wasserzeichen.java`.
+- **Übersteht laut Tests:** JPG bis Qualität 60, Verkleinern auf 35 %, Vergrößern, Ausschnitte, Drehen um 90 Grad, ein zweites Zeichen darüber. `test/Siegel.java` prüft das bei jedem Bau.
+- **Übersteht nicht:** schräges Drehen, Verzerren, Abfotografieren, Ausdrucken. Starkes WebP macht den Namen auf fast leeren Blättern unlesbar.
+- **Grenze:** ein Hinweis, kein Beweis. Der Code ist offen, jeder kann jeden Namen eintragen oder ein Zeichen gezielt entfernen.
+
+Die Zahlenfolgen in `Wasserzeichen.java` dürfen sich nie ändern, sonst lassen sich ältere Bilder nicht mehr prüfen.
 
 ## Handbuch
 Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es auf der Startseite oben rechts und im Atelier im Menü. Dort ist es ohne Internet lesbar.

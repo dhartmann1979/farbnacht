@@ -442,6 +442,9 @@ final class Tafeln {
         drive();
         kopf("Als Bild");
         dazu(ui.schalter("Papier mitspeichern", "Aus: Hintergrund bleibt durchsichtig", papier, v -> papier = v));
+        String sig = Signatur.name(s);
+        if (sig.isEmpty()) dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur einrichten", "Dein Name als unsichtbares Wasserzeichen", true, () -> s.einstellungen("signatur")));
+        else dazu(ui.schalter("Mit Signatur", sig + ", unsichtbar im Bild", Signatur.an(s), v -> Pen.sp(s).edit().putBoolean("sig.an", v).apply()));
         dazu(ui.raster(2, ui.knopf("In die Galerie", false, () -> s.galerie(papier, false)), ui.knopf("Teilen", false, () -> s.galerie(papier, true))));
         dazu(ui.eintrag(R.drawable.ic_drucken, "Drucken", "Drucker oder Thermodrucker", true, s::drucken));
         gruppe("Zum Zeigen", Export.Fmt.PNG, Export.Fmt.JPG, Export.Fmt.WEBP, Export.Fmt.GIF);
@@ -494,6 +497,7 @@ final class Tafeln {
         kopf("Einstellungen");
         dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Farbwelt, Größe, Schnellzugriff", true, () -> s.einstellungen("optik")));
         dazu(ui.eintrag(R.drawable.ic_stufen, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen", true, () -> s.einstellungen("stift")));
+        dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur und Wasserzeichen", "Name einbetten, Bilder prüfen", true, () -> s.einstellungen("signatur")));
         kopf("Farbnacht");
         dazu(ui.eintrag(R.drawable.ic_buch, "Handbuch", "Alles erklärt, mit Bildern", true, () -> Hilfe.zeigen(s, null)));
         dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Kurse und Gesten", true, () -> s.tafel("lernen")));

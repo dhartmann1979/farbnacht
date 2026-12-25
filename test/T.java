@@ -164,8 +164,25 @@ public class T {
         tipp2(d, "Fehler"); tipp2(d, "Auf GitHub öffnen"); android.net.Uri u = Shadows.shadowOf(g).getNextStartedActivity().getData();
         assertEquals("/dhartmann1979/farbnacht/issues/new", u.getPath()); assertEquals("fehler.yml", u.getQueryParameter("template")); assertEquals("Eigene Pinsel & Farben speichern", u.getQueryParameter("title")); assertEquals("Dann muss ich sie nicht\njedes Mal neu einstellen.", u.getQueryParameter("beschreibung")); assertTrue(u.getQueryParameter("geraet").startsWith("Farbnacht "));
         assertEquals("", Pen.sp(g).getString("idee.titel", ""));
-        tipp(g, "Updates"); bild(ShadowDialog.getLatestDialog(), "62-updates");
     }
+
+    /** Startseite ohne Links und Kursliste, alles liegt im Menue. */
+    static void startmenue(String bild) throws Exception {
+        Pen.sp(RuntimeEnvironment.getApplication()).edit().putBoolean("begruesst", true).commit();
+        Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); View v = g.getWindow().getDecorView(); idle(); shot(g, bild + "-start");
+        for (String n : new String[]{"Updates", "Handbuch", Kurse.ALLE[0][0][0]}) assertNull(n, finde(v, n));
+        tipp(g, "Menü"); shot(g, bild + "-menue"); tipp(g, "Kurse"); shot(g, bild + "-kurse");
+        g.onBackPressed(); idle(); assertNotNull(finde(v, "Handbuch")); g.onBackPressed(); idle(); assertNull(finde(v, "Handbuch")); assertFalse(g.isFinishing());
+        tipp(g, "Neu hier? Starte mit einem Kurs"); g.onBackPressed(); idle(); assertNull(finde(v, "Handbuch"));
+        tipp(g, "Menü"); tipp(g, "Kurse"); tipp(g, "Aquarell"); assertEquals(2, Shadows.shadowOf(g).getNextStartedActivity().getIntExtra("kurs", -1));
+        tipp(g, "Über Farbnacht"); assertEquals("info", Shadows.shadowOf(g).getNextStartedActivity().getStringExtra("seite"));
+        tipp(g, "Menü"); tipp(g, "Updates"); assertEquals("updates", Shadows.shadowOf(g).getNextStartedActivity().getStringExtra("seite")); assertNull(finde(v, "Handbuch"));
+        tipp(g, "Menü"); tipp(g, "Bild prüfen"); assertEquals(Pruefen.class.getName(), Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
+    }
+    @Test public void m_startmenue() throws Exception { startmenue("63"); }
+    @Test @Config(qualifiers = "w360dp-h780dp-port-xxhdpi") public void n_handy_startmenue() throws Exception { startmenue("64-handy"); }
+    @Test @Config(qualifiers = "w780dp-h360dp-land-xxhdpi") public void o_quer_startmenue() throws Exception { startmenue("65-quer"); }
+
     /** Nimmt wie Drive nur bestimmte Schreibmodi an und faellt auf Wunsch aus. */
     public static class Ablage extends ContentProvider {
         static File ziel; static boolean aus; static List<String> modi = new ArrayList<>();

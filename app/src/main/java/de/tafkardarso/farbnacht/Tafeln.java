@@ -517,7 +517,7 @@ final class Tafeln {
         kopf("Gesten");
         String[][] g = {{"1 Finger", "Verschieben, sobald ein Stift erkannt ist"}, {"2 Finger", "Verschieben, zoomen, drehen"}, {"2 Finger tippen", "Rückgängig"}, {"3 Finger tippen", "Wiederholen"}, {"4 Finger tippen", "Nur Leinwand"}, {"Finger halten", "Pipette"}, {"Stift stillhalten", "Strich wird gerade"}};
         for (String[] x : g) { LinearLayout z = ui.zeile(); z.addView(ui.fett(x[0], 14, Ui.EIS), ui.lp(128, -2)); z.addView(ui.text(x[1], 14, Ui.LEISE), ui.lp(0, -2, 1)); dazu(z); }
-        return "Hilfe";
+        return "Kurse und Gesten";
     }
 
     // ---------- Mehr ----------
@@ -539,7 +539,7 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur und Wasserzeichen", "Name einbetten, Bilder prüfen", true, () -> s.einstellungen("signatur")));
         kopf("Farbnacht");
         dazu(ui.eintrag(R.drawable.ic_buch, "Handbuch", "Alles erklärt, mit Bildern", true, () -> Hilfe.zeigen(s, null)));
-        dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Kurse und Gesten", true, () -> s.tafel("lernen")));
+        dazu(ui.eintrag(R.drawable.ic_schule, "Kurse und Gesten", "Tutorials direkt auf der Leinwand", true, () -> s.tafel("lernen")));
         dazu(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", null, false, () -> Idee.zeigen(s, ui)));
         dazu(ui.eintrag(R.drawable.ic_laden, "Updates", null, true, () -> s.einstellungen("updates")));
         dazu(ui.eintrag(R.drawable.ic_herz, "Über Farbnacht", "Widmung, Impressum, Datenschutz", true, () -> s.einstellungen("info")));

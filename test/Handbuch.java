@@ -110,7 +110,7 @@ public class Handbuch {
     @Test public void galerieUndStudio() throws Exception {
         Context c = app();
         blatt("Mandala"); mandala(e); sichern(c, d, 4); sichern(c, skizze(), 5); sichern(c, blumen(false), 6); sichern(c, see(), 7);
-        Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); T.idle(); foto(g, "startseite");
+        Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); T.idle(); foto(g, "startseite"); T.tipp(g, "Menü"); foto(g, "startmenue"); g.onBackPressed();
         T.tipp(g, "Neues Bild"); foto(g, "neues-bild", ShadowDialog.getLatestDialog());
         Studio s = offen("w7"); s.lw.farbe = 0xFFE0357F; s.waehle(s.finde("bleistift")); foto(s, "studio");
         tafel(s, "ebenen", "ebenen"); tafel(s, "mehr", "menue"); tafel(s, "lernen", "hilfe"); tafel(s, "werkzeuge", "werkzeugmenue"); s.freieLeinwand(true); foto(s, "nur-leinwand"); s.freieLeinwand(false); tafel(s, "export", "speichern");

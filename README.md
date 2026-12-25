@@ -99,7 +99,7 @@ Wer unter *Einstellungen → Signatur* einen Namen einträgt, findet ihn in jede
 Die Zahlenfolgen in `Wasserzeichen.java` dürfen sich nie ändern, sonst lassen sich ältere Bilder nicht mehr prüfen.
 
 ## Handbuch
-Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es auf der Startseite oben rechts und im Atelier im Menü. Dort ist es ohne Internet lesbar.
+Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es auf der Startseite und im Atelier im Menü. Dort ist es ohne Internet lesbar.
 
 ![Handbuch in der App](docs/handbuch.png)
 
@@ -115,7 +115,7 @@ Farbnacht fragt beim Öffnen bei GitHub nach einer neuen Version, höchstens ein
 - **Ab Android 12** installiert Android danach ohne weitere Frage. Android 10 und 11 zeigen jedes Mal eine Bestätigung.
 - Farbnacht schließt sich beim Aktualisieren und zeigt beim nächsten Öffnen, was neu ist.
 - Vor der Installation prüft die App die SHA-256-Summe, Android zusätzlich die Signatur.
-- Die automatische Suche lässt sich unten auf der Startseite oder in den Einstellungen unter „Updates“ abschalten.
+- Die automatische Suche lässt sich in den Einstellungen unter „Updates“ abschalten.
 
 Der Play Store ist nicht beteiligt. Play Protect gehört zu Android und kann von der App nicht abgeschaltet werden.
 

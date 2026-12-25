@@ -197,13 +197,6 @@ final class Update {
         return k;
     }
 
-    /** Einstellungen zu Updates: Schalter und Suche von Hand. */
-    static void fenster(android.app.Activity a, Ui ui) {
-        LinearLayout s = ui.spalte();
-        s.addView(ui.schalter("Automatisch suchen", "Farbnacht fragt beim Öffnen bei GitHub nach einer neuen Version.", automatisch(a), an -> Pen.sp(a).edit().putBoolean("update.auto", an).apply()));
-        ui.dialog("Updates", s, "Jetzt suchen", () -> { ui.toast("Suche läuft …"); suchen(a, t -> { if (!a.isDestroyed()) ui.toast(t); }); }, "Schließen");
-    }
-
     /** Nach einem Update einmal zeigen, was neu ist. */
     static void neuigkeiten(android.app.Activity a, Ui ui) {
         SharedPreferences p = Pen.sp(a);

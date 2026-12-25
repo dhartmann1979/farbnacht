@@ -2,6 +2,14 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.7.1
+**Aufgeräumte Startseite**
+- Die Startseite zeigt jetzt vor allem deine Bilder. Die lange Kursliste und die Textlinks darunter sind weg.
+- **Neues Menü** oben rechts hinter den drei Punkten: Kurse, Handbuch, Bild prüfen und Updates.
+- **Über Farbnacht** mit Impressum und Datenschutz steht ganz unten unter deinen Bildern.
+- Solange noch kein Bild da ist, führt ein Knopf auf der Startseite direkt zu den Kursen.
+- Im Atelier heißt der Menüpunkt „Hilfe“ jetzt „Kurse und Gesten“.
+
 ## 1.7.0
 **3D-Maus**
 - **SpaceMouse von 3Dconnexion:** Schieben bewegt das Blatt, Hochziehen und Herunterdrücken zoomt, Drehen dreht. Steck Kabel oder Funkempfänger in den USB-Anschluss und erlaube den Zugriff.

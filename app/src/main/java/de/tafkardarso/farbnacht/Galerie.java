@@ -44,7 +44,7 @@ public final class Galerie extends Activity {
         });
     }
 
-    @Override protected void onResume() { super.onResume(); bauen(); Update.vonSelbst(this); Store.HG.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) bauen(); })); }
+    @Override protected void onResume() { super.onResume(); bauen(); Update.vonSelbst(this); Drive.nachholen(this); Store.HG.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) bauen(); })); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
 
     private void bauen() {
@@ -128,6 +128,11 @@ public final class Galerie extends Activity {
         return m < 2 ? "gerade eben" : m < 60 ? "vor " + m + " Minuten" : m < 120 ? "vor einer Stunde" : m < 1440 ? "vor " + m / 60 + " Stunden" : new java.text.SimpleDateFormat("d. MMMM yyyy", Locale.GERMANY).format(new Date(t));
     }
 
+    private String drive(String id) {
+        android.net.Uri u = Drive.ziel(this, id);
+        return u == null ? "" : (Drive.ort(u).equals("Google Drive") ? " · Drive" : " · Kopie") + (Drive.aktuell(this, id) ? "" : " ausstehend");
+    }
+
     private View bild(final String id) {
         LinearLayout k = ui.spalte();
         k.setBackground(ui.feld(false)); k.setPadding(ui.px(8), ui.px(8), ui.px(2), ui.px(4));
@@ -140,9 +145,9 @@ public final class Galerie extends Activity {
         LinearLayout n = ui.spalte();
         n.addView(ui.einzeilig(ui.fett(t, 14, Ui.TEXT)));
         long zeit = Store.datei(this, id).lastModified();
-        if (zeit > 0) n.addView(ui.einzeilig(ui.text(wann(zeit), 12, Ui.LEISE)));
+        if (zeit > 0) n.addView(ui.einzeilig(ui.text(wann(zeit) + drive(id), 12, Ui.LEISE)));
         z.addView(n, ui.rand(ui.lp(0, -2, 1), 4, 0, 0, 0));
-        z.addView(ui.icon(R.drawable.ic_loeschen, t + " löschen", () -> ui.dialog("Bild löschen?", ui.text("„" + t + "“ wird endgültig aus Farbnacht entfernt. Exportierte Dateien bleiben erhalten.", 15, Ui.LEISE), "Löschen", () -> { Store.loeschen(this, id); bauen(); }, "Behalten")), ui.lp(44, 44));
+        z.addView(ui.icon(R.drawable.ic_loeschen, t + " löschen", () -> ui.dialog("Bild löschen?", ui.text("„" + t + "“ wird endgültig aus Farbnacht entfernt. Exportierte Dateien und die Kopie in Google Drive bleiben erhalten.", 15, Ui.LEISE), "Löschen", () -> { Store.loeschen(this, id); bauen(); }, "Behalten")), ui.lp(44, 44));
         k.addView(z);
         k.setContentDescription(t);
         k.setOnClickListener(x -> startActivity(new Intent(this, Studio.class).putExtra("id", id)));

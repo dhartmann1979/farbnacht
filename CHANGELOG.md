@@ -2,6 +2,26 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.5.0
+**Signatur als unsichtbares Wasserzeichen**
+- Trag unter Einstellungen, Signatur deinen Namen ein. Ab dann steckt er unsichtbar in jedem Bild, das du exportierst oder teilst, zusammen mit dem Datum. In der Tafel „Speichern“ schaltest du das jederzeit ab.
+- Name und Copyright stehen zusätzlich lesbar in den Bildeigenschaften. Nur BMP kann das nicht.
+- Das Zeichen übersteht in unseren Tests JPG, Verkleinern auf etwa ein Drittel, Zuschneiden und Drehen um 90 Grad.
+- **Bild prüfen:** zeigt, ob in einer Datei ein Wasserzeichen steckt, welcher Name darin steht und was in den Bildeigenschaften steht. Du findest es in den Einstellungen, unten auf der Startseite und beim Teilen aus anderen Apps.
+- Ohne eingetragenen Namen bleiben deine Dateien, wie sie waren.
+- Handbuch und Datenschutz sind ergänzt.
+
+## 1.4.0
+**Google Drive**
+- Beim ersten Verlassen eines neuen Bildes fragt Farbnacht, ob es in Google Drive soll. Du wählst einmal den Ordner, danach bleibt die Datei dort bei jedem Speichern aktuell, mit allen Ebenen.
+- In der Tafel „Speichern“ steht Drive jetzt ganz oben: sofort sichern, Ort neu wählen oder trennen. Die Nachfrage lässt sich dort abschalten.
+- Die Startseite zeigt, welche Bilder in Drive liegen und wo die Sicherung noch aussteht. Ausstehende holt sie von selbst nach.
+- Das Original bleibt immer auf dem Gerät. Farbnacht braucht kein Passwort und sieht keine anderen Dateien in deinem Drive.
+- Handbuch und Datenschutz sind ergänzt.
+
+## 1.3.1
+- Impressum aktualisiert.
+
 ## 1.3.0
 - **Handbuch:** erklärt die ganze App mit Anleitungen, Tabellen und Bildern, vom ersten Strich bis zu den Füllmethoden. Du findest es auf der Startseite oben rechts und im Atelier unter Menü, Hilfe. Es funktioniert ohne Internet.
 - Dasselbe Handbuch steht auf GitHub.

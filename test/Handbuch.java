@@ -143,6 +143,12 @@ public class Handbuch {
         app(); for (String n : new String[]{"optik", "stift"}) { Einstellungen x = Robolectric.buildActivity(Einstellungen.class, new Intent().putExtra("seite", n)).setup().get(); foto(x, "einstellungen-" + n); }
     }
 
+    @Test public void signatur() throws Exception {
+        Context c = app(); Pen.sp(c).edit().putString("sig.name", "Tafkardarso").commit();
+        foto(Robolectric.buildActivity(Einstellungen.class, new Intent().putExtra("seite", "signatur")).setup().get(), "signatur");
+        foto(Siegel.zeige(Siegel.datei(see(), Export.Fmt.JPG, true, new Signatur("Tafkardarso", "Bergsee bei Nacht")), "image/jpeg"), "pruefen");
+    }
+
     @Test public void updateUndIdee() throws Exception {
         Context c = app(); sichern(c, skizze(), 5);
         Update.da = new Update.Stand(new org.json.JSONObject().put("versionCode", 99).put("versionName", "2.0").put("sha256", "").put("groesse", 1).put("apk", "").put("neu", "• Hier steht, was die neue Version bringt\n• Verbesserungen und behobene Fehler"));

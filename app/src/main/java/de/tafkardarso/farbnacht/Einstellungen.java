@@ -267,7 +267,7 @@ public final class Einstellungen extends Activity {
 
     // ---------- Signatur ----------
     private void signatur() {
-        LinearLayout k = karte("Deine Signatur", "Dein Name kommt unsichtbar in jedes Bild, das du speicherst oder teilst. Zusätzlich steht er lesbar in den Bildeigenschaften.");
+        LinearLayout k = karte("Deine Signatur", "Dein Name kommt unsichtbar in jedes Bild, das du exportierst oder teilst. Zusätzlich steht er lesbar in den Bildeigenschaften.");
         EditText e = ui.eingabe(Signatur.name(this), "Name oder Künstlername");
         e.setSingleLine(true); e.setSelectAllOnFocus(false);
         e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
@@ -293,7 +293,7 @@ public final class Einstellungen extends Activity {
         k = karte("Bild prüfen", "Zeigt, ob in einer Bilddatei ein Wasserzeichen aus Farbnacht steckt und welcher Name darin steht.");
         k.addView(ui.eintrag(R.drawable.ic_pruefen, "Datei prüfen", "PNG, JPG, WebP und andere", true, () -> startActivity(new Intent(this, Pruefen.class))));
 
-        absatz("Was das Zeichen aushält", "Es übersteht in unseren Tests JPG, Messenger, Verkleinern bis etwa auf ein Drittel, Zuschneiden, Drehen um 90 Grad und Bildschirmfotos. Ein Foto vom Bildschirm oder ein Ausdruck reicht nicht.\n\nWer es gezielt entfernen will, kann das schaffen, und jeder kann in Farbnacht jeden Namen eintragen. Das Zeichen ist deshalb ein guter Hinweis auf dich, aber kein Beweis vor Gericht.");
+        absatz("Was das Zeichen aushält", "In unseren Tests übersteht es JPG, Verkleinern auf etwa ein Drittel, Zuschneiden und Drehen um 90 Grad. Damit sollte es auch Messenger und Bildschirmfotos aushalten. Starkes Packen kann den Namen unlesbar machen, vor allem bei fast leeren Blättern. Ein Foto vom Bildschirm oder ein Ausdruck reicht nicht.\n\nWer es gezielt entfernen will, kann das schaffen, und jeder kann in Farbnacht jeden Namen eintragen. Das Zeichen ist deshalb ein guter Hinweis auf dich, aber kein Beweis vor Gericht.");
     }
 
     // ---------- Updates ----------
@@ -324,8 +324,8 @@ public final class Einstellungen extends Activity {
         k.addView(ui.eintrag(R.drawable.ic_teilen, "Quellcode auf GitHub", "dhartmann1979/farbnacht", true, () -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Update.REPO))); } catch (ActivityNotFoundException e) { ui.toast("Kein Browser gefunden."); }
         }));
-        absatz("Impressum", "Dennis Prohl\ninfo(at)auf-der-nachtschicht.de");
-        absatz("Datenschutz", "Bilder, Farben und Stift-Einstellungen liegen nur auf diesem Gerät und werden nicht übertragen. Trägst du eine Signatur ein, stehen dein Name und das Datum in jedem Bild, das du speicherst oder teilst, sichtbar für alle, die es prüfen.\n\nFür Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten.\n\nIdeen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar.\n\nBeim Deinstallieren werden deine Bilder in Farbnacht gelöscht, exportierte Dateien bleiben erhalten.");
+        absatz("Impressum", "Daniel Hartmann\ntafkardarso(at)web.de");
+        absatz("Datenschutz", "Bilder, Farben und Stift-Einstellungen liegen auf diesem Gerät. Farbnacht überträgt sie nur, wenn du es auslöst.\n\nTrägst du eine Signatur ein, stehen dein Name und das Datum in jedem Bild, das du exportierst oder teilst. Wer das Bild bekommt, kann beides auslesen.\n\nSicherst du ein Bild in Google Drive, übergibt Farbnacht die Datei über die Dateiauswahl von Android an die Drive-App, danach bei jedem Speichern dieses Bildes erneut. Die Drive-App lädt sie in dein Google-Konto (Google Ireland Limited, Irland). Farbnacht bekommt weder dein Passwort noch Zugriff auf andere Dateien. Unter „Speichern“ kannst du die Verbindung trennen, die Datei in Drive löschst du dort selbst.\n\nFür Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten.\n\nIdeen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar.\n\nBeim Deinstallieren werden deine Bilder in Farbnacht gelöscht, exportierte Dateien und Kopien in Google Drive bleiben erhalten.");
         absatz("Schriften", "Exo 2, IBM Plex Sans und Sedgwick Ave Display, alle unter der SIL Open Font License 1.1.");
     }
 

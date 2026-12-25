@@ -23,6 +23,7 @@ final class Tafeln {
         switch (n) {
             case "pinsel": return pinsel();
             case "werkzeuge": return werkzeuge();
+            case "graffiti": return graffiti();
             case "farbe": return farbe();
             case "ebenen": return ebenen();
             case "hilfen": return hilfen();
@@ -78,15 +79,16 @@ final class Tafeln {
     // ---------- Pinsel ----------
     private String pinsel() {
         final Brush b = s.lw.pinsel;
-        String[] g = {"Live", "Pixel", "Vektor", "Radierer", "Wischer"};
-        View[] w = new View[5];
-        for (int i = 0; i < 5; i++) {
+        String[] g = {"Live", "Pixel", "Vektor", Graffiti.GRUPPE, "Radierer", "Wischer"};
+        View[] w = new View[g.length];
+        for (int i = 0; i < g.length; i++) {
             final String n = g[i];
             w[i] = ui.wahl(n, b.gruppe.equals(n), () -> { for (Brush x : s.pinsel) if (x.gruppe.equals(n)) { s.waehle(x); s.tafelNeu(); return; } });
             w[i].setPadding(0, 0, 0, 0);
             ui.schrift((TextView) w[i], 12.5f); ui.einzeilig((TextView) w[i]).setMinHeight(ui.px(44));
         }
-        dazu(ui.raster(5, w));
+        dazu(ui.raster(3, w));
+        if (b.gruppe.equals(Graffiti.GRUPPE)) dazu(ui.eintrag(R.drawable.ic_dose, "Dosen und Wände", "Alles für Graffiti auf einer Tafel", true, () -> s.tafel("graffiti")));
         for (final Brush x : s.pinsel) if (x.gruppe.equals(b.gruppe)) {
             LinearLayout z = ui.zeile();
             z.setBackground(ui.feld(x == b));
@@ -107,21 +109,98 @@ final class Tafeln {
             dazu(z);
         }
         kopf("Einstellungen");
-        boolean aq = b.art == Brush.Art.AQUARELL, oel = b.art == Brush.Art.OEL, wi = b.art == Brush.Art.WISCH, vek = b.art == Brush.Art.VEKTOR;
+        boolean aq = b.art == Brush.Art.AQUARELL, oel = b.art == Brush.Art.OEL, wi = b.art == Brush.Art.WISCH, vek = b.art == Brush.Art.VEKTOR, spr = b.art == Brush.Art.SPRUEH;
         r("Größe", 1, b.maxGroesse, b.groesse, true, "px", v -> b.groesse = v);
         if (aq) { r("Wassermenge", 0, 1, b.wasser, v -> b.wasser = v); if (!b.id.equals("wasser")) r("Pigment", 0, 1, b.fluss, v -> b.fluss = v); }
         else if (oel) { r("Farbauftrag", .05f, 1, b.fluss, v -> b.fluss = v); r("Farbvorrat (wenig = mischt mehr)", 0, 1, b.farbmenge, v -> b.farbmenge = v); r("Trockene Borsten", 0, 1, b.korn, v -> b.korn = v); }
         else if (wi) r("Wischstärke", .05f, 1, b.fluss, v -> b.fluss = v);
-        else if (!vek) { r("Deckkraft", .02f, 1, b.deck, v -> b.deck = v); r("Farbfluss", .02f, 1, b.fluss, v -> b.fluss = v); r("Papierkorn", 0, 1, b.korn, v -> b.korn = v); }
+        else if (!vek) { r("Deckkraft", .02f, 1, b.deck, v -> b.deck = v); r("Farbfluss", .02f, 1, b.fluss, v -> b.fluss = v); r(spr ? "Körnung" : "Papierkorn", 0, 1, b.korn, v -> b.korn = v); }
+        if (spr) dosenRegler(b);
         if (!vek) r("Härte", 0, 1, b.haerte, v -> b.haerte = v);
         r("Strich glätten", 0, 1, b.glatt, v -> b.glatt = v);
         if (b.rund < 1) r("Winkel", 0, 180, b.winkel, false, "°", v -> b.winkel = v);
         kopf("Stift");
         r("Druck steuert Größe", 0, 1, b.pGroesse, v -> b.pGroesse = v);
         if (!vek) r("Druck steuert Deckung", 0, 1, b.pDeck, v -> b.pDeck = v);
-        if (!vek && !aq && !oel && !wi) r("Neigung verbreitert", 0, 1, b.neigung, v -> b.neigung = v);
+        if (!vek && !aq && !oel && !wi && !spr) r("Neigung verbreitert", 0, 1, b.neigung, v -> b.neigung = v);
         dazu(ui.knopf("Auf Standard zurücksetzen", false, () -> { b.standard(); b.sichern(Pen.sp(s)); s.waehle(b); s.tafelNeu(); }));
         return "Pinsel";
+    }
+
+    private void dosenRegler(Brush b) {
+        r("Nebel am Rand", 0, 1, b.farbmenge, v -> b.farbmenge = v);
+        r("Farbe läuft", 0, 1, b.wasser, v -> b.wasser = v);
+    }
+
+    // ---------- Graffiti ----------
+    private static final Bitmap[] WANDBILD = new Bitmap[Graffiti.WAENDE.length];
+
+    private String graffiti() {
+        final Brush b = s.lw.pinsel;
+        dazu(ui.text("Dose wählen, sprühen. Hältst du still, wird die Farbe dichter und läuft irgendwann herunter.", 14, Ui.LEISE));
+        kopf("Dose und Stift");
+        List<View> v = new ArrayList<>();
+        for (final Brush x : s.pinsel) if (x.gruppe.equals(Graffiti.GRUPPE)) {
+            ImageView p = new ImageView(s); p.setImageBitmap(s.probe(x));
+            if (x == b) probe = p;
+            v.add(kachel(p, 34, x.name, x == b, () -> { s.waehle(x); s.tafelNeu(); }));
+        }
+        dazu(ui.raster(2, v.toArray(new View[0])));
+        if (b.art == Brush.Art.SPRUEH) dosenRegler(b);
+        kopf("Dosenfarben");
+        v.clear();
+        for (int i = 0; i < Graffiti.DOSEN.length; i++) v.add(dose(Graffiti.DOSEN[i], Graffiti.NAMEN[i]));
+        dazu(ui.raster(7, v.toArray(new View[0])));
+        kopf("Wand");
+        v.clear();
+        for (int i = 0; i < WANDBILD.length; i++) {
+            final int k = i;
+            if (WANDBILD[i] == null) WANDBILD[i] = Graffiti.vorschau(i);
+            ImageView p = new ImageView(s); p.setImageBitmap(WANDBILD[i]); p.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            v.add(kachel(p, 52, Graffiti.WAENDE[i], false, () -> s.wand(k, false)));
+        }
+        ImageView ohne = new ImageView(s); ohne.setImageResource(R.drawable.ic_zu); ohne.setColorFilter(Ui.LEISE); ohne.setScaleType(ImageView.ScaleType.CENTER);
+        v.add(kachel(ohne, 52, "Ohne Wand", !s.hatWand(), () -> s.wand(-1, false)));
+        dazu(ui.raster(3, v.toArray(new View[0])));
+        dazu(ui.text("Die Wand liegt auf eigenen Ebenen unter und über deinem Bild. Der Radierer trifft nur deine Farbe.", 13, Ui.LEISE));
+        kopf("Mehr");
+        for (int i = 0; i < Kurse.ALLE.length; i++) if (Kurse.ALLE[i][0][2].equals("ic_dose")) { final int k = i; dazu(Kurse.karte(s, ui, i, () -> { s.schliessen(); s.kurse.start(k); })); }
+        dazu(ui.eintrag(R.drawable.ic_buch, "Graffiti im Handbuch", "Caps, Technik, Aufbau eines Bildes", true, () -> Hilfe.zeigen(s, "Graffiti")));
+        dazu(ui.eintrag(R.drawable.ic_pinsel, "Alle Pinsel", "Mit allen Einstellungen", true, () -> s.tafel("pinsel")));
+        dazu(ui.knopf("Graffiti-Modus beenden", false, () -> { s.schliessen(); s.graffiti(false); }));
+        return "Graffiti";
+    }
+
+    private View kachel(ImageView bild, int hoehe, String n, boolean an, Runnable r) {
+        LinearLayout z = ui.spalte();
+        z.setGravity(Gravity.CENTER_HORIZONTAL); z.setBackground(ui.feld(an)); z.setPadding(ui.px(6), ui.px(6), ui.px(6), ui.px(6));
+        z.addView(bild, ui.lp(-1, hoehe));
+        z.addView(ui.einzeilig(ui.fett(n, 12, an ? Ui.TEXT : Ui.LEISE)), ui.rand(ui.lp(-2, -2), 0, 4, 0, 0));
+        z.setContentDescription(n); z.setSelected(an);
+        ui.klick(z, r);
+        return z;
+    }
+
+    /** Spruehdose in ihrer Farbe. */
+    private View dose(final int c, String n) {
+        final boolean an = c == s.lw.farbe;
+        View v = new View(s) {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas k) {
+                float x = getWidth() / 2f, h = getHeight(), b = Math.min(getWidth() * .34f, h * .27f), o = h * .32f, u = h - 3 * ui.dp;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Ui.mix(Ui.FELD, Ui.TEXT, .75f)); k.drawRect(x - b * .3f, h * .08f, x + b * .3f, h * .2f, p);
+                Path q = new Path(); q.moveTo(x - b, o + b * .4f); q.lineTo(x - b * .55f, h * .2f); q.lineTo(x + b * .55f, h * .2f); q.lineTo(x + b, o + b * .4f); q.close();
+                p.setColor(Ui.mix(Ui.FELD, Ui.TEXT, .45f)); k.drawPath(q, p);
+                p.setColor(c); k.drawRect(x - b, o + b * .4f, x + b, u, p);
+                p.setColor(0x40FFFFFF); k.drawRect(x - b * .65f, o + b * .4f, x - b * .3f, u, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth((an ? 2.4f : 1) * ui.dp); p.setColor(an ? Ui.EIS : Ui.LINIE); k.drawRect(x - b, o + b * .4f, x + b, u, p);
+            }
+        };
+        v.setMinimumHeight(ui.px(56));
+        v.setContentDescription("Dose " + n); v.setTooltipText(n); v.setSelected(an);
+        ui.klick(v, () -> { s.farbe(c, true); s.tafelNeu(); });
+        return v;
     }
 
     private void r(String n, float a, float b, float v, Consumer<Float> c) { r(n, a, b, v, false, "%", c); }
@@ -525,6 +604,7 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_plus, "Neues Bild", "Bildschirm, A4, A5, A6, Bon oder Etikett", true, s::neuesBild));
         dazu(ui.eintrag(R.drawable.ic_oeffnen, "Bild öffnen", "PNG, JPG, WebP oder ORA", true, s::oeffnen));
         dazu(ui.eintrag(R.drawable.ic_drucken, "Drucken", "Drucker oder Thermodrucker", true, s::drucken));
+        dazu(ui.eintrag(R.drawable.ic_dose, "Graffiti-Modus", "Sprühdosen, Farbläufer und Wände", true, () -> { s.graffiti(true); s.tafel("graffiti"); }));
         kopf("Bild");
         dazu(ui.eintrag(R.drawable.ic_bild, "Bild einfügen", "Foto oder Vorlage auf eine neue Ebene", false, s::bildWaehlen));
         dazu(ui.eintrag(R.drawable.ic_text, "Text einfügen", "In der aktuellen Farbe", false, this::text));

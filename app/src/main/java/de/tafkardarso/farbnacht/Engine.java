@@ -36,6 +36,8 @@ final class Engine {
         boolean voll() { return gefuellt; }
         /** Lage dieser Symmetrie-Kopie: gespiegelte Kopien drehen den Pinselwinkel um. */
         boolean gespiegelt; float dreh;
+        /** Lack je Feld der Wand, nur beim Spruehen. */
+        float[] lack;
     }
 
     private int kopien() { return symmetrie == 0 ? 1 : symmetrie < 3 ? 2 : symmetrie == 3 ? 4 : symmetrie; }
@@ -52,6 +54,7 @@ final class Engine {
     }
 
     void start(Brush brush, int farbe, Pt p) {
+        auslaufen();
         b = brush; this.farbe = farbe; l = d.akt();
         laeuft = true; vekWeg = false;
         z = new Zug[kopien()];
@@ -165,6 +168,7 @@ final class Engine {
         }
         switch (b.art) {
             case AQUARELL: d.nass.tupfer(p.x, p.y, r, b.haerte, druck, b.wasser, b.fluss, farbe); break;
+            case SPRUEH: spruehen(q, p, r, druck); break;
             case OEL: case WISCH: borsten(q, p, r, druck); break;
             default: stempel(q, p, r, druck);
         }
@@ -220,6 +224,125 @@ final class Engine {
                 }
             }
         }
+    }
+
+    // ---------- Spruehdose ----------
+    /** Eine Farbnase, die an der Wand herunterlaeuft. */
+    private static final class Nase { float x, y, r, rest, weg, drall; }
+    private final List<Nase> nasen = new ArrayList<>();
+    private float still, halten;
+    private boolean neueNase;
+
+    /** Ein Spruehstoss: koerniger Kegel, dazu Troepfchen neben dem Strahl. Wo viel Lack zusammenkommt, laeuft er. */
+    private void spruehen(Zug zug, Pt p, float r, float druck) {
+        still = 0;
+        float wi = (float) Math.toRadians(zug.gespiegelt ? b.winkel : -b.winkel) + zug.dreh, cos = (float) Math.cos(wi), sin = (float) Math.sin(wi);
+        float aus = r < .5f ? r * 2 : 1;
+        r = Math.max(r, .5f);
+        float ry = Math.max(.5f, r * b.rund), inv = 1 / r, inv2 = 1 / ry, fluss = druck * b.fluss * aus, h = b.haerte, korn = b.korn;
+        int x0 = Math.max(0, (int) (p.x - r - 1)), y0 = Math.max(0, (int) (p.y - r - 1)), x1 = Math.min(d.w - 1, (int) (p.x + r + 1)), y1 = Math.min(d.h - 1, (int) (p.y + r + 1));
+        int ox = zufall.nextInt(256), oy = zufall.nextInt(256); // jeder Stoss bekommt anderes Korn
+        final int S = TileEdit.S;
+        for (int ty = y0 / S; x0 <= x1 && y0 <= y1 && ty <= y1 / S; ty++) for (int tx = x0 / S; tx <= x1 / S; tx++) {
+            TileEdit.Tile k = e.mitMaske(tx, ty);
+            float[] m = k.maske;
+            int ax = Math.max(x0, tx * S), bx = Math.min(x1, tx * S + S - 1), ay = Math.max(y0, ty * S), by = Math.min(y1, ty * S + S - 1);
+            k.beruehrt(ax - tx * S, ay - ty * S, bx - tx * S, by - ty * S);
+            for (int y = ay; y <= by; y++) {
+                int i = (y - ty * S) * S + ax - tx * S;
+                float dy = y + .5f - p.y;
+                for (int x = ax; x <= bx; x++, i++) {
+                    float dx = x + .5f - p.x, u = (dx * cos + dy * sin) * inv, v = (dy * cos - dx * sin) * inv2, t = (float) Math.sqrt(u * u + v * v);
+                    float c = Math.min(1, (1 - t) * ry + .5f);
+                    if (c <= 0) continue;
+                    if (t > h) { float s = Math.max(0, (1 - t) / (1.0001f - h)); c = Math.min(c, s * s * (3 - 2 * s)); }
+                    if (korn > 0) c *= 1 - korn + korn * Px.clamp((c * 1.1f - Px.KORN[(y + oy & 255) << 8 | x + ox & 255]) * 6 + .5f, 0, 1.4f);
+                    m[i] += (1 - m[i]) * Math.min(1, c * fluss);
+                }
+            }
+        }
+        int n = b.farbmenge <= 0 ? 0 : (int) (b.farbmenge * (1.5f + b.groesse * .05f) * (.3f + .7f * druck) + zufall.nextFloat());
+        for (int i = 0; i < n; i++) {
+            float a = (float) zufall.nextGaussian() * .62f * r, q = (float) zufall.nextGaussian() * .62f * ry, g = zufall.nextFloat();
+            tropfen(p.x + a * cos - q * sin, p.y + a * sin + q * cos, .45f + g * g * g * (1 + b.groesse * .014f), .35f + .6f * zufall.nextFloat(), false);
+        }
+        if (b.wasser > 0) lackAuf(zug, p, r, druck);
+    }
+
+    private void lackAuf(Zug zug, Pt p, float r, float druck) {
+        float feld = Math.max(6, b.groesse * .3f), schwelle = 9 / b.wasser;
+        int fw = (int) (d.w / feld) + 1, fh = (int) (d.h / feld) + 1, x = (int) (p.x / feld), y = (int) (p.y / feld);
+        if (p.x < 0 || p.y < 0 || x >= fw || y >= fh) return;
+        if (zug.lack == null) zug.lack = new float[fw * fh];
+        if ((zug.lack[y * fw + x] += druck) < schwelle || nasen.size() >= 60) return;
+        for (int k = Math.max(0, x - 1); k <= Math.min(fw - 1, x + 1); k++) zug.lack[y * fw + k] = -schwelle * zufall.nextFloat();
+        Nase n = new Nase();
+        n.x = p.x + (zufall.nextFloat() - .5f) * r * .9f; n.y = p.y + r * b.rund * .3f;
+        n.r = Px.clamp(b.groesse * .06f, 1.6f, 7) * (.7f + .6f * zufall.nextFloat());
+        n.rest = n.weg = r * .7f + (40 + b.groesse * (1 + 2.6f * zufall.nextFloat())) * (.5f + .5f * b.wasser);
+        nasen.add(n);
+        neueNase = true;
+    }
+
+    /** Runder Klecks. Mit max bleibt die staerkste Deckung stehen, damit Laeufer glatte Kanten behalten. */
+    private void tropfen(float cx, float cy, float r, float deckung, boolean max) {
+        int x0 = Math.max(0, (int) Math.floor(cx - r - 1)), y0 = Math.max(0, (int) Math.floor(cy - r - 1)), x1 = Math.min(d.w - 1, (int) (cx + r + 1)), y1 = Math.min(d.h - 1, (int) (cy + r + 1));
+        final int S = TileEdit.S;
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+            float c = (r - (float) Math.hypot(x + .5f - cx, y + .5f - cy) + .5f);
+            if (c <= 0) continue;
+            c = Math.min(1, c) * deckung;
+            TileEdit.Tile k = e.mitMaske(x / S, y / S);
+            int i = (y % S) * S + x % S;
+            k.maske[i] = max ? Math.max(k.maske[i], c) : k.maske[i] + (1 - k.maske[i]) * c;
+            k.beruehrt(x % S, y % S, x % S, y % S);
+        }
+    }
+
+    /** Laeuft gerade Farbe herunter? */
+    boolean fliesst() { return !nasen.isEmpty(); }
+
+    /** Ist seit der letzten Frage eine Farbnase entstanden? */
+    boolean getropft() { boolean n = neueNase; neueNase = false; return n; }
+
+    /** Zeit vergeht: Steht die Dose still, sprueht sie an derselben Stelle weiter, und Farbnasen laufen. */
+    void zeit(float s) {
+        if (e == null || b.art != Brush.Art.SPRUEH) return;
+        float vorher = still += s;
+        if (laeuft && still > .05f) {
+            halten = Math.min(.2f, halten + s);
+            for (; halten >= .033f; halten -= .033f) for (Zug q : z) if (q.glatt != null) tupfer(q, q.glatt);
+            still = vorher;
+        } else halten = 0;
+        for (Iterator<Nase> i = nasen.iterator(); i.hasNext(); ) if (fliessen(i.next(), s)) i.remove();
+        if (laeuft) zeigen();
+        else if (nasen.isEmpty()) auslaufen();
+        else { e.maskeAnwenden(farbe, b.deck, false); e.schieben(); }
+    }
+
+    /** Erst schnell, dann immer langsamer; unten sammelt sich ein Tropfen. Wahr, wenn die Nase steht. */
+    private boolean fliessen(Nase n, float s) {
+        float w = Math.min(n.rest, (24 + 2.2f * n.rest) * s);
+        for (float g = 0; g < w; g += 1) {
+            n.drall = Px.clamp(n.drall + (zufall.nextFloat() - .5f) * .03f, -.06f, .06f);
+            n.x += n.drall; n.y += 1;
+            tropfen(n.x, n.y, n.r * (.62f + .38f * n.rest / n.weg), 1, true);
+        }
+        n.rest -= Math.max(w, .5f);
+        if (n.rest > 0) return false;
+        tropfen(n.x, n.y, n.r, 1, true); tropfen(n.x, n.y - n.r * .7f, n.r * .85f, 1, true);
+        return true;
+    }
+
+    /** Bringt laufende Farbe sofort zu Ende und schliesst den Strich ab, damit er ein einziger Schritt im Verlauf ist. */
+    private void auslaufen() {
+        d.laeufer = null;
+        if (laeuft || e == null) return;
+        for (Nase n : nasen) while (!fliessen(n, .1f)) { }
+        nasen.clear();
+        e.maskeAnwenden(farbe, b.deck, false);
+        e.schieben(); e.fertig();
+        e = null;
     }
 
     private static final int N = 48;
@@ -321,7 +444,7 @@ final class Engine {
         if (!laeuft) return;
         if (l.vec != null) { if (vekWeg) { vekWeg = false; l.rendern(); d.allesUngueltig(); } else if (z.length > 1) d.live = sammel(); return; }
         if (e != null) {
-            if (b.art == Brush.Art.DECKEND || b.art == Brush.Art.AUFBAU || b.art == Brush.Art.RADIERER) e.maskeAnwenden(farbe, b.deck, b.art == Brush.Art.RADIERER);
+            if (b.art == Brush.Art.DECKEND || b.art == Brush.Art.AUFBAU || b.art == Brush.Art.SPRUEH || b.art == Brush.Art.RADIERER) e.maskeAnwenden(farbe, b.deck, b.art == Brush.Art.RADIERER);
             e.schieben();
         } else if (d.nass != null) d.nass.strichZeichnen();
     }
@@ -336,6 +459,7 @@ final class Engine {
         }
         zeigen();
         laeuft = false;
+        if (!nasen.isEmpty()) { d.laeufer = this::auslaufen; return; } // der Strich ist fertig, sobald nichts mehr laeuft
         if (l.vec != null) {
             if (b.art == Brush.Art.RADIERER) { if (l.vec != vorVek) d.merkeVektor(l, vorVek, l.vec); }
             else {
@@ -353,6 +477,7 @@ final class Engine {
     void abbruch() {
         if (!laeuft) return;
         laeuft = false;
+        nasen.clear();
         if (l.vec != null) { d.live = null; if (l.vec != vorVek) { l.vec = vorVek; l.rendern(); } d.allesUngueltig(); }
         else if (e != null) e.verwerfen();
         else if (d.nass != null) { d.nass.zurueck(); if (!d.nass.benutzt) d.nass = null; d.allesUngueltig(); }

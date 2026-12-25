@@ -9,6 +9,7 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 ## Funktionen
 - **Live-Pinsel:** Aquarell mit fließendem Wasser und Farbmischung, Öl mit einzelnen Borsten
 - **Pixel und Vektor:** Bleistift, Tusche, Feder, Marker, Airbrush, Kohle, Kreide, Gouache, Vektor-Liner
+- **Graffiti-Modus:** Sprühdosen mit verschiedenen Caps, Farbe, die herunterläuft, fünf Wände und zwei Kurse
 - **Ebenen:** 16 Füllmethoden, Schnittmaske, Transparenzsperre, Auswahl, Transformieren, Formen, Text, Symmetrie
 - **Stift:** 4096 Druckstufen, Neigung, Tasten, Handballenerkennung
 - **3D-Maus:** SpaceMouse zum Verschieben, Zoomen und Drehen, mit frei belegbaren Tasten
@@ -33,6 +34,19 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 **Gesten:** zwei Finger tippen macht rückgängig, drei wiederholen, vier zeigen nur die Leinwand. Finger halten nimmt eine Farbe auf. Stift am Strichende stillhalten zieht den Strich gerade.
 
 **Tastatur:** Strg+Z, Strg+Y, B Pinsel, E Radierer, [ und ] Pinselgröße, Tabulator nur Leinwand.
+
+## Graffiti-Modus
+![Piece auf der Ziegelwand](docs/graffiti.webp)
+
+Im Atelier unter *Menü → Graffiti-Modus* oder über „Neues Bild“ mit einer Graffiti-Wand. Sieben Dosen und Marker, 21 Dosenfarben, fünf Wände.
+
+- **Farbläufer:** Jeder Sprühstoß legt Lack in ein grobes Raster. Ist ein Feld voll, löst sich eine Nase und läuft nach dem Absetzen weiter. Der Strich bleibt ein einziger Schritt im Verlauf. Der Code steht in `Engine.java` unter „Spruehdose“.
+- **Wände:** werden in `Graffiti.java` gerechnet und liegen als zwei normale Ebenen im Bild, eine unten, die Struktur oben.
+- **Kurse:** „Dose und Tag“ und „Das Piece“ führen auf der Leinwand hindurch.
+
+| Dosen | Tafel |
+|---|---|
+| ![Dosen](docs/graffiti-caps.webp) | ![Graffiti-Tafel](docs/graffiti-tafel.webp) |
 
 ## Drucken
 ![Druckmenü](docs/drucken.png)
@@ -148,7 +162,7 @@ tar czf - -C signatur farbnacht.p12 farbnacht.passwort | base64 -w0
 tools/einrichten.sh ~/werkzeug                     # einmalig, lädt alle Werkzeuge
 WERKZEUG=~/werkzeug tools/bauen.sh                 # braucht signatur/ oder KEYSTORE
 WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh         # mit Wegwerfschlüssel
-WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java, Drucken: test/Druck.java, 3D-Maus: test/Maus.java)
+WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java, Drucken: test/Druck.java, 3D-Maus: test/Maus.java, Graffiti: test/Spruehen.java)
 WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
 WERKZEUG=~/werkzeug tools/handbuch.sh               # Bilder im Handbuch neu machen, danach neu bauen
 WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben

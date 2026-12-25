@@ -7,7 +7,9 @@ import static org.junit.Assert.*;
 /** Macht alle Bilder fuer das Handbuch, siehe tools/handbuch.sh. Die gezeigten Gemaelde malt die echte Pinsel-Engine. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Handbuch {
-    public static void main(String[] a) { JUnitCore c = new JUnitCore(); c.addListener(new org.junit.internal.TextListener(System.out)); System.exit(c.run(Handbuch.class).wasSuccessful() ? 0 : 1); }
+    public static void main(String[] a) { JUnitCore c = new JUnitCore(); c.addListener(new org.junit.internal.TextListener(System.out)); org.junit.runner.Request r = org.junit.runner.Request.aClass(Handbuch.class);
+        if (a.length > 0) r = r.filterWith(Description.createTestDescription(Handbuch.class, a[0])); // ein Name macht nur diese Bilder
+        System.exit(c.run(r).wasSuccessful() ? 0 : 1); }
     static final int W = 2176, H = 1600;
     static Random z;
     static Doc d; static Engine e;
@@ -88,6 +90,71 @@ public class Handbuch {
         for (int i = 0; i < 90; i++) { float y = cy + r * .93f + i * 1.7f; float w = 560 * (float) Math.sqrt(Math.max(0, 1 - Math.pow((i - 45) / 46.0, 2))); zug(b("kohle", 14), 0xFF26242A, l(cx + 130 - w, y, cx + 130 + w, y + 12, .5f, .1f), 30); }
         zug(b("bleistift", 8), 0xFF26242A, l(150, 1130, 2030, 1120, .5f, .3f), 80);
         return d;
+    }
+
+    // ---------- Graffiti ----------
+    static float druck = .8f;
+    /** Sprueht an einem Pfad entlang, jede Kontur in einem Zug. */
+    static void entlang(Brush b, int f, Path p) {
+        PathMeasure m = new PathMeasure(p, false); float[] q = new float[2];
+        do { float n = m.getLength(); if (n < 12) continue; int k = (int) (n / 7) + 2; zug(b, f, t -> { m.getPosTan(n * t, q, null); return new float[]{q[0], q[1], druck}; }, k); } while (m.nextContour());
+        d.trocknen();
+    }
+    /** Fuellt einen Pfad in Bahnen, mit der Auswahl als Schablone. */
+    static void bahnen(Path form, Brush b, int f, float y0, float y1, float schritt) {
+        d.auswahl(new Path(form)); RectF r = new RectF(); form.computeBounds(r, true);
+        for (float y = y0; y <= y1; y += schritt) zug(b, f, l(r.left - 40, y, r.right + 40, y + z.nextInt(12), .85f, .9f), 90);
+        d.trocknen(); d.auswahl(null);
+    }
+    static Path schrift(Context c, String t, float gr, float x, float y, float rund) {
+        Paint p = new Paint(); p.setTypeface(Typeface.createFromAsset(c.getAssets(), "fonts/Exo2-800-italic.ttf")); p.setTextSize(gr); p.setStyle(Paint.Style.FILL_AND_STROKE); p.setStrokeWidth(rund); p.setStrokeJoin(Paint.Join.ROUND);
+        Path a = new Path();
+        for (int i = 0; i < t.length(); i++) {
+            Path e = new Path(), g = new Path(); p.getTextPath(t, i, i + 1, 0, 0, e); p.getFillPath(e, g); g.op(g, new Path(), Path.Op.UNION);
+            Matrix m = new Matrix(); m.setRotate((i % 2 == 0 ? -5 : 4), gr * .3f, -gr * .3f); m.postTranslate(x, y + (i % 2 == 0 ? 0 : -gr * .06f)); g.transform(m); a.addPath(g); x += p.measureText(t, i, i + 1) + rund * .42f;
+        }
+        return a;
+    }
+    /** Ein Piece auf der Ziegelwand: Wolke, 3D-Block, Fill-in, Outline, Glanzlichter. */
+    static Doc piece(Context c) {
+        z = new Random(5); d = Doc.neu(2560, 1440); d.titel = "Nachtschicht"; e = new Engine(d); Graffiti.Wand w = Graffiti.bauen(1, 2560, 1440);
+        d.ebenen.get(0).bmp = w.farbe; d.ebenen.get(0).name = Graffiti.WAND; d.ebenen.add(new Layer(Graffiti.STRUKTUR, w.struktur));
+        Path t = schrift(c, "NACHT", 560, 330, 910, 66), alle = new Path(); alle.op(t, new Path(), Path.Op.UNION);
+        ebene("Wolke"); int[] wf = {0xFF2B1B6B, 0xFF6D28D9, 0xFF1D4ED8, 0xFF38BDF8};
+        for (int i = 0; i < 34; i++) { double a = i * .185; float x = 1280 + (float) Math.cos(a) * 1010, y = 740 + (float) Math.sin(a) * 400, r = 90 + z.nextInt(60); int k = i; zug(b("g_nebel", 300), wf[k % 4], s -> new float[]{x + (float) Math.cos(s * 9) * r, y + (float) Math.sin(s * 9) * r * .7f, .9f}, 50); }
+        for (int i = 0; i < 9; i++) zug(b("g_fat", 170), 0xFF2B1B6B, l(330, 430 + i * 85, 2230, 420 + i * 85, .9f, .9f), 90);
+        ebene("3D-Block"); Path block = new Path();
+        for (int i = 0; i <= 26; i++) { Path q = new Path(); alle.offset(i * 2.6f, i * 2.6f, q); block.op(q, Path.Op.UNION); }
+        bahnen(block, b("g_standard", 70), 0xFF111216, 330, 1130, 34);
+        ebene("Fill-in"); bahnen(alle, b("g_fat", 130), 0xFFFF3D94, 380, 1050, 52); bahnen(alle, b("g_nebel", 280), 0xFFFFE14A, 380, 520, 60); bahnen(alle, b("g_nebel", 220), 0xFFFF6A1F, 610, 680, 60); bahnen(alle, b("g_nebel", 260), 0xFF6D28D9, 960, 1080, 55);
+        d.auswahl(new Path(alle)); for (int i = 0; i < 26; i++) { float x = 260 + z.nextInt(2050), y = 640 + z.nextInt(330), r = 8 + z.nextInt(26); zug(b("g_lack", 9), i % 3 == 0 ? 0xFFFFE14A : 0xFFFF9EC4, s -> new float[]{x + (float) Math.cos(s * 6.5) * r, y + (float) Math.sin(s * 6.5) * r, .8f}, 24); } d.trocknen(); d.auswahl(null);
+        ebene("Outline"); druck = .9f; entlang(b("g_skinny", 26), 0xFF111216, t);
+        Path rand = new Path(block); rand.op(alle, Path.Op.UNION); Paint p = new Paint(); p.setStyle(Paint.Style.FILL_AND_STROKE); p.setStrokeWidth(46); p.setStrokeJoin(Paint.Join.ROUND); Path aussen = new Path(); p.getFillPath(rand, aussen); aussen.op(new Path(), Path.Op.UNION); entlang(b("g_skinny", 20), 0xFF7DE8D8, aussen);
+        ebene("Glanzlichter"); Path hell = new Path(), weg = new Path(); alle.offset(17, 19, hell); alle.offset(27, 31, weg); hell.op(weg, Path.Op.DIFFERENCE); hell.op(alle, Path.Op.INTERSECT); bahnen(hell, b("g_fat", 130), 0xFFF7F7F2, 380, 760, 50);
+        for (float[] q : new float[][]{{330, 300}, {2260, 330}, {1390, 250}}) { for (int k = 0; k < 4; k++) { double a = k * Math.PI / 4; float r = k % 2 == 0 ? 62 : 26; zug(b("g_lack", 10), 0xFFF7F7F2, l(q[0] - (float) Math.cos(a) * r, q[1] - (float) Math.sin(a) * r, q[0] + (float) Math.cos(a) * r, q[1] + (float) Math.sin(a) * r, .5f, .5f), 16); } zug(b("g_nebel", 90), 0xFFF7F7F2, l(q[0], q[1], q[0] + 2, q[1], .8f, .8f), 10); }
+        d.aktiv = 2; for (int i = 0; i < 5; i++) { float x = 520 + i * 370 + z.nextInt(60); for (int y = 1100; y > 700; y -= 6) if (d.akt().bmp.getPixel((int) x, y) >>> 24 > 200) { Brush q = b("g_standard", 34); q.farbmenge = 0; e.start(q, 0xFF111216, new Engine.Pt(x, y - 16, .9f, 0, 0)); for (int k = 0; k < 62; k++) e.zeit(.016f); e.ende(); d.trocknen(); break; } }
+        d.allesUngueltig();
+        return d;
+    }
+    static void bild(Bitmap b, String n) throws Exception { try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/" + n + ".webp")) { assertTrue(b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 84, o)); } }
+
+    /** Alle Dosen nebeneinander und die fuenf Waende. */
+    static void tafeln(Context c) throws Exception {
+        z = new Random(2); d = Doc.neu(1440, 1010); e = new Engine(d); Graffiti.Wand w = Graffiti.bauen(0, 1440, 1010); d.ebenen.get(0).bmp = w.farbe; d.ebenen.add(new Layer("s", w.struktur)); ebene("x");
+        int[] f = {0xFF111216, 0xFFE4202C, 0xFFFF3D94, 0xFF1D4ED8, 0xFF6D28D9, 0xFF14B8A6, 0xFFF7F7F2}; int i = 0; Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTypeface(Typeface.createFromAsset(c.getAssets(), "fonts/Exo2-700-italic.ttf")); p.setTextSize(34); p.setColor(0xFF111216);
+        for (Brush b : Brush.alle()) if (b.gruppe.equals("Graffiti")) { float y = 105 + i * 130; if (b.id.equals("g_nebel")) b.groesse = 130; zug(b, f[i++], t -> new float[]{420 + t * 640, y + (float) Math.sin(t * 9) * 22, .35f + .6f * (float) Math.sin(t * 3.14)}, 90); e.start(b, f[i - 1], new Engine.Pt(1180 + i % 4 * 62, y - 14, 1, 0, 0)); for (int k = 0; k < 75; k++) e.zeit(.016f); e.ende(); d.trocknen(); }
+        Bitmap g = d.flach(true); Canvas k = new Canvas(g); i = 0; for (Brush b : Brush.alle()) if (b.gruppe.equals("Graffiti")) k.drawText(b.name, 60, 117 + 130 * i++, p); p.setTextSize(24); k.drawText("Strich", 690, 40, p); k.drawText("1 Sekunde gehalten", 1130, 40, p); bild(g, "graffiti-caps");
+        g = Px.neu(1440, 330); k = new Canvas(g); k.drawColor(0xFF14151A); p.setColor(-1); p.setTextSize(27);
+        for (i = 0; i < 5; i++) { w = Graffiti.bauen(i, 2176, 1600); Rect von = new Rect(0, 0, 1040, 1000), nach = new Rect(i * 288 + 6, 6, i * 288 + 282, 272); Paint q = new Paint(Paint.FILTER_BITMAP_FLAG); k.drawBitmap(w.farbe, von, nach, q); k.drawBitmap(w.struktur, von, nach, q); k.drawText(Graffiti.WAENDE[i], nach.left + 4, 312, p); }
+        bild(g, "graffiti-waende");
+    }
+
+    @Test public void graffiti() throws Exception {
+        Context c = app(); tafeln(c); sichern(c, piece(c), 9);
+        Studio s = offen("w9"); s.graffiti(true); s.waehle(s.finde("g_skinny")); s.lw.farbe = 0xFFFF3D94; s.d.aktiv = 3; foto(s, "graffiti"); tafel(s, "graffiti", "graffiti-tafel");
+        s = T.studio(new Intent().putExtra("kurs", 7)); final Studio k = s; s.graffiti(true); s.wand(0, false); T.warte(() -> k.hatWand()); s.lw.farbe = 0xFFE4202C; s.kurse.start(7); for (int i = 0; i < 5; i++) T.tipp(s, "Überspringen");
+        e = s.lw.en; d = s.d; zug(b("g_skinny", 34), 0xFFE4202C, t -> new float[]{500 + t * 1100, 800 + (float) Math.sin(t * 14) * 190 * (1 - t * .5f), .75f}, 160); zug(b("g_skinny", 30), 0xFFE4202C, l(480, 1090, 1650, 1040, .9f, .4f), 90); for (float[] q : new float[][]{{640, 985}, {1010, 970}, {1330, 920}}) { e.start(b("g_skinny", 40), 0xFFE4202C, new Engine.Pt(q[0], q[1], .9f, 0, 0)); for (int i = 0; i < 70; i++) e.zeit(.016f); e.ende(); d.trocknen(); }
+        foto(s, "graffiti-kurs");
     }
 
     static void sichern(Context c, Doc x, int nr) throws Exception { x.id = "w" + nr; Store.sichern(c, x); }

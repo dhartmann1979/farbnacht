@@ -5,12 +5,13 @@ import java.util.*;
 
 /** Pinselvorlage. Alle Werte 0..1, ausser groesse (Pixel) und winkel (Grad). */
 final class Brush {
-    enum Art { DECKEND, AUFBAU, AQUARELL, OEL, WISCH, RADIERER, VEKTOR }
+    enum Art { DECKEND, AUFBAU, AQUARELL, OEL, WISCH, RADIERER, VEKTOR, SPRUEH }
 
     final String id, name, gruppe;
     final Art art;
     float groesse, deck = 1, fluss = 1, haerte = 1, abstand = .12f, korn, grob, glatt = .25f;
     float pGroesse, pDeck, neigung, winkel, rund = 1, streuung, wasser = .6f, farbmenge = .6f;
+    /** Spruehdosen nutzen zwei Werte anders: wasser = wie leicht die Farbe laeuft, farbmenge = Spruehnebel neben dem Strahl. */
     float maxGroesse = 300;
     private float[] std;
 
@@ -71,6 +72,13 @@ final class Brush {
         l.add(new Brush("knete", "Knetgummi", "Radierer", Art.RADIERER, 50).w(1, .25f, .4f, .1f).d(.3f, .8f, 0).k(.6f, .4f, 0));
         l.add(new Brush("wischer", "Wischer", "Wischer", Art.WISCH, 60).w(1, .75f, .4f, .05f).d(.2f, .7f, 0));
         l.add(new Brush("papierwischer", "Papierwischer", "Wischer", Art.WISCH, 26).w(1, .6f, .5f, .06f).d(.3f, .7f, 0).k(.4f, 0, 0));
+        l.add(new Brush("g_skinny", "Skinny Cap", "Graffiti", Art.SPRUEH, 20).w(1, .5f, .5f, .1f).d(.25f, .4f, 0).k(.3f, 0, 0).n(.45f, .25f));
+        l.add(new Brush("g_standard", "Standard Cap", "Graffiti", Art.SPRUEH, 54).w(1, .42f, .35f, .1f).d(.25f, .45f, 0).k(.4f, 0, 0).n(.5f, .4f));
+        l.add(new Brush("g_fat", "Fat Cap", "Graffiti", Art.SPRUEH, 130).w(1, .5f, .4f, .09f).d(.2f, .4f, 0).k(.45f, 0, 0).n(.6f, .55f));
+        l.add(new Brush("g_flach", "Flat Cap", "Graffiti", Art.SPRUEH, 90).w(1, .7f, .7f, .1f).d(.15f, .3f, 0).k(.25f, 0, 0).f(.16f, 40).n(.4f, .2f));
+        l.add(new Brush("g_nebel", "Sprühnebel", "Graffiti", Art.SPRUEH, 240).w(1, .09f, 0, .1f).d(.15f, .8f, 0).k(.7f, 0, 0).n(0, .8f));
+        l.add(new Brush("g_drip", "Drip-Marker", "Graffiti", Art.SPRUEH, 34).w(1, 1, .96f, .1f).d(.1f, 0, 0).n(1, 0));
+        l.add(new Brush("g_lack", "Lackmarker", "Graffiti", Art.SPRUEH, 14).w(1, 1, .92f, .08f).d(.3f, 0, 0).n(0, 0));
         for (Brush b : l) { b.std = b.werte(); if (b.art == Art.VEKTOR || b.id.equals("bleistift")) b.maxGroesse = 80; }
         return l;
     }

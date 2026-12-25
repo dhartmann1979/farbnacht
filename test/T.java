@@ -10,7 +10,7 @@ public class T {
     static long t = 1000;
     /** Startet alle Tests oder nur die genannten: tools/testen.sh g_update h_idee */
     public static void main(String[] a) {
-        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Siegel.class, Druck.class, Maus.class);
+        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Siegel.class, Druck.class, Maus.class, Spruehen.class);
         if (a.length > 0) r = r.filterWith(new org.junit.runner.manipulation.Filter() {
             @Override public boolean shouldRun(Description d) { return d.isSuite() || Arrays.asList(a).contains(d.getMethodName()); }
             @Override public String describe() { return String.join(", ", a); }

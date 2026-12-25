@@ -7,6 +7,7 @@ Dieses Handbuch liegt auch in der App: auf der Startseite und im Atelier im Men�
 - [Stift einrichten](#stift-einrichten)
 - [Pinsel](#pinsel)
 - [Aquarell und Öl](#aquarell-und-öl)
+- [Graffiti](#graffiti)
 - [Farbe](#farbe)
 - [Ebenen](#ebenen)
 - [Füllen, Formen und Text](#füllen-formen-und-text)
@@ -49,6 +50,7 @@ Wer lieber ausprobiert als liest, startet im Menü unter „Kurse“ ein Tutoria
 | A4 sparsam | Skizzen mit 200 dpi, lässt mehr Ebenen zu |
 | Bon 58 mm, Bon 80 mm | Rollenpapier für Bondrucker |
 | Etiketten | Für Labeldrucker, von 40 × 12 bis 100 × 150 mm |
+| Graffiti-Wand | Startet mit Wand und Sprühdose |
 | Full HD, 4K | Hintergründe und Videos |
 
 Unter **Eigene Größe in Pixel** gibst du Breite und Höhe selbst ein. Erlaubt sind 16 bis 8000 Pixel je Seite und zusammen höchstens 24 Megapixel. Je größer das Bild, desto weniger Ebenen passen in den Speicher. Die Größe lässt sich später nicht mehr ändern.
@@ -84,7 +86,7 @@ Tippe mit vier Fingern auf das Blatt oder nimm den Knopf im Kopf. Dann verschwin
 
 ![Das Menü](menue.webp)
 
-Hinter den drei Punkten oben rechts findest du Neues Bild, Bild öffnen und Drucken. Darunter folgen Bild und Text einfügen, Umbenennen, die Ansicht, die Einstellungen, dieses Handbuch, die Kurse und Gesten und Updates. Ganz unten steht, wie groß dein Bild ist und wie viele Ebenen es hat.
+Hinter den drei Punkten oben rechts findest du Neues Bild, Bild öffnen, Drucken und den Graffiti-Modus. Darunter folgen Bild und Text einfügen, Umbenennen, die Ansicht, die Einstellungen, dieses Handbuch, die Kurse und Gesten und Updates. Ganz unten steht, wie groß dein Bild ist und wie viele Ebenen es hat.
 
 ### Gesten
 
@@ -190,6 +192,10 @@ Tippe auf das Pinsel-Symbol, um deinen letzten Pinsel zu nehmen. Ein zweiter Tip
 
 **Vektor-Liner** wird mit dem Druck breiter, **Vektor-Kontur** bleibt überall gleich breit. Beide malen auf einer eigenen Vektor-Ebene, die Farbnacht bei Bedarf selbst anlegt.
 
+### Graffiti: Dosen und Marker
+
+Sieben Sprühdosen und Stifte für Wandbilder. Alles dazu steht im Kapitel „Graffiti“.
+
 ### Radierer und Wischer
 
 **Radierer hart** löscht sauber, **Radierer weich** löscht mit weichem Rand, **Knetgummi** hellt nur auf. Auf Vektor-Ebenen entfernt der Radierer Striche. **Wischer** und **Papierwischer** verreiben Farbe auf Pixel-Ebenen.
@@ -201,7 +207,7 @@ Tippe auf das Pinsel-Symbol, um deinen letzten Pinsel zu nehmen. Ein zweiter Tip
 | Größe | Breite des Strichs in Pixeln |
 | Deckkraft | Wie stark der ganze Strich deckt |
 | Farbfluss | Wie viel Farbe bei jeder Bewegung dazukommt |
-| Papierkorn | Wie stark die Struktur des Papiers sichtbar wird |
+| Papierkorn | Wie stark die Struktur des Papiers sichtbar wird, bei Dosen heißt der Regler Körnung |
 | Härte | Scharfer oder weicher Rand |
 | Strich glätten | Beruhigt zittrige Linien |
 | Winkel | Richtung der Spitze, bei Bandzugfeder und Marker |
@@ -234,6 +240,96 @@ Jeder Pinsel merkt sich seine Einstellungen. **Auf Standard zurücksetzen** holt
 4. Setz mit **Öl trocken** raue Lichter obenauf.
 
 Ein kleiner **Farbvorrat** mischt mehr, ein großer deckt mehr.
+
+## Graffiti
+
+![Ein Piece auf der Ziegelwand im Graffiti-Modus](graffiti.webp)
+
+Im Graffiti-Modus malst du mit Sprühdosen auf eine Wand. Die Farbe baut sich auf, spritzt am Rand und läuft herunter, wenn zu viel davon an einer Stelle landet.
+
+1. Öffne im Atelier das Menü und tippe auf **Graffiti-Modus**. Das Pinsel-Symbol wird zur Dose.
+2. Such dir weiter unten in der Tafel eine **Wand** aus.
+3. Wähle eine Dose und eine Farbe und schließ die Tafel.
+4. Sprüh los. Ein Tipp auf das Dosen-Symbol öffnet die Tafel wieder.
+
+Schneller geht es über **Neues Bild**: Die Vorlagen unter „Graffiti-Wand“ starten gleich mit Wand und Dose. **Graffiti-Modus beenden** steht ganz unten in der Tafel und bringt deinen vorherigen Pinsel zurück. Dein Bild bleibt, wie es ist.
+
+![Die Graffiti-Tafel mit Dosen, Reglern und Farben](graffiti-tafel.webp)
+
+### Dosen und Stifte
+
+Das Cap ist der Sprühkopf der Dose. Es bestimmt, wie breit und wie weich der Strahl ist.
+
+![Alle Dosen als Strich und eine Sekunde gehalten](graffiti-caps.webp)
+
+| Werkzeug | Wofür |
+|---|---|
+| Skinny Cap | Dünne Linien: Tags, Entwurf, Outline |
+| Standard Cap | Der Allrounder für Linien und kleine Flächen |
+| Fat Cap | Breit und weich: Flächen füllen, große Tags |
+| Flat Cap | Flacher Strahl, je nach Richtung dünn oder dick, gut für Schrift |
+| Sprühnebel | Zarter Nebel für Verläufe, Schatten und Leuchten |
+| Drip-Marker | Satte Tinte mit scharfem Rand, läuft sehr schnell |
+| Lackmarker | Deckender Stift für Glanzlichter und Details, läuft nie |
+
+### So reagiert die Farbe
+
+- **Zügig** gezogen bleibt die Linie sauber.
+- **Langsam oder mehrmals** über dieselbe Stelle wird die Farbe dichter und läuft.
+- **Stillhalten** sprüht weiter. Nach etwa einer halben Sekunde entsteht die erste Farbnase. Einen geraden Strich durch Stillhalten gibt es mit Dosen deshalb nicht. Nimm dafür das Werkzeug **Formen**.
+- **Druck** macht den Strahl kräftiger.
+- **Farbnasen** laufen auf dem Blatt immer nach unten, auch wenn du die Ansicht gedreht hast. Rückgängig nimmt den Strich mit allen Nasen in einem Schritt weg.
+
+| Regler | Bedeutung |
+|---|---|
+| Größe | Entspricht dem Abstand der Dose zur Wand |
+| Nebel am Rand | Wie viele Tröpfchen neben dem Strahl landen |
+| Farbe läuft | Wie schnell Nasen entstehen. Ganz links läuft nichts. |
+| Körnung | Wie körnig der Strahl ist, in der Tafel „Pinsel“ |
+
+### Die Wand
+
+![Beton, Ziegel, Putz, Rolltor und schwarze Wand](graffiti-waende.webp)
+
+Die Wand besteht aus zwei Ebenen. **Wand** liegt ganz unten, **Wandstruktur** ganz oben. So scheinen Fugen und Poren durch deine Farbe. Mal auf den Ebenen dazwischen. Der Radierer nimmt dann nur deine Farbe weg, nicht die Wand.
+
+Eine andere Wand kannst du jederzeit antippen, dein Bild bleibt stehen. **Ohne Wand** entfernt beide Ebenen. Blendest du „Wandstruktur“ in den Ebenen aus, wirkt die Farbe glatt. Benenne die beiden Ebenen nicht um, sonst erkennt Farbnacht sie nicht mehr.
+
+### Drei Arten von Bildern
+
+| Begriff | Was es ist |
+|---|---|
+| Tag | Dein Kürzel, in einem Zug geschrieben wie eine Unterschrift |
+| Throw-up | Runde Buchstaben aus Outline und einer Füllfarbe, schnell gemacht |
+| Piece | Ein ausgearbeitetes Bild mit Verlauf, 3D-Block und Glanzlichtern |
+
+### Ein Piece Schritt für Schritt
+
+Leg für jeden Schritt eine eigene Ebene an, dann kannst du ihn später noch ändern.
+
+1. **Entwurf:** Skizziere die Buchstaben mit dem Skinny Cap in einer hellen Farbe. Achte auf gleiche Breite und Neigung.
+2. **Hintergrund:** Leg mit Sprühnebel und Fat Cap eine Wolke dahinter. Sie hebt die Schrift von der Wand ab.
+3. **Fill-in:** Fülle die Buchstaben mit dem Fat Cap in dichten Bahnen.
+4. **Verlauf:** Zieh mit Sprühnebel eine zweite Farbe über die obere oder untere Hälfte.
+5. **3D-Block:** Setz an jeder Ecke eine kurze Linie in dieselbe Richtung an, verbinde die Enden und fülle die Fläche dunkel. Diese Ebene gehört unter das Fill-in.
+6. **Outline:** Zieh die Umrisse mit dem Skinny Cap nach, am besten in langen Zügen.
+7. **Glanzlichter:** Setz mit dem Lackmarker weiße Striche dorthin, wo das Licht auftrifft, zum Beispiel immer oben links.
+8. **Zweite Outline:** Eine helle Linie um alles herum lässt das Bild leuchten.
+
+### Tipps
+
+- **Schablone:** Zieh mit dem Werkzeug **Auswahl** eine Form auf. Gesprüht wird nur darin. Mit **Umkehren** klebst du die Form stattdessen ab.
+- **Lange Linien:** Beweg den ganzen Arm. Der Regler **Strich glätten** beruhigt eine zittrige Hand.
+- **Leuchten:** Auf der schwarzen Wand wirkt eine helle Linie wie Neon, wenn du sie vorher breit mit Sprühnebel in derselben Farbe unterlegst.
+- **Nur auf Farbe malen:** **Transparenz sperren** in den Ebenen hält Verläufe und Muster innerhalb der Buchstaben.
+
+Draußen gilt: Sprüh nur an freigegebenen Wänden oder mit Erlaubnis und trag eine Atemschutzmaske.
+
+### Die Graffiti-Kurse
+
+![Der erste Graffiti-Kurs auf der Betonwand](graffiti-kurs.webp)
+
+Zwei Kurse führen dich auf der Leinwand hindurch. **Graffiti: Dose und Tag** zeigt Caps, saubere Linien und Farbnasen. **Graffiti: Das Piece** baut ein ganzes Bild auf, vom Entwurf bis zum Glanzlicht. Du startest sie unten in der Graffiti-Tafel oder bei den anderen Kursen im Menü.
 
 ## Farbe
 
@@ -306,7 +402,7 @@ Wähle **Linie**, **Rechteck** oder **Ellipse** und zieh die Form auf. Sie wird 
 
 ### Gerade Linien
 
-Zieh einen Strich und halte den Stift am Ende kurz still. Der Strich wird gerade, und du kannst das Ende noch verschieben. Das geht mit allen Pinseln außer Aquarell, Öl und Wischer.
+Zieh einen Strich und halte den Stift am Ende kurz still. Der Strich wird gerade, und du kannst das Ende noch verschieben. Das geht mit allen Pinseln außer Aquarell, Öl, Wischer und Sprühdosen.
 
 ### Text und Bilder einfügen
 
@@ -508,7 +604,7 @@ Thermodrucker kennen nur Schwarz und Weiß. **Foto** eignet sich für weiche Üb
 
 ![Ein Kurs läuft auf der Leinwand](kurs.webp)
 
-Die Kurse findest du auf der Startseite im Menü unter „Kurse“ und im Atelier im Menü unter „Kurse und Gesten“. Solange du noch kein Bild hast, führt dich auch die Startseite direkt dorthin. Sieben Kurse führen dich direkt auf der Leinwand: Erste Striche, Der Stift, Aquarell, Öl, Ebenen, Vektoren und Formen, Speichern und teilen. Ein leuchtender Rahmen zeigt, wohin du tippen sollst. Der Kurs geht weiter, sobald du den Schritt gemacht hast. Mit **Überspringen** kommst du auch so voran, das Kreuz beendet den Kurs. Erledigte Kurse bekommen einen Haken.
+Die Kurse findest du auf der Startseite im Menü unter „Kurse“ und im Atelier im Menü unter „Kurse und Gesten“. Solange du noch kein Bild hast, führt dich auch die Startseite direkt dorthin. Neun Kurse führen dich direkt auf der Leinwand: Erste Striche, Der Stift, Aquarell, Öl, Ebenen, Vektoren und Formen, Speichern und teilen und zwei zu Graffiti. Ein leuchtender Rahmen zeigt, wohin du tippen sollst. Der Kurs geht weiter, sobald du den Schritt gemacht hast. Mit **Überspringen** kommst du auch so voran, das Kreuz beendet den Kurs. Erledigte Kurse bekommen einen Haken.
 
 ![Die Tafel „Kurse und Gesten“ mit Handbuch, Kursen und Gesten](hilfe.webp)
 

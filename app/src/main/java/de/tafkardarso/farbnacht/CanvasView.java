@@ -348,11 +348,34 @@ final class CanvasView extends View {
             ruheX = x; ruheY = y;
             postDelayed(ruhe, 650);
             zeigen();
+            taktAn();
             return;
         }
         if (werkzeug == Werkzeug.FUELLEN) { fuellt = true; return; } // erst beim Abheben: ein zweiter Finger zoomt, statt zu fuellen
         zug = new Path(); zug.moveTo(p.x, p.y);
         invalidate();
+    }
+
+    // Spruehdose: Farbe kommt auch bei ruhiger Hand und laeuft nach dem Absetzen weiter
+    private long taktZeit;
+    private final Runnable takt = this::takt;
+
+    private void taktAn() {
+        if (!en.fliesst() && !(en.laeuft && aktiv.art == Brush.Art.SPRUEH)) return;
+        removeCallbacks(takt);
+        taktZeit = android.os.SystemClock.uptimeMillis();
+        postDelayed(takt, 16);
+    }
+
+    private void takt() {
+        long t = android.os.SystemClock.uptimeMillis();
+        boolean lief = en.fliesst();
+        en.zeit(Math.min(.1f, (t - taktZeit) / 1000f));
+        taktZeit = t;
+        invalidate();
+        if (en.getropft()) wirt.ereignis("laeufer");
+        if (en.laeuft && aktiv.art == Brush.Art.SPRUEH || en.fliesst()) postDelayed(takt, 16);
+        else if (lief) wirt.zustand();
     }
 
     private void fuellen(Engine.Pt p) {
@@ -408,7 +431,7 @@ final class CanvasView extends View {
     private void linealAn() {
         if (!malt || !en.laeuft || lineal) return;
         Brush.Art a = aktiv.art;
-        if (a == Brush.Art.AQUARELL || a == Brush.Art.OEL || a == Brush.Art.WISCH) return;
+        if (a == Brush.Art.AQUARELL || a == Brush.Art.OEL || a == Brush.Art.WISCH || a == Brush.Art.SPRUEH) return;
         if (Math.hypot(ende.x - start.x, ende.y - start.y) * zoom() < 40 * dp) return;
         lineal = true;
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -470,6 +493,7 @@ final class CanvasView extends View {
                 }
             }
             wirt.zustand(); invalidate();
+            aktiv = pinsel; taktAn();
         }
     }
 

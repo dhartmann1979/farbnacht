@@ -84,6 +84,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
             Doc g = Doc.neu(w, h);
             g.titel = getIntent().getStringExtra("titel") == null ? "Ohne Titel" : getIntent().getStringExtra("titel");
             setzen(g);
+            if (getIntent().hasExtra("wand")) { graffiti(true); wand(Px.clamp(getIntent().getIntExtra("wand", 0), 0, Graffiti.WAENDE.length - 1), true); }
             if (kurs >= 0) kurse.start(kurs);
         }
     }
@@ -263,7 +264,8 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         if (schnell == null) return;
         schnell.removeAllViews();
         List<Brush> l = new ArrayList<>();
-        for (String s : favoriten()) for (Brush b : pinsel) if (b.id.equals(s)) l.add(b);
+        if (graffiti()) { for (Brush b : pinsel) if (b.gruppe.equals(Graffiti.GRUPPE)) l.add(b); }
+        else for (String s : favoriten()) for (Brush b : pinsel) if (b.id.equals(s)) l.add(b);
         while (l.size() > nPinsel) l.remove(l.size() - 1);
         if (!l.contains(lw.letzter)) { if (l.size() >= nPinsel) l.remove(l.size() - 1); l.add(0, lw.letzter); }
         for (final Brush b : l) {
@@ -282,7 +284,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         if (nFarben < 1) return;
         View tr = new View(this); tr.setBackgroundColor(Ui.LINIE); schnell.addView(tr, ui.rand(ui.lp(1, 28), 5, 0, 5, 0));
         List<Integer> f = new ArrayList<>(zuletzt);
-        for (int x : new int[]{0xFF1D1B1A, 0xFF1E6BFF, 0xFFC1121F, 0xFFE9C46A, 0xFF5E7348, 0xFFF4F8FF}) if (f.size() < nFarben && !f.contains(x)) f.add(x);
+        for (int x : graffiti() ? new int[]{0xFFFF3D94, 0xFF38BDF8, 0xFFFFE14A, 0xFFA3E635, 0xFFF7F7F2, 0xFF111216} : new int[]{0xFF1D1B1A, 0xFF1E6BFF, 0xFFC1121F, 0xFFE9C46A, 0xFF5E7348, 0xFFF4F8FF}) if (f.size() < nFarben && !f.contains(x)) f.add(x);
         for (int i = 0; i < Math.min(nFarben, f.size()); i++) {
             final int c = f.get(i);
             FrameLayout r = new FrameLayout(this);
@@ -370,8 +372,9 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         CanvasView.Werkzeug w = lw.werkzeug;
         String g = lw.pinsel.gruppe;
         boolean p = w == CanvasView.Werkzeug.PINSEL;
-        werk("pinsel", R.drawable.ic_pinsel, "Pinsel", null, p && !g.equals("Radierer") && !g.equals("Wischer"), () -> {
-            if (lw.werkzeug == CanvasView.Werkzeug.PINSEL && !lw.pinsel.gruppe.equals("Radierer") && !lw.pinsel.gruppe.equals("Wischer")) tafel("pinsel");
+        final boolean dose = graffiti();
+        werk("pinsel", dose ? R.drawable.ic_dose : R.drawable.ic_pinsel, dose ? "Dose" : "Pinsel", null, p && !g.equals("Radierer") && !g.equals("Wischer"), () -> {
+            if (lw.werkzeug == CanvasView.Werkzeug.PINSEL && !lw.pinsel.gruppe.equals("Radierer") && !lw.pinsel.gruppe.equals("Wischer")) tafel(dose ? "graffiti" : "pinsel");
             else waehle(lw.letzter);
         });
         werk("radierer", R.drawable.ic_radierer, "Radierer", null, p && g.equals("Radierer"), () -> { if (lw.pinsel.gruppe.equals("Radierer") && lw.werkzeug == CanvasView.Werkzeug.PINSEL) tafel("pinsel"); else waehle(lw.radierer); });
@@ -438,13 +441,65 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     }
 
     void waehle(Brush b) {
-        if (!b.gruppe.equals("Radierer") && !b.gruppe.equals("Wischer")) lw.letzter = b;
+        if (!b.gruppe.equals("Radierer") && !b.gruppe.equals("Wischer")) { if (!b.gruppe.equals(Graffiti.GRUPPE)) ohneDose = b.id; lw.letzter = b; }
         if (b.gruppe.equals("Radierer")) lw.radierer = b;
         lw.pinsel = b;
         Pen.sp(this).edit().putString("pinsel", b.id).apply();
         nimm(CanvasView.Werkzeug.PINSEL);
         pinselZeigen();
         ereignis("pinsel:" + b.id); ereignis("pinselart:" + b.art.name().toLowerCase(Locale.ROOT));
+    }
+
+    // ---------- Graffiti ----------
+    private String ohneDose = "bleistift";
+    private boolean wandLaeuft;
+
+    /** Der Graffiti-Modus ist an, solange eine Dose in der Hand liegt. */
+    boolean graffiti() { return lw.letzter.gruppe.equals(Graffiti.GRUPPE); }
+
+    void graffiti(boolean an) { if (an != graffiti()) waehle(finde(an ? "g_standard" : ohneDose)); }
+
+    private static boolean istWand(Layer l) { return l.name.equals(Graffiti.WAND) || l.name.equals(Graffiti.STRUKTUR); }
+
+    boolean hatWand() { for (Layer l : d.ebenen) if (istWand(l)) return true; return false; }
+
+    /** Legt die Wand unter das Bild und ihre Struktur darueber, -1 nimmt beides weg. Anfang: gehoert zum neuen, noch leeren Bild. */
+    void wand(int art, boolean anfang) {
+        if (d == null || wandLaeuft) return;
+        if (art < 0) { if (hatWand()) wandSetzen(null, false); return; }
+        if (!hatWand() && d.ebenen.size() + 2 > d.maxEbenen()) { voll(d.maxEbenen()); return; }
+        wandLaeuft = true;
+        final Doc g = d;
+        ui.toast("Wand wird gebaut …");
+        Store.HG.execute(() -> {
+            Graffiti.Wand w = null;
+            try { w = Graffiti.bauen(art, g.w, g.h); } catch (OutOfMemoryError e) { System.gc(); }
+            final Graffiti.Wand f = w;
+            runOnUiThread(() -> {
+                wandLaeuft = false;
+                if (isDestroyed() || d != g) return;
+                if (f == null) hinweis("Für eine Wand in dieser Bildgröße reicht der Speicher nicht."); else wandSetzen(f, anfang);
+            });
+        });
+    }
+
+    private void wandSetzen(Graffiti.Wand w, boolean anfang) {
+        lw.abbruch();
+        if (lw.trafo != null) { lw.trafo.anwenden(); waehle(lw.pinsel); }
+        final boolean leer = anfang && d.rueck.isEmpty() && d.laeufer == null;
+        d.struktur(() -> {
+            Layer a = d.akt();
+            List<Layer> l = new ArrayList<>();
+            for (Layer x : d.ebenen) if (!istWand(x)) l.add(x);
+            if (l.isEmpty()) l.add(new Layer("Ebene 1", Px.neu(d.w, d.h)));
+            if (!l.contains(a)) a = l.get(l.size() - 1);
+            if (w != null) { l.add(0, new Layer(Graffiti.WAND, w.farbe)); l.add(new Layer(Graffiti.STRUKTUR, w.struktur)); }
+            d.ebenen = l; d.aktiv = l.indexOf(a);
+        });
+        // Eine Wand allein ist noch kein Bild, das gesichert werden muesste
+        if (leer) { d.rueck.clear(); d.geaendert = false; }
+        lw.invalidate(); zustand(); tafelNeu();
+        ereignis(w == null ? "wand:ohne" : "wand:neu");
     }
 
     void pinselZeigen() {
@@ -506,7 +561,9 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         ui.toast("Auf neue Ebene kopiert");
     }
 
-    boolean voll() { if (d.ebenen.size() < d.maxEbenen()) return false; hinweis("Mehr Ebenen passen bei dieser Bildgröße nicht in den Speicher. Führe Ebenen zusammen."); return true; }
+    boolean voll() { return voll(d.ebenen.size()); }
+
+    private boolean voll(int n) { if (n < d.maxEbenen()) return false; hinweis("Mehr Ebenen passen bei dieser Bildgröße nicht in den Speicher. Führe Ebenen zusammen."); return true; }
 
     void trafo(Bitmap quelle, Doc.Stand s) {
         if (d == null || lw.trafo != null) return;
@@ -588,6 +645,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         for (Brush x : Brush.alle()) if (x.id.equals(b.id)) k = x;
         k.setze(b.werte());
         k.groesse = Px.clamp(b.groesse, 4, 30);
+        if (k.art == Brush.Art.SPRUEH) k.wasser = 0; // in der Vorschau laeuft nichts
         int fa = Optik.welt == 2 ? 0xFF1D2338 : 0xFFE6EAF6;
         if (k.art == Brush.Art.WISCH || k.art == Brush.Art.RADIERER || b.id.equals("wasser")) {
             Canvas c = new Canvas(t.akt().bmp); Paint p = new Paint();
@@ -646,7 +704,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
 
     @Override public void zustand() {
         if (d == null || bUndo == null) return;
-        bUndo.setAlpha(d.rueck.isEmpty() && d.nass == null ? .35f : 1);
+        bUndo.setAlpha(d.rueck.isEmpty() && d.nass == null && d.laeufer == null ? .35f : 1);
         bRedo.setAlpha(d.vor.isEmpty() ? .35f : 1);
         kontextZeigen();
         if ("ebenen".equals(offen)) tafelNeu();

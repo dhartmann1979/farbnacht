@@ -2,6 +2,14 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.9.0
+**Graffiti-Modus**
+- **Sprühdosen:** Skinny, Standard, Fat und Flat Cap, Sprühnebel, Drip-Marker und Lackmarker. Hältst du still, wird die Farbe dichter und läuft herunter. Du findest den Modus im Atelier im Menü.
+- **Fünf Wände:** Beton, Ziegel, Putz, Rolltor und schwarze Wand. Fugen und Poren scheinen durch die Farbe, der Radierer lässt die Wand stehen. „Neues Bild“ hat dafür eigene Vorlagen.
+- **21 Dosenfarben** und Regler dafür, wie stark die Farbe nebelt und läuft.
+- **Zwei Kurse:** „Graffiti: Dose und Tag“ und „Graffiti: Das Piece“ führen dich auf der Leinwand vom ersten Strich bis zum fertigen Bild.
+- **Handbuch:** neues Kapitel „Graffiti“ mit Bildern, Caps, Technik und Aufbau eines Pieces.
+
 ## 1.8.0
 - **Ideen-Birne ohne Konto:** Wünsche und Fehler sendest du jetzt direkt aus Farbnacht. Du brauchst kein GitHub-Konto und verlässt die App nicht.
 - Ohne Internet bleibt dein Eintrag gespeichert und geht beim nächsten Öffnen von selbst raus.

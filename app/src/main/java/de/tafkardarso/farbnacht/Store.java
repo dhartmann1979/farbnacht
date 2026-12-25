@@ -49,7 +49,9 @@ final class Store {
         return Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
     }
 
-    static void ora(Doc d, Bitmap flach, OutputStream aus) throws IOException {
+    static void ora(Doc d, Bitmap flach, OutputStream aus) throws IOException { ora(d, flach, null, aus); }
+
+    static void ora(Doc d, Bitmap flach, Signatur sig, OutputStream aus) throws IOException {
         ZipOutputStream z = new ZipOutputStream(aus);
         z.setLevel(1);
         byte[] m = "image/openraster".getBytes(StandardCharsets.US_ASCII);
@@ -88,6 +90,7 @@ final class Store {
             synchronized (l) { bild(z, "data/ebene" + i + ".png", l.bmp); }
         }
         if (d.papierAn) { Bitmap p = Px.neu(d.w, d.h); p.eraseColor(d.papier); bild(z, "data/papier.png", p); p.recycle(); }
+        if (sig != null) rein(z, "META-INF/metadata.xmp", sig.xmp());
         bild(z, "mergedimage.png", flach);
         bild(z, "Thumbnails/thumbnail.png", klein(flach, 256));
         z.finish();
@@ -195,6 +198,7 @@ final class Store {
     private static String oder(String a, String b) { return a == null || a.isEmpty() ? b : a; }
 
     static void loeschen(Context c, String id) {
+        Drive.loesen(c, id);
         weg(c, id);
         HG.execute(() -> weg(c, id)); // laeuft noch ein Speichern, kaeme das Bild sonst zurueck
     }

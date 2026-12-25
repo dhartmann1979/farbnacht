@@ -11,6 +11,7 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Pixel und Vektor:** Bleistift, Tusche, Feder, Marker, Airbrush, Kohle, Kreide, Gouache, Vektor-Liner
 - **Ebenen:** 16 Füllmethoden, Schnittmaske, Transparenzsperre, Auswahl, Transformieren, Formen, Text, Symmetrie
 - **Stift:** 4096 Druckstufen, Neigung, Tasten, Handballenerkennung
+- **3D-Maus:** SpaceMouse zum Verschieben, Zoomen und Drehen, mit frei belegbaren Tasten
 - **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne
 - **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
 
@@ -37,6 +38,7 @@ Erreichbar über das Menü im Atelier und oben rechts auf der Startseite.
 
 - **Optik:** Farbwelt, Akzentfarbe, Umgebung der Leinwand, Größe der Bedienung, Namen, Schnellzugriff, Druckanzeige, Linkshänder
 - **Stift:** Kennlinie und Messwerte, Assistent, Feinabstimmung, Tasten, Finger und Handballen
+- **3D-Maus:** SpaceMouse verbinden, Tasten belegen, Tempo und Richtung
 - **Updates:** Suche nach neuen Versionen, Ideen-Birne
 - **Über:** Widmung, Impressum, Datenschutz, Schriften
 
@@ -45,6 +47,19 @@ Erreichbar über das Menü im Atelier und oben rechts auf der Startseite.
 | ![Graphit](docs/graphit.png) | ![Tageslicht](docs/tageslicht.png) |
 
 ![Widmung für Meggy](docs/widmung.png)
+
+## 3D-Maus
+![Einstellungen für die 3D-Maus](docs/maus.png)
+
+Eine SpaceMouse von 3Dconnexion verschiebt, zoomt und dreht das Blatt. Die linke Taste öffnet das Werkzeugmenü, die rechte das Farbmenü, beides lässt sich unter *Einstellungen → 3D-Maus* ändern.
+
+![Werkzeugmenü](docs/werkzeugmenue.png)
+
+- **USB (Kabel oder Funkempfänger):** Farbnacht liest die Maus direkt. Android fragt dafür einmal um Erlaubnis.
+- **Bluetooth:** nur, wenn Android die Maus als Joystick meldet.
+- **Stand:** mit nachgebildeten Daten getestet, noch nicht mit einer echten SpaceMouse.
+
+Der Code liegt in `SpaceMouse.java`, die Tests in `test/Maus.java`. Welche Modelle Android beim Einstecken anbietet, steht in `app/src/main/res/xml/spacemouse.xml`.
 
 ## Handbuch
 Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es unter „Hilfe“: auf der Startseite oben rechts und im Atelier über das Menü. Dort ist es ohne Internet lesbar.
@@ -94,7 +109,7 @@ tar czf - -C signatur farbnacht.p12 farbnacht.passwort | base64 -w0
 tools/einrichten.sh ~/werkzeug                     # einmalig, lädt alle Werkzeuge
 WERKZEUG=~/werkzeug tools/bauen.sh                 # braucht signatur/ oder KEYSTORE
 WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh         # mit Wegwerfschlüssel
-WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java)
+WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java, 3D-Maus: test/Maus.java)
 WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
 WERKZEUG=~/werkzeug tools/handbuch.sh               # Bilder im Handbuch neu machen, danach neu bauen
 WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben

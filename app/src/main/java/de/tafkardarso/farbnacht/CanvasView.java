@@ -64,6 +64,28 @@ final class CanvasView extends View {
 
     private void neueSicht() { m.invert(inv); invalidate(); }
 
+    /** Malt, zieht oder greift gerade jemand auf der Leinwand? */
+    boolean beschaeftigt() { return malt || gz > 0; }
+
+    /** Von der SpaceMouse gehaltene Taste: 1 Radierer, 2 Pipette, wie die Stifttasten. */
+    int gehalten;
+
+    /** Ansicht um die Mitte der freien Flaeche bewegen (SpaceMouse). Das Blatt bleibt immer ein Stueck im Bild. */
+    void bewegen(float dx, float dy, float k, float grad) {
+        if (d == null || beschaeftigt()) return;
+        float cx = (randL + getWidth() - randR) / 2f, cy = (randO + getHeight() - randU) / 2f, z = zoom() * k;
+        m.postTranslate(dx, dy);
+        if (z > .04f && z < 40) m.postScale(k, k, cx, cy);
+        m.postRotate(grad, cx, cy);
+        RectF r = new RectF(0, 0, d.w, d.h); m.mapRect(r);
+        float e = 70 * dp, l = randL + e, o = randO + e, re = getWidth() - randR - e, u = getHeight() - randU - e;
+        m.postTranslate(r.right < l ? l - r.right : r.left > re ? re - r.left : 0, r.bottom < o ? o - r.bottom : r.top > u ? u - r.top : 0);
+        neueSicht();
+        wirt.ereignis("zoom");
+    }
+
+    void geradeStellen() { bewegen(0, 0, 1, (float) -Math.toDegrees(winkel())); }
+
     float zoom() { return m.mapRadius(1); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { if (!eingepasst || ow != w || oh != h) einpassen(); setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, h / 3, w, h * 2 / 3))); }
@@ -313,6 +335,7 @@ final class CanvasView extends View {
     private Brush aktiv;
 
     private void ab(Engine.Pt p, float x, float y, int akt) {
+        if (akt == 0) akt = gehalten;
         malt = true; uebersteuert = akt; start = ende = p; sx = x; sy = y; maxDruck = p.p; maxTilt = p.tilt; lineal = pipette = fuellt = false;
         hand = akt == 4 || werkzeug == Werkzeug.HAND;
         if (hand) return;

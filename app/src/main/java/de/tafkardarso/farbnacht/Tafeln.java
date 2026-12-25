@@ -22,6 +22,7 @@ final class Tafeln {
     String bau(String n) {
         switch (n) {
             case "pinsel": return pinsel();
+            case "werkzeuge": return werkzeuge();
             case "farbe": return farbe();
             case "ebenen": return ebenen();
             case "hilfen": return hilfen();
@@ -33,6 +34,46 @@ final class Tafeln {
 
     private void dazu(View v) { l.addView(v, ui.rand(ui.lp(-1, -2), 0, 0, 0, 6)); }
     private void kopf(String t) { TextView v = ui.titel(t, 16); l.addView(v, ui.rand(ui.lp(-1, -2), 0, 12, 0, 6)); }
+
+    // ---------- Werkzeuge ----------
+    /** Alle Werkzeuge und Lieblingspinsel auf einen Blick, gedacht fuer die Taste an der SpaceMouse. */
+    private String werkzeuge() {
+        CanvasView.Werkzeug w = s.lw.werkzeug;
+        boolean p = w == CanvasView.Werkzeug.PINSEL; String g = s.lw.pinsel.gruppe;
+        dazu(ui.raster(3,
+                werkzeug(R.drawable.ic_pinsel, "Pinsel", p && s.lw.pinsel == s.lw.letzter, () -> s.waehle(s.lw.letzter)),
+                werkzeug(R.drawable.ic_radierer, "Radierer", p && g.equals("Radierer"), () -> s.waehle(s.lw.radierer)),
+                werkzeug(R.drawable.ic_wischer, "Wischer", p && g.equals("Wischer"), () -> s.waehle(s.finde("wischer"))),
+                werkzeug(R.drawable.ic_fuellen, "Füllen", w == CanvasView.Werkzeug.FUELLEN, () -> s.nimm(CanvasView.Werkzeug.FUELLEN)),
+                werkzeug(R.drawable.ic_form, "Formen", w == CanvasView.Werkzeug.FORM, () -> s.nimm(CanvasView.Werkzeug.FORM)),
+                werkzeug(R.drawable.ic_auswahl, "Auswahl", w == CanvasView.Werkzeug.AUSWAHL, () -> s.nimm(CanvasView.Werkzeug.AUSWAHL)),
+                werkzeug(R.drawable.ic_trafo, "Transformieren", false, () -> s.trafo(null, null)),
+                werkzeug(R.drawable.ic_pipette, "Pipette", w == CanvasView.Werkzeug.PIPETTE, () -> s.nimm(CanvasView.Werkzeug.PIPETTE)),
+                werkzeug(R.drawable.ic_hand, "Hand", w == CanvasView.Werkzeug.HAND, () -> s.nimm(CanvasView.Werkzeug.HAND))));
+        kopf("Lieblingspinsel");
+        for (final Brush x : s.pinsel) if (s.favorit(x)) {
+            LinearLayout z = ui.zeile();
+            z.setBackground(ui.feld(p && x == s.lw.pinsel)); z.setPadding(ui.px(12), ui.px(3), ui.px(10), ui.px(3));
+            z.addView(ui.fett(x.name, 14, Ui.TEXT), ui.lp(0, -2, 1));
+            ImageView v = new ImageView(s); v.setImageBitmap(s.probe(x)); z.addView(v, ui.lp(154, 42));
+            z.setContentDescription(x.name);
+            ui.klick(z, () -> { s.schliessen(); s.waehle(x); });
+            dazu(z);
+        }
+        dazu(ui.eintrag(R.drawable.ic_pinsel, "Alle Pinsel", "Mit Einstellungen", true, () -> s.tafel("pinsel")));
+        return "Werkzeuge";
+    }
+
+    private View werkzeug(int bild, String n, boolean an, Runnable r) {
+        LinearLayout z = ui.spalte();
+        z.setGravity(Gravity.CENTER); z.setBackground(ui.feld(an)); z.setPadding(ui.px(2), ui.px(12), ui.px(2), ui.px(10));
+        ImageView v = new ImageView(s); v.setImageResource(bild); v.setColorFilter(an ? Ui.EIS : Ui.TEXT);
+        z.addView(v, ui.lp(28, 28));
+        z.addView(ui.einzeilig(ui.fett(n, 12, an ? Ui.TEXT : Ui.LEISE)), ui.rand(ui.lp(-2, -2), 0, 5, 0, 0));
+        z.setContentDescription(n); z.setSelected(an);
+        ui.klick(z, () -> { s.schliessen(); r.run(); });
+        return z;
+    }
 
     // ---------- Pinsel ----------
     private String pinsel() {
@@ -469,6 +510,7 @@ final class Tafeln {
         kopf("Einstellungen");
         dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Farbwelt, Größe, Schnellzugriff", true, () -> s.einstellungen("optik")));
         dazu(ui.eintrag(R.drawable.ic_stufen, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen", true, () -> s.einstellungen("stift")));
+        dazu(ui.eintrag(R.drawable.ic_spacemouse, "3D-Maus", "SpaceMouse: Tasten und Tempo", true, () -> s.einstellungen("maus")));
         kopf("Farbnacht");
         dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Handbuch, Kurse und Gesten", true, () -> s.tafel("lernen")));
         dazu(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", null, false, () -> Idee.zeigen(s, ui)));

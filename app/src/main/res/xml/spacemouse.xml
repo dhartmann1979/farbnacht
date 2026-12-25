@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3D-Maeuse, bei denen Android beim Einstecken Farbnacht anbietet. Gleiche Liste wie in SpaceMouse.java. -->
+<resources>
+    <usb-device vendor-id="1133" product-id="50691" />
+    <usb-device vendor-id="1133" product-id="50693" />
+    <usb-device vendor-id="1133" product-id="50694" />
+    <usb-device vendor-id="1133" product-id="50721" />
+    <usb-device vendor-id="1133" product-id="50723" />
+    <usb-device vendor-id="1133" product-id="50725" />
+    <usb-device vendor-id="1133" product-id="50726" />
+    <usb-device vendor-id="1133" product-id="50727" />
+    <usb-device vendor-id="1133" product-id="50728" />
+    <usb-device vendor-id="1133" product-id="50729" />
+    <usb-device vendor-id="1133" product-id="50731" />
+    <usb-device vendor-id="9583" product-id="50734" />
+    <usb-device vendor-id="9583" product-id="50735" />
+    <usb-device vendor-id="9583" product-id="50737" />
+    <usb-device vendor-id="9583" product-id="50738" />
+    <usb-device vendor-id="9583" product-id="50739" />
+    <usb-device vendor-id="9583" product-id="50741" />
+    <usb-device vendor-id="9583" product-id="50742" />
+    <usb-device vendor-id="9583" product-id="50744" />
+    <usb-device vendor-id="9583" product-id="50746" />
+    <usb-device vendor-id="9583" product-id="50753" />
+    <usb-device vendor-id="9583" product-id="50770" />
+    <usb-device vendor-id="9583" product-id="50776" />
+</resources>

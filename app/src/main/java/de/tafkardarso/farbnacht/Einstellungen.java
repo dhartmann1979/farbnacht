@@ -12,9 +12,9 @@ import android.widget.*;
 import java.util.*;
 
 /** Einstellungen: Optik und Bedienung, Stift und Kalibrierung, Updates und Ideen, Ueber Farbnacht mit der Widmung. */
-public final class Einstellungen extends Activity {
-    private static final String[][] SEITEN = {{"optik", "Optik", "Farbwelt, Größe, Bedienung"}, {"stift", "Stift", "Kalibrierung, Tasten, Hand"}, {"updates", "Updates", "Neue Versionen und Ideen"}, {"info", "Über", "Widmung, Impressum"}};
-    private static final int[] BILDER = {R.drawable.ic_optik, R.drawable.ic_stufen, R.drawable.ic_laden, R.drawable.ic_herz};
+public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
+    private static final String[][] SEITEN = {{"optik", "Optik", "Farbwelt, Größe, Bedienung"}, {"stift", "Stift", "Kalibrierung, Tasten, Hand"}, {"maus", "3D-Maus", "SpaceMouse, Tasten, Tempo"}, {"updates", "Updates", "Neue Versionen und Ideen"}, {"info", "Über", "Widmung, Impressum"}};
+    private static final int[] BILDER = {R.drawable.ic_optik, R.drawable.ic_stufen, R.drawable.ic_spacemouse, R.drawable.ic_laden, R.drawable.ic_herz};
 
     static final String WIDMUNG = "Weil es nix Vernünftiges gibt,\ngibt es jetzt Farbnacht.";
 
@@ -37,7 +37,7 @@ public final class Einstellungen extends Activity {
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(rolle.getScrollY()); }
 
     private boolean schonDa;
-    @Override protected void onResume() { super.onResume(); if (schonDa) bauen(rolle.getScrollY()); schonDa = true; }
+    @Override protected void onResume() { super.onResume(); SpaceMouse.an(this, this); if (schonDa) bauen(rolle.getScrollY()); schonDa = true; }
 
     @Override protected void onActivityResult(int rq, int rs, Intent i) {
         super.onActivityResult(rq, rs, i);
@@ -73,7 +73,7 @@ public final class Einstellungen extends Activity {
             for (View v : n) nav.addView(v, ui.rand(ui.lp(-1, 64), 0, 0, 0, 8));
             mitte.addView(nav, ui.lp(264, -1));
         } else {
-            LinearLayout nav = ui.raster(4, n);
+            LinearLayout nav = ui.raster(n.length, n);
             nav.setPadding(ui.px(12), ui.px(4), ui.px(12), 0);
             mitte.addView(nav, ui.lp(-1, -2));
         }
@@ -89,6 +89,7 @@ public final class Einstellungen extends Activity {
         mitte.addView(rolle, br ? ui.lp(0, -1, 1) : ui.lp(-1, 0, 1));
         switch (seite) {
             case "stift": stift(); break;
+            case "maus": maus(); break;
             case "updates": updates(); break;
             case "info": info(); break;
             default: optik();
@@ -261,6 +262,92 @@ public final class Einstellungen extends Activity {
             Path q = new Path(); float r = 4 * d;
             for (int i = 0; i <= 120; i++) { float y = h - r - (h - 2 * r) * pen.druck(i / 120f); if (i == 0) q.moveTo(0, y); else q.lineTo(w * i / 120, y); }
             p.setStrokeWidth(3 * d); p.setShader(new LinearGradient(0, 0, w, 0, Ui.EIS, Ui.MAGENTA, Shader.TileMode.CLAMP)); c.drawPath(q, p); p.setShader(null);
+        }
+    }
+
+    // ---------- 3D-Maus ----------
+    private Probe probe;
+    private TextView gedrueckt;
+    private Set<Integer> tasten;
+
+    private void maus() {
+        String andere = SpaceMouse.vonAndroid();
+        boolean da = !SpaceMouse.name.isEmpty(), fehlt = !da && SpaceMouse.erlaubnisFehlt(this);
+        LinearLayout k = karte(da ? "Verbunden: " + SpaceMouse.name : fehlt ? "SpaceMouse gefunden" : andere != null ? "Verbunden: " + andere : "Keine SpaceMouse verbunden",
+                da || andere != null ? (SpaceMouse.akku >= 0 ? "Akku " + SpaceMouse.akku + " %. " : "") + "Beweg die Kappe, das Blatt folgt ihr." : fehlt ? "Farbnacht braucht noch deine Erlaubnis, sie zu lesen." : "Steck das Kabel oder den Funkempfänger in den USB-Anschluss, bei Bedarf mit Adapter.");
+        if (fehlt) k.addView(ui.knopf("Verbinden", true, () -> SpaceMouse.verbinden(true)), ui.rand(ui.lp(-1, -2), 0, 0, 0, 10));
+        probe = new Probe();
+        k.addView(probe, ui.lp(-1, breit() ? 170 : 140));
+        k.addView(ui.text("Schieben bewegt das Blatt, Hochziehen vergrößert, Herunterdrücken verkleinert, Drehen dreht.", 13, Ui.LEISE), ui.rand(ui.lp(-1, -2), 0, 8, 0, 0));
+
+        k = karte("Tasten", "Hat deine SpaceMouse mehr Tasten? Drück sie einmal, dann erscheinen sie hier.");
+        tasten = SpaceMouse.tasten(this);
+        for (final int nr : tasten) {
+            LinearLayout z = ui.zeile();
+            z.addView(ui.fett(SpaceMouse.tastenName(nr), 15, Ui.TEXT), ui.lp(0, -2, 1));
+            z.addView(ui.knopf(SpaceMouse.aktionName(SpaceMouse.aktion(this, nr)), false, () -> belegen(nr)), ui.lp(0, -2, 1.5f));
+            k.addView(z, ui.rand(ui.lp(-1, -2), 0, 0, 0, 8));
+        }
+        gedrueckt = ui.text("", 13, Ui.LEISE);
+        k.addView(gedrueckt);
+        gedruecktZeigen();
+
+        k = karte("Tempo", null);
+        tempo(k, "Verschieben", "sm.schieben", SpaceMouse.tSchieben);
+        tempo(k, "Zoomen", "sm.zoom", SpaceMouse.tZoom);
+        tempo(k, "Drehen", "sm.drehen", SpaceMouse.tDrehen);
+
+        k = karte("Verhalten", null);
+        k.addView(ui.schalter("Blatt drehen", "Aus: Die Kappe verschiebt und zoomt nur", SpaceMouse.drehen, x -> SpaceMouse.setze(this, "sm.drehAn", x)));
+        k.addView(ui.schalter("Nur eine Bewegung auf einmal", "Verhindert, dass du beim Zoomen aus Versehen drehst", SpaceMouse.einzeln, x -> SpaceMouse.setze(this, "sm.einzeln", x)));
+        k.addView(ui.schalter("Verschieben umkehren", null, SpaceMouse.umSchieben, x -> SpaceMouse.setze(this, "sm.umSchieben", x)));
+        k.addView(ui.schalter("Zoomen umkehren", null, SpaceMouse.umZoom, x -> SpaceMouse.setze(this, "sm.umZoom", x)));
+        k.addView(ui.schalter("Drehen umkehren", null, SpaceMouse.umDrehen, x -> SpaceMouse.setze(this, "sm.umDrehen", x)));
+    }
+
+    private void tempo(LinearLayout k, String n, String s, float v) { k.addView(ui.regler(n, .2f, 3, v, false, Ui::proz, x -> SpaceMouse.setze(this, s, x)), ui.lp(-1, -2)); }
+
+    private void belegen(int nr) {
+        final android.app.Dialog[] f = new android.app.Dialog[1];
+        String a = SpaceMouse.aktion(this, nr);
+        View[] v = new View[SpaceMouse.AKTION.length];
+        for (int i = 0; i < v.length; i++) { final String[] x = SpaceMouse.AKTION[i]; v[i] = ui.wahl(x[1], x[0].equals(a), () -> { f[0].dismiss(); SpaceMouse.aktion(this, nr, x[0]); neu(); }); }
+        f[0] = ui.dialog(SpaceMouse.tastenName(nr), ui.raster(2, v), null, null, "Schließen");
+    }
+
+    private void gedruecktZeigen() { gedrueckt.setText(SpaceMouse.letzteTaste < 0 ? "" : "Zuletzt gedrückt: " + SpaceMouse.tastenName(SpaceMouse.letzteTaste)); }
+
+    @Override protected void onPause() { super.onPause(); SpaceMouse.aus(this); }
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { return SpaceMouse.bewegung(e) || super.dispatchGenericMotionEvent(e); }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) { return SpaceMouse.taste(e) || super.dispatchKeyEvent(e); }
+    @Override public void bewegt(float dx, float dy, float zoom, float grad) { if (seite.equals("maus")) probe.bewegen(dx, dy, zoom, grad); }
+    @Override public void lage() { if (seite.equals("maus")) neu(); }
+    @Override public void taste(int nr, boolean unten) {
+        if (!unten || !seite.equals("maus")) return;
+        if (tasten.contains(nr)) gedruecktZeigen(); else neu();
+    }
+
+    /** Kleines Blatt zum Ausprobieren. Es kommt in die Mitte zurueck, sobald die Kappe ruht. */
+    private final class Probe extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float x, y, z = 1, w;
+        private final Runnable heim = () -> { x = y = w = 0; z = 1; invalidate(); };
+        Probe() { super(Einstellungen.this); setContentDescription("Blatt zum Ausprobieren"); }
+        void bewegen(float dx, float dy, float k, float grad) {
+            float gx = getWidth() / 2f / ui.dp, gy = getHeight() / 2f / ui.dp;
+            x = Px.clamp(x + dx * .4f, -gx, gx); y = Px.clamp(y + dy * .4f, -gy, gy); z = Px.clamp(z * k, .3f, 4); w += grad;
+            removeCallbacks(heim); postDelayed(heim, 900);
+            invalidate();
+        }
+        @Override protected void onDraw(Canvas c) {
+            float d = ui.dp, h = getHeight() * .29f, b = h * 1.36f;
+            p.setStyle(Paint.Style.FILL); p.setColor(Ui.FELD); c.drawRect(0, 0, getWidth(), getHeight(), p);
+            c.save(); c.clipRect(0, 0, getWidth(), getHeight());
+            c.translate(getWidth() / 2f + x * d, getHeight() / 2f + y * d); c.rotate(w); c.scale(z, z);
+            p.setColor(Color.WHITE); c.drawRect(-b, -h, b, h, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5 * d); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(0xFF1E6BFF);
+            Path q = new Path(); q.moveTo(-b * .65f, h * .3f); q.cubicTo(-b * .2f, -h * 1.1f, b * .1f, h * 1.1f, b * .65f, -h * .35f); c.drawPath(q, p);
+            c.restore();
         }
     }
 

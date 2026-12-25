@@ -113,7 +113,7 @@ public class Handbuch {
         Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); T.idle(); foto(g, "startseite");
         T.tipp(g, "Neues Bild"); foto(g, "neues-bild", ShadowDialog.getLatestDialog());
         Studio s = offen("w7"); s.lw.farbe = 0xFFE0357F; s.waehle(s.finde("bleistift")); foto(s, "studio");
-        tafel(s, "ebenen", "ebenen"); tafel(s, "mehr", "menue"); tafel(s, "lernen", "hilfe"); s.freieLeinwand(true); foto(s, "nur-leinwand"); s.freieLeinwand(false); tafel(s, "export", "speichern");
+        tafel(s, "ebenen", "ebenen"); tafel(s, "mehr", "menue"); tafel(s, "lernen", "hilfe"); tafel(s, "werkzeuge", "werkzeugmenue"); s.freieLeinwand(true); foto(s, "nur-leinwand"); s.freieLeinwand(false); tafel(s, "export", "speichern");
         s = offen("w6"); s.waehle(s.finde("aqua_nass")); tafel(s, "farbe", "farbe"); tafel(s, "pinsel", "pinsel");
         s.nimm(CanvasView.Werkzeug.AUSWAHL); s.lw.auswahlForm = CanvasView.Form.LASSO;
         Matrix m = s.lw.m; T.strich(s.lw, t -> { float[] p = {1120 + (float) Math.cos(t * 6.28) * 330, 390 + (float) Math.sin(t * 6.28) * 320}; m.mapPoints(p); return new float[]{p[0], p[1], .6f}; }, 60, 0, 0);
@@ -140,7 +140,7 @@ public class Handbuch {
     }
 
     @Test public void einstellungen() throws Exception {
-        app(); for (String n : new String[]{"optik", "stift"}) { Einstellungen x = Robolectric.buildActivity(Einstellungen.class, new Intent().putExtra("seite", n)).setup().get(); foto(x, "einstellungen-" + n); }
+        app(); for (String n : new String[]{"optik", "stift", "maus"}) { Einstellungen x = Robolectric.buildActivity(Einstellungen.class, new Intent().putExtra("seite", n)).setup().get(); foto(x, "einstellungen-" + n); }
     }
 
     @Test public void updateUndIdee() throws Exception {

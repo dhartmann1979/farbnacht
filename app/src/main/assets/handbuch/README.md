@@ -12,6 +12,7 @@ Dieses Handbuch liegt auch in der App unter „Hilfe“: auf der Startseite oben
 - [Füllen, Formen und Text](#füllen-formen-und-text)
 - [Auswählen und Transformieren](#auswählen-und-transformieren)
 - [Symmetrie](#symmetrie)
+- [3D-Maus](#3d-maus)
 - [Speichern und teilen](#speichern-und-teilen)
 - [Kurse](#kurse)
 - [Einstellungen](#einstellungen)
@@ -327,6 +328,42 @@ Zum Schluss tippst du auf **Übernehmen**. **Abbrechen** stellt den alten Zustan
 
 Das Spiegel-Symbol im Kopf öffnet die Tafel „Hilfen“. Dort schaltest du die Symmetrie ein. Farbnacht spiegelt dann jeden Strich beim Malen: links und rechts, oben und unten, vierfach oder als Stern mit 6, 8 oder 12 Armen. Violette Linien zeigen die Achsen. Sie sind nur eine Hilfe und kommen nicht ins fertige Bild.
 
+## 3D-Maus
+
+![Die Einstellungen für die 3D-Maus](einstellungen-maus.webp)
+
+Mit einer SpaceMouse von 3Dconnexion bewegst du das Blatt mit der einen Hand, während die andere malt.
+
+1. Steck das Kabel oder den Funkempfänger in den USB-Anschluss des Tablets, bei Bedarf mit einem Adapter auf USB-C.
+2. Android fragt, ob Farbnacht das Gerät verwenden darf. Erlaube es und wähle „Immer“, wenn Android das anbietet.
+3. Beweg die Kappe. In den Einstellungen unter „3D-Maus“ siehst du an einem kleinen Blatt, ob alles ankommt.
+
+| Bewegung der Kappe | Wirkung |
+|---|---|
+| Zur Seite, vor und zurück schieben | Blatt verschieben |
+| Hochziehen | Vergrößern |
+| Herunterdrücken | Verkleinern |
+| Drehen | Blatt drehen |
+
+Je weiter du die Kappe auslenkst, desto schneller geht es. Während du einen Strich malst, bleibt das Blatt stehen.
+
+### Tasten belegen
+
+Die linke Taste öffnet das Werkzeugmenü, die rechte das Farbmenü. Ein zweiter Druck schließt sie wieder. In den Einstellungen gibst du jeder Taste eine andere Aufgabe, zum Beispiel Rückgängig, Ansicht einpassen oder Blatt gerade stellen. **Radierer (halten)** und **Pipette (halten)** wirken, solange du die Taste gedrückt hältst. Hat deine SpaceMouse mehr als zwei Tasten, drück sie auf dieser Seite einmal, dann erscheinen sie in der Liste.
+
+![Das Werkzeugmenü](werkzeugmenue.webp)
+
+### Tempo und Verhalten
+
+- **Tempo:** Verschieben, Zoomen und Drehen stellst du getrennt ein.
+- **Blatt drehen:** ausschalten, wenn das Blatt immer gerade bleiben soll.
+- **Nur eine Bewegung auf einmal:** Es zählt nur die stärkste Bewegung. Das hilft am Anfang.
+- **Umkehren:** dreht die Richtung für Verschieben, Zoomen oder Drehen um.
+
+### Bluetooth
+
+Am sichersten klappt es mit Kabel oder Funkempfänger. Über Bluetooth geht es nur, wenn Android die SpaceMouse als Joystick erkennt.
+
 ## Speichern und teilen
 
 ![Die Tafel zum Speichern mit allen Formaten](speichern.webp)
@@ -372,7 +409,7 @@ Die Einstellungen erreichst du auf der Startseite oben rechts und im Atelier üb
 - **Größe der Bedienung:** macht Schrift und Knöpfe größer oder kleiner.
 - **Im Atelier:** Namen unter den Werkzeugen, Schnellzugriff, Druckanzeige und die Ansicht für Linkshänder.
 
-Unter **Über** findest du die Widmung, das Impressum und den Datenschutz.
+Den Stift richtest du unter **Stift** ein, die SpaceMouse unter **3D-Maus**. Unter **Über** findest du die Widmung, das Impressum und den Datenschutz.
 
 ## Updates und Ideen
 
@@ -406,6 +443,12 @@ Mit der Glühbirne auf der Startseite und im Atelier schreibst du einen Wunsch o
 ### Der Finger malt nicht mehr
 
 Sobald ein Stift erkannt ist, verschiebt der Finger das Blatt. Stelle in den Einstellungen unter „Stift“ auf **Auch Finger** um.
+
+### Die SpaceMouse reagiert nicht
+
+- Öffne die Einstellungen und dort „3D-Maus“. Steht dort „SpaceMouse gefunden“, tippe auf **Verbinden** und erlaube den Zugriff.
+- Steht dort „Keine SpaceMouse verbunden“, prüfe Adapter und Kabel. Der Adapter muss OTG können, also Geräte ans Tablet anschließen.
+- Nimm bei Bluetooth stattdessen das Kabel oder den Funkempfänger.
 
 ### Das Malen ruckelt
 

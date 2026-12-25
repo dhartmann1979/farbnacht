@@ -13,7 +13,7 @@ import java.io.*;
 import java.util.*;
 
 /** Das Atelier: Leinwand, Werkzeuge und Tafeln. */
-public final class Studio extends Activity implements CanvasView.Wirt {
+public final class Studio extends Activity implements CanvasView.Wirt, SpaceMouse.Ziel {
     Ui ui;
     Doc d;
     CanvasView lw;
@@ -743,11 +743,11 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         });
     }
 
-    @Override protected void onPause() { super.onPause(); sichern(); }
-    @Override protected void onResume() { super.onResume(); pen = Pen.laden(this); lw.pen = pen; if (gebaut != Optik.stand) neuAussehen(); if (druckAnzeige != null) druckText(); }
+    @Override protected void onPause() { super.onPause(); SpaceMouse.aus(this); sichern(); }
+    @Override protected void onResume() { super.onResume(); SpaceMouse.an(this, this); pen = Pen.laden(this); lw.pen = pen; if (gebaut != Optik.stand) neuAussehen(); if (druckAnzeige != null) druckText(); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); sichern(); if (d != null) b.putString("id", d.id); if (exFmt != null) { b.putString("exFmt", exFmt.name()); b.putBoolean("exPapier", exPapier); } }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) ui.vollbild(wurzel, true); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); ohneFokus = !f; if (f) ui.vollbild(wurzel, true); }
 
     @Override public void onBackPressed() {
         if (offen != null) { schliessen(); return; }
@@ -756,12 +756,43 @@ public final class Studio extends Activity implements CanvasView.Wirt {
         finish();
     }
 
+    // ---------- SpaceMouse ----------
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { return SpaceMouse.bewegung(e) || super.dispatchGenericMotionEvent(e); }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) { return SpaceMouse.taste(e) || super.dispatchKeyEvent(e); }
+
+    @Override public void bewegt(float dx, float dy, float zoom, float grad) { float p = getResources().getDisplayMetrics().density; lw.bewegen(dx * p, dy * p, zoom, grad); }
+    @Override public void lage() { }
+
+    @Override public void taste(int nr, boolean unten) {
+        String a = SpaceMouse.aktion(this, nr);
+        if (a.equals("radierer") || a.equals("pipette")) { lw.gehalten = !unten ? 0 : a.equals("radierer") ? 1 : 2; return; }
+        // Nicht mitten im Strich und nicht hinter einem offenen Fenster
+        if (!unten || d == null || lw.beschaeftigt() || ohneFokus) return;
+        switch (a) {
+            case "werkzeuge": case "farbe": case "pinsel": case "ebenen": case "mehr": tafel(a); break;
+            case "undo": aktion(3); break;
+            case "redo": aktion(7); break;
+            case "letzter": aktion(5); break;
+            case "frei": aktion(8); break;
+            case "groesser": groesse(1.14f); break;
+            case "kleiner": groesse(.88f); break;
+            case "einpassen": lw.einpassen(); zoomZeigen(); break;
+            case "gerade": lw.geradeStellen(); break;
+            case "drehsperre": SpaceMouse.setze(this, "sm.drehAn", !SpaceMouse.drehen); hinweis(SpaceMouse.drehen ? "Drehen ist an" : "Drehen ist aus"); break;
+            default:
+        }
+    }
+
+    private boolean ohneFokus;
+
+    private void groesse(float k) { Brush b = lw.pinsel; b.groesse = Px.clamp(b.groesse * k, 1, b.maxGroesse); b.sichern(Pen.sp(this)); pinselZeigen(); }
+
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         if (e.isCtrlPressed() && k == KeyEvent.KEYCODE_Z) { aktion(e.isShiftPressed() ? 7 : 3); return true; }
         if (e.isCtrlPressed() && k == KeyEvent.KEYCODE_Y) { aktion(7); return true; }
         if (k == KeyEvent.KEYCODE_TAB) { freieLeinwand(!frei); return true; }
         if (k == KeyEvent.KEYCODE_LEFT_BRACKET || k == KeyEvent.KEYCODE_RIGHT_BRACKET) {
-            Brush b = lw.pinsel; b.groesse = Px.clamp(b.groesse * (k == KeyEvent.KEYCODE_LEFT_BRACKET ? .88f : 1.14f), 1, b.maxGroesse); b.sichern(Pen.sp(this)); pinselZeigen(); return true;
+            groesse(k == KeyEvent.KEYCODE_LEFT_BRACKET ? .88f : 1.14f); return true;
         }
         if (k == KeyEvent.KEYCODE_B) { waehle(lw.letzter); return true; }
         if (k == KeyEvent.KEYCODE_E) { waehle(lw.radierer); return true; }

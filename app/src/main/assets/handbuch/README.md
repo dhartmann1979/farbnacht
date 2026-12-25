@@ -1,6 +1,6 @@
 # Handbuch zu Farbnacht
 
-Dieses Handbuch liegt auch in der App: auf der Startseite oben rechts, im Atelier im Menü unter „Handbuch“. Dort lässt es sich ohne Internet lesen.
+Dieses Handbuch liegt auch in der App: auf der Startseite und im Atelier im Menü unter „Handbuch“. Dort lässt es sich ohne Internet lesen.
 
 - [Erste Schritte](#erste-schritte)
 - [Das Atelier](#das-atelier)
@@ -25,13 +25,17 @@ Dieses Handbuch liegt auch in der App: auf der Startseite oben rechts, im Atelie
 
 ![Die Startseite mit deinen Bildern](startseite.webp)
 
-Farbnacht öffnet sich mit der Startseite. Von hier aus legst du ein neues Bild an, öffnest eine Datei oder malst an einem früheren Bild weiter. Oben rechts liegen die Ideen-Birne, dieses Handbuch und die Einstellungen.
+Farbnacht öffnet sich mit der Startseite. Von hier aus legst du ein neues Bild an, öffnest eine Datei oder malst an einem früheren Bild weiter. Oben rechts liegen die Ideen-Birne, die Einstellungen und das Menü.
+
+![Das Menü der Startseite](startmenue.webp)
+
+Im Menü hinter den drei Punkten findest du die Kurse, dieses Handbuch, die Bildprüfung und Updates. **Über Farbnacht** mit Impressum und Datenschutz steht ganz unten auf der Startseite, unter deinen Bildern.
 
 1. Beim ersten Öffnen fragt Farbnacht nach deinem Stift. Tippe auf **Stift einrichten** und folge dem Assistenten. Das dauert etwa zwei Minuten. Mit **Später** überspringst du den Schritt und holst ihn in den Einstellungen unter „Stift“ nach. Malen kannst du auch mit dem Finger.
 2. Tippe auf **Neues Bild** und wähle eine Größe. Für das ArtPad Pro passt „ArtPad Pro quer“.
 3. Male los. Farbnacht sichert dein Bild von selbst, sobald du es verlässt.
 
-Wer lieber ausprobiert als liest, startet unter „Lernen“ einen Kurs. Mehr dazu im Kapitel „Kurse“.
+Wer lieber ausprobiert als liest, startet im Menü unter „Kurse“ ein Tutorial. Mehr dazu im Kapitel „Kurse“.
 
 ### Ein neues Bild anlegen
 
@@ -80,7 +84,7 @@ Tippe mit vier Fingern auf das Blatt oder nimm den Knopf im Kopf. Dann verschwin
 
 ![Das Menü](menue.webp)
 
-Hinter den drei Punkten oben rechts findest du Neues Bild, Bild öffnen und Drucken. Darunter folgen Bild und Text einfügen, Umbenennen, die Ansicht, die Einstellungen, dieses Handbuch, die Hilfe mit Kursen und Gesten und Updates. Ganz unten steht, wie groß dein Bild ist und wie viele Ebenen es hat.
+Hinter den drei Punkten oben rechts findest du Neues Bild, Bild öffnen und Drucken. Darunter folgen Bild und Text einfügen, Umbenennen, die Ansicht, die Einstellungen, dieses Handbuch, die Kurse und Gesten und Updates. Ganz unten steht, wie groß dein Bild ist und wie viele Ebenen es hat.
 
 ### Gesten
 
@@ -150,7 +154,7 @@ Jede Taste und das Radierer-Ende kannst du mit einer dieser Aktionen belegen: Ra
 
 ![Alle Werte zum Stift in den Einstellungen](einstellungen-stift.webp)
 
-Öffne die Einstellungen und dort **Stift**. Auf der Startseite ist das der Knopf ganz oben rechts, im Atelier steht „Stift und Kalibrierung“ im Menü. Ein Tipp auf die Druckanzeige im Atelier führt an dieselbe Stelle. Dort siehst du deine Messwerte, änderst die Tasten und startest den Assistenten neu. **Kennlinie feinabstimmen** führt direkt zur Druckkurve.
+Öffne die Einstellungen und dort **Stift**. Auf der Startseite liegen sie oben rechts neben dem Menü, im Atelier steht „Stift und Kalibrierung“ im Menü. Ein Tipp auf die Druckanzeige im Atelier führt an dieselbe Stelle. Dort siehst du deine Messwerte, änderst die Tasten und startest den Assistenten neu. **Kennlinie feinabstimmen** führt direkt zur Druckkurve.
 
 ## Pinsel
 
@@ -457,7 +461,7 @@ Bilder unter etwa 256 Pixeln Kantenlänge sind für das Zeichen zu klein. Durchs
 
 ![Das Ergebnis einer Prüfung](pruefen.webp)
 
-Tippe in den Einstellungen unter „Signatur“ auf **Datei prüfen** oder unten auf der Startseite auf **Bild auf Wasserzeichen prüfen**. Aus einer anderen App teilst du das Bild einfach an „Wasserzeichen prüfen“. Farbnacht zeigt den gefundenen Namen, das Datum, die Größe seit dem Speichern und den Urheber aus den Bildeigenschaften. Alles passiert auf deinem Gerät.
+Tippe in den Einstellungen unter „Signatur“ auf **Datei prüfen** oder im Menü der Startseite auf **Bild prüfen**. Aus einer anderen App teilst du das Bild einfach an „Wasserzeichen prüfen“. Farbnacht zeigt den gefundenen Namen, das Datum, die Größe seit dem Speichern und den Urheber aus den Bildeigenschaften. Alles passiert auf deinem Gerät.
 
 Bei einem veränderten Bild probiert Farbnacht viele Größen durch, das kann bis zu einer Minute dauern. TIFF, PSD, PDF und SVG kann Android nicht anzeigen, dort liest die Prüfung nur die Bildeigenschaften.
 
@@ -504,9 +508,9 @@ Thermodrucker kennen nur Schwarz und Weiß. **Foto** eignet sich für weiche Üb
 
 ![Ein Kurs läuft auf der Leinwand](kurs.webp)
 
-Die Kurse findest du auf der Startseite unter „Lernen“ und im Atelier unter Menü, Hilfe. Sieben Kurse führen dich direkt auf der Leinwand: Erste Striche, Der Stift, Aquarell, Öl, Ebenen, Vektoren und Formen, Speichern und teilen. Ein leuchtender Rahmen zeigt, wohin du tippen sollst. Der Kurs geht weiter, sobald du den Schritt gemacht hast. Mit **Überspringen** kommst du auch so voran, das Kreuz beendet den Kurs. Erledigte Kurse bekommen einen Haken.
+Die Kurse findest du auf der Startseite im Menü unter „Kurse“ und im Atelier im Menü unter „Kurse und Gesten“. Solange du noch kein Bild hast, führt dich auch die Startseite direkt dorthin. Sieben Kurse führen dich direkt auf der Leinwand: Erste Striche, Der Stift, Aquarell, Öl, Ebenen, Vektoren und Formen, Speichern und teilen. Ein leuchtender Rahmen zeigt, wohin du tippen sollst. Der Kurs geht weiter, sobald du den Schritt gemacht hast. Mit **Überspringen** kommst du auch so voran, das Kreuz beendet den Kurs. Erledigte Kurse bekommen einen Haken.
 
-![Die Tafel „Hilfe“ mit Handbuch, Kursen und Gesten](hilfe.webp)
+![Die Tafel „Kurse und Gesten“ mit Handbuch, Kursen und Gesten](hilfe.webp)
 
 ## Einstellungen
 

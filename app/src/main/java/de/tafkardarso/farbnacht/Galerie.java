@@ -10,7 +10,7 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-/** Startseite: eigene Bilder, neues Blatt und Kurse. */
+/** Startseite: eigene Bilder, neues Blatt und Menue. */
 public final class Galerie extends Activity {
     private Ui ui;
     private LinearLayout l;
@@ -65,8 +65,8 @@ public final class Galerie extends Activity {
         oben.addView(logo, ui.lp(40, 40));
         oben.addView(ui.titel("Farbnacht", br ? 26 : 22), ui.rand(ui.lp(0, -2, 1), 12, 0, 0, 0));
         oben.addView(ui.icon(R.drawable.ic_idee, "Idee oder Fehler melden", () -> Idee.zeigen(this, ui)), ui.lp(48, 48));
-        oben.addView(ui.icon(R.drawable.ic_hilfe, "Hilfe", () -> Hilfe.zeigen(this, null)), ui.lp(48, 48));
         oben.addView(ui.icon(R.drawable.ic_einstellen, "Einstellungen", () -> einstellungen("optik")), ui.lp(48, 48));
+        oben.addView(ui.icon(R.drawable.ic_mehr, "Menü", () -> menue("menue")), ui.lp(48, 48));
         l.addView(oben, ui.rand(ui.lp(-1, -2), 0, 0, 0, 10));
 
         TextView neu = ui.knopf("Neues Bild", true, this::neu), auf = ui.knopf("Datei öffnen", false, this::oeffnen);
@@ -81,29 +81,73 @@ public final class Galerie extends Activity {
         l.addView(Update.karte(this, ui), ui.rand(ui.lp(-1, -2), 0, 16, 0, 0));
 
         l.addView(ui.titel("Deine Bilder", 21), ui.rand(ui.lp(-1, -2), 0, 18, 0, 8));
-        if (w.isEmpty()) l.addView(ui.text("Hier erscheinen deine Bilder. Sie werden beim Verlassen automatisch gesichert.", 15, Ui.LEISE));
-        else {
+        if (w.isEmpty()) {
+            l.addView(ui.text("Hier erscheinen deine Bilder. Sie werden beim Verlassen automatisch gesichert.", 15, Ui.LEISE));
+            View kurse = ui.eintrag(R.drawable.ic_schule, "Neu hier? Starte mit einem Kurs", "Schritt für Schritt direkt auf der Leinwand", true, () -> { direkt = true; menue("kurse"); });
+            l.addView(kurse, ui.rand(ui.lp(-1, -2), 0, 14, 0, 0));
+        } else {
             int sp = Math.max(2, (ui.breite() - 2 * r) / 230);
             View[] v = new View[w.size()];
             for (int i = 0; i < v.length; i++) v[i] = bild(w.get(i));
             l.addView(ui.raster(sp, v));
         }
-        l.addView(ui.titel("Lernen", 21), ui.rand(ui.lp(-1, -2), 0, 20, 0, 8));
-        View[] v = new View[Kurse.ALLE.length];
-        for (int i = 0; i < v.length; i++) { final int n = i; v[i] = Kurse.karte(this, ui, i, () -> startActivity(new Intent(this, Studio.class).putExtra("w", 2176).putExtra("h", 1600).putExtra("kurs", n).putExtra("titel", "Übung " + Kurse.ALLE[n][0][0]))); }
-        l.addView(ui.raster(br ? 3 : 1, v));
-        TextView pr = ui.fett("Bild auf Wasserzeichen prüfen", 14, Ui.EIS);
-        pr.setPadding(0, ui.px(14), 0, ui.px(14));
-        pr.setOnClickListener(x -> startActivity(new Intent(this, Pruefen.class)));
-        l.addView(pr);
-        TextView u = ui.fett("Über Farbnacht, Impressum und Datenschutz", 14, Ui.EIS);
-        u.setPadding(0, ui.px(14), 0, ui.px(14));
-        u.setOnClickListener(x -> einstellungen("info"));
-        l.addView(u);
-        TextView n = ui.fett("Updates", 14, Ui.EIS);
-        n.setPadding(0, ui.px(14), 0, ui.px(14));
-        n.setOnClickListener(x -> Update.fenster(this, ui));
-        l.addView(n);
+        // Steht immer ganz unten: unter den Bildern, bei wenigen Bildern am unteren Rand.
+        l.addView(new Space(this), ui.lp(-1, 0, 1));
+        l.addView(ui.eintrag(R.drawable.ic_herz, "Über Farbnacht", "Impressum, Datenschutz, Widmung", true, () -> einstellungen("info")), ui.rand(ui.lp(-1, -2), 0, 20, 0, 0));
+        zeigeMenue();
+    }
+
+    // ---------- Menue ----------
+    /** Offene Seite des Menues: "menue", "kurse" oder null. */
+    private String offen;
+    private boolean direkt;
+    private View schleier, tafel;
+
+    private void menue(String seite) { offen = seite; zeigeMenue(); }
+
+    @Override public void onBackPressed() { if (offen == null) super.onBackPressed(); else zurueck(); }
+    private void zurueck() { menue("kurse".equals(offen) && !direkt ? "menue" : null); }
+
+    /** Breit klappt das Menue unter seinem Knopf auf, am Handy liegt es unten in Reichweite des Daumens. */
+    private void zeigeMenue() {
+        if (schleier != null) { wurzel.removeView(schleier); wurzel.removeView(tafel); schleier = tafel = null; }
+        if (offen == null) return;
+        boolean kurse = offen.equals("kurse");
+        schleier = new View(this);
+        schleier.setBackgroundColor(0x99000000); schleier.setContentDescription("Menü schließen");
+        schleier.setOnClickListener(x -> menue(null));
+        wurzel.addView(schleier, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout s = ui.spalte(), k = ui.zeile(), in = ui.spalte();
+        s.setBackground(ui.tafel()); s.setClickable(true); s.setPadding(ui.px(16), ui.px(10), ui.px(6), ui.px(12));
+        if (kurse && !direkt) k.addView(ui.icon(R.drawable.ic_zurueck, "Zurück zum Menü", this::zurueck), ui.lp(44, 48));
+        k.addView(ui.titel(kurse ? "Kurse" : "Menü", 21), ui.lp(0, -2, 1));
+        k.addView(ui.icon(R.drawable.ic_zu, "Schließen", () -> menue(null)), ui.lp(48, 48));
+        s.addView(k);
+        ScrollView sv = new ScrollView(this);
+        sv.setPadding(0, 0, ui.px(10), 0); sv.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        sv.addView(in);
+        s.addView(sv, ui.lp(-1, -2, 1));
+        if (kurse) {
+            dazu(in, ui.text("Jeder Kurs führt dich Schritt für Schritt direkt auf der Leinwand.", 14, Ui.LEISE));
+            for (int i = 0; i < Kurse.ALLE.length; i++) { final int n = i; dazu(in, Kurse.karte(this, ui, i, () -> kurs(n))); }
+        } else {
+            dazu(in, ui.eintrag(R.drawable.ic_schule, "Kurse", "Tutorials direkt auf der Leinwand", true, () -> { direkt = false; menue("kurse"); }));
+            dazu(in, ui.eintrag(R.drawable.ic_buch, "Handbuch", "Alles erklärt, mit Bildern", true, () -> { menue(null); Hilfe.zeigen(this, null); }));
+            dazu(in, ui.eintrag(R.drawable.ic_pruefen, "Bild prüfen", "Steckt ein Wasserzeichen darin?", true, () -> { menue(null); startActivity(new Intent(this, Pruefen.class)); }));
+            dazu(in, ui.eintrag(R.drawable.ic_laden, "Updates", "Neue Versionen suchen", true, () -> { menue(null); einstellungen("updates"); }));
+        }
+        boolean br = breit();
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(br ? ui.px(376) : -1, -2, br ? Gravity.TOP | Gravity.RIGHT : Gravity.BOTTOM);
+        p.setMargins(ui.px(br ? 10 : 6), ui.px(br ? 70 : 60), ui.px(br ? 22 : 6), ui.px(10));
+        wurzel.addView(tafel = s, p);
+    }
+
+    private void dazu(LinearLayout l, View v) { l.addView(v, ui.rand(ui.lp(-1, -2), 0, 0, 0, 6)); }
+
+    private void kurs(int n) {
+        menue(null);
+        startActivity(new Intent(this, Studio.class).putExtra("w", 2176).putExtra("h", 1600).putExtra("kurs", n).putExtra("titel", "Übung " + Kurse.ALLE[n][0][0]));
     }
 
     private void einstellungen(String seite) { startActivity(new Intent(this, Einstellungen.class).putExtra("seite", seite)); }

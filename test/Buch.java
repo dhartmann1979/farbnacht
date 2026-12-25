@@ -28,8 +28,8 @@ public class Buch {
         h = Robolectric.buildActivity(Hilfe.class, new Intent().putExtra("kapitel", "Pinsel")).setup().get();
         assertEquals("Pinsel", buch.get(h.kapitel).titel); T.shot(h, "70-hilfe"); h.geh(1); T.shot(h, "71-hilfe");
         Optik.setze(h, "o.welt", 2); T.shot(Robolectric.buildActivity(Hilfe.class, new Intent().putExtra("kapitel", "Ebenen")).setup().get(), "74-hilfe-hell"); Optik.setze(h, "o.welt", 0);
-        Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); T.tipp(g, "Hilfe"); assertEquals(Hilfe.class.getName(), Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
-        Studio s = T.studio(new Intent()); s.tafel("mehr"); T.tipp(s, "Hilfe"); T.tipp(s, "Handbuch"); assertEquals(Hilfe.class.getName(), Shadows.shadowOf(s).getNextStartedActivity().getComponent().getClassName());
+        Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); T.tipp(g, "Menü"); T.tipp(g, "Handbuch"); assertEquals(Hilfe.class.getName(), Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
+        Studio s = T.studio(new Intent()); s.tafel("mehr"); T.tipp(s, "Kurse und Gesten"); T.tipp(s, "Handbuch"); assertEquals(Hilfe.class.getName(), Shadows.shadowOf(s).getNextStartedActivity().getComponent().getClassName());
     }
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi") public void handbuchAufDemHandy() throws Exception {

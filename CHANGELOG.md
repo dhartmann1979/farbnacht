@@ -2,7 +2,7 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
-## 1.8.1
+## 1.9.1
 **Schneller**
 - Speichern, Laden und der Export mit vielen Ebenen nutzen jetzt mehrere Prozessorkerne. Am Rechner gemessen mit zwölf Ebenen: Speichern, Laden, PSD und SVG rund doppelt so schnell. Große Bilder brauchen beim Export weniger Speicher.
 - Nach jedem Strich baut das Atelier seine Leisten und die Ebenentafel nicht mehr neu auf, nur die kleinen Ebenenbilder werden erneuert.
@@ -21,6 +21,14 @@ Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
 **Aufgeräumt**
 - Doppelter Code ist zusammengeführt, unter anderem bei Seitenköpfen, Formen, Dateizugriff und Export. Dazu kommen fünf neue automatische Tests und eine Tempomessung.
+
+## 1.9.0
+**Graffiti-Modus**
+- **Sprühdosen:** Skinny, Standard, Fat und Flat Cap, Sprühnebel, Drip-Marker und Lackmarker. Hältst du still, wird die Farbe dichter und läuft herunter. Du findest den Modus im Atelier im Menü.
+- **Fünf Wände:** Beton, Ziegel, Putz, Rolltor und schwarze Wand. Fugen und Poren scheinen durch die Farbe, der Radierer lässt die Wand stehen. „Neues Bild“ hat dafür eigene Vorlagen.
+- **21 Dosenfarben** und Regler dafür, wie stark die Farbe nebelt und läuft.
+- **Zwei Kurse:** „Graffiti: Dose und Tag“ und „Graffiti: Das Piece“ führen dich auf der Leinwand vom ersten Strich bis zum fertigen Bild.
+- **Handbuch:** neues Kapitel „Graffiti“ mit Bildern, Caps, Technik und Aufbau eines Pieces.
 
 ## 1.8.0
 - **Ideen-Birne ohne Konto:** Wünsche und Fehler sendest du jetzt direkt aus Farbnacht. Du brauchst kein GitHub-Konto und verlässt die App nicht.

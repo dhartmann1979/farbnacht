@@ -6,6 +6,7 @@ import org.junit.*; import org.junit.runner.*; import org.robolectric.*; import 
 /** Misst, was man als Warten spuert. Kein Test, laeuft nur auf Wunsch: KLASSE=Tempo tools/testen.sh. Zahlen gelten fuer den Rechner, nicht fuer das Tablet. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Tempo {
+    @Before public void laufzeit() throws Exception { T.nativ(); }
     public static void main(String[] a) { JUnitCore c = new JUnitCore(); c.addListener(new org.junit.internal.TextListener(System.out)); System.exit(c.run(Tempo.class).wasSuccessful() ? 0 : 1); }
     interface Lauf { void los() throws Exception; }
     /** Mittlerer von n Laeufen, der erste zaehlt nicht. */

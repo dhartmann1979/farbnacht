@@ -7,6 +7,7 @@ import static org.junit.Assert.*;
 /** Signatur: Wasserzeichen in den Pixeln, Angaben in den Bildeigenschaften und die Pruefung in der App. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Siegel {
+    @Before public void laufzeit() throws Exception { T.nativ(); }
     static final String NAME = "Müller & Söhne";
     static final Signatur SIG = new Signatur(NAME, "Hafen \"Süd\"");
 

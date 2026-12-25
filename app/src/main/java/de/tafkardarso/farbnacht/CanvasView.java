@@ -352,11 +352,34 @@ final class CanvasView extends View {
             ruheX = x; ruheY = y;
             postDelayed(ruhe, 650);
             zeigen();
+            taktAn();
             return;
         }
         if (werkzeug == Werkzeug.FUELLEN) { fuellt = true; return; } // erst beim Abheben: ein zweiter Finger zoomt, statt zu fuellen
         zug = new Path(); zug.moveTo(p.x, p.y);
         invalidate();
+    }
+
+    // Spruehdose: Farbe kommt auch bei ruhiger Hand und laeuft nach dem Absetzen weiter
+    private long taktZeit;
+    private final Runnable takt = this::takt;
+
+    private void taktAn() {
+        if (!en.fliesst() && !(en.laeuft && aktiv.art == Brush.Art.SPRUEH)) return;
+        removeCallbacks(takt);
+        taktZeit = android.os.SystemClock.uptimeMillis();
+        postDelayed(takt, 16);
+    }
+
+    private void takt() {
+        long t = android.os.SystemClock.uptimeMillis();
+        boolean lief = en.fliesst();
+        en.zeit(Math.min(.1f, (t - taktZeit) / 1000f));
+        taktZeit = t;
+        invalidate();
+        if (en.getropft()) wirt.ereignis("laeufer");
+        if (en.laeuft && aktiv.art == Brush.Art.SPRUEH || en.fliesst()) postDelayed(takt, 16);
+        else if (lief) wirt.zustand();
     }
 
     private void fuellen(Engine.Pt p) {
@@ -365,9 +388,9 @@ final class CanvasView extends View {
         if (d.fuellen((int) Math.floor(p.x), (int) Math.floor(p.y), farbe, toleranz)) { wirt.ereignis("fuellen"); wirt.zustand(); invalidate(); }
     }
 
-    /** Passt noch eine Ebene in den Speicher? Sagt sonst Bescheid. */
-    boolean platz() {
-        if (d.ebenen.size() < d.maxEbenen()) return true;
+    /** Passen noch so viele Ebenen in den Speicher? Sagt sonst Bescheid. */
+    boolean platz(int neue) {
+        if (d.ebenen.size() + neue <= d.maxEbenen()) return true;
         wirt.hinweis("Mehr Ebenen passen bei dieser Bildgröße nicht in den Speicher. Führe Ebenen zusammen.");
         return false;
     }
@@ -375,10 +398,10 @@ final class CanvasView extends View {
     private boolean ebeneOk(Brush b) {
         Layer l = d.akt();
         if (!l.sichtbar) { wirt.hinweis("Diese Ebene ist ausgeblendet. Blende sie ein oder wähle eine andere."); return false; }
-        if (b.art == Brush.Art.VEKTOR && l.vec == null) { if (!platz()) return false; d.neueEbene(true); wirt.hinweis("Neue Vektor-Ebene angelegt"); wirt.zustand(); }
+        if (b.art == Brush.Art.VEKTOR && l.vec == null) { if (!platz(1)) return false; d.neueEbene(true); wirt.hinweis("Neue Vektor-Ebene angelegt"); wirt.zustand(); }
         else if (l.vec != null && b.art != Brush.Art.VEKTOR && b.art != Brush.Art.RADIERER) {
             if (b.art == Brush.Art.WISCH) { wirt.hinweis("Wischen geht nur auf Pixel-Ebenen."); return false; }
-            if (!platz()) return false;
+            if (!platz(1)) return false;
             d.neueEbene(false); wirt.hinweis("Neue Pixel-Ebene angelegt"); wirt.zustand();
         }
         return true;
@@ -413,7 +436,7 @@ final class CanvasView extends View {
     private void linealAn() {
         if (!malt || !en.laeuft || lineal) return;
         Brush.Art a = aktiv.art;
-        if (a == Brush.Art.AQUARELL || a == Brush.Art.OEL || a == Brush.Art.WISCH) return;
+        if (a == Brush.Art.AQUARELL || a == Brush.Art.OEL || a == Brush.Art.WISCH || a == Brush.Art.SPRUEH) return;
         if (Math.hypot(ende.x - start.x, ende.y - start.y) * zoom() < 40 * dp) return;
         lineal = true;
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -475,6 +498,7 @@ final class CanvasView extends View {
                 }
             }
             wirt.zustand(); invalidate();
+            aktiv = pinsel; taktAn();
         }
     }
 

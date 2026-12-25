@@ -7,6 +7,7 @@ import static org.junit.Assert.*;
 /** Drucken: Umrechnung in Schwarzweiss, Sprachen der Thermodrucker gegen nachgebaute Drucker, Bluetooth-Ablauf und Druckmenue. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Druck {
+    @Before public void laufzeit() throws Exception { T.nativ(); }
     static byte[] hex(String s) { s = s.replace(" ", ""); byte[] b = new byte[s.length() / 2]; for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16); return b; }
     static Raster muster(int w, int h) { Raster r = new Raster(w, h); Random z = new Random(w * 31 + h); for (int y = 0; y < h; y++) if (y % 9 < 6) for (int x = 0; x < w; x++) if (z.nextInt(y % 9 == 1 ? w / 3 : 3) == 0) r.setze(x, y); return r; }
     static Thermo.Auftrag auftrag(Thermo.Sprache s, Raster r) { Thermo.Auftrag a = new Thermo.Auftrag(); a.sprache = s; a.bild = r; a.mmB = r.w / 8; a.mmH = r.h / 8; return a; }

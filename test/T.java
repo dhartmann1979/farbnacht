@@ -7,10 +7,16 @@ import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class T {
+    /**
+     * Die nachgebaute Android-Laufzeit richtet sich beim ersten Zugriff auf eine Datei ein und stuerzt ab, wenn das zwei Faeden
+     * gleichzeitig ausloesen (Startseite mit mehreren Bildern). Ein echtes Geraet macht das schon beim Hochfahren. Deshalb einmal vorab.
+     */
+    static void nativ() throws Exception { File f = File.createTempFile("leer", ".png"); BitmapFactory.decodeFile(f.getPath()); f.delete(); }
+    @Before public void laufzeit() throws Exception { nativ(); }
     static long t = 1000;
     /** Startet alle Tests oder nur die genannten: tools/testen.sh g_update h_idee */
     public static void main(String[] a) {
-        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Siegel.class, Druck.class, Maus.class);
+        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Siegel.class, Druck.class, Maus.class, Spruehen.class);
         if (a.length > 0) r = r.filterWith(new org.junit.runner.manipulation.Filter() {
             @Override public boolean shouldRun(Description d) { return d.isSuite() || Arrays.asList(a).contains(d.getMethodName()); }
             @Override public String describe() { return String.join(", ", a); }

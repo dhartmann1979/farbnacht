@@ -7,6 +7,7 @@ import static org.junit.Assert.*;
 /** Rechenkern: Ebenen, Aquarell, Schnappschuss zum Speichern, Eingabe. Jeder Test steht fuer einen behobenen Fehler. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Kern {
+    @Before public void laufzeit() throws Exception { T.nativ(); }
     static Brush brush(String id) { for (Brush b : Brush.alle()) if (b.id.equals(id)) return b; throw new AssertionError(id); }
     static void zug(Doc d, Engine e, Brush b, int f, float x0, float y0, float x1, float y1) {
         e.start(b, f, new Engine.Pt(x0, y0, .7f, 0, 0));

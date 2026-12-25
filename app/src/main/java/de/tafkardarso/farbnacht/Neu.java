@@ -62,6 +62,9 @@ final class Neu {
         v = new ArrayList<>();
         for (Vorlage x : THERMO) v.add(knopf(a, ui, x, d, danach));
         gruppe(ui, s, "Thermodrucker", "Bon und Etikett in doppelter Druckerauflösung.", v);
+        v = new ArrayList<>();
+        for (int i = 0; i < Graffiti.WAENDE.length; i++) v.add(wand(a, ui, i, d, danach));
+        gruppe(ui, s, "Graffiti-Wand", "Startet gleich mit Wand und Sprühdose.", v);
         s.addView(ui.fett("Eigene Größe in Pixel", 15, Ui.TEXT), ui.rand(ui.lp(-1, -2), 0, 8, 0, 6));
         EditText b = ui.eingabe("2176", "Breite"), h = ui.eingabe("1600", "Höhe");
         b.setInputType(InputType.TYPE_CLASS_NUMBER); h.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -73,6 +76,10 @@ final class Neu {
                 los(a, bw, bh, danach);
             } catch (NumberFormatException e) { ui.toast("Bitte 16 bis 8000 Pixel je Seite, zusammen höchstens 24 Megapixel."); }
         }, "Abbrechen");
+    }
+
+    private static View wand(Activity a, Ui ui, int n, android.app.Dialog[] d, Runnable danach) {
+        return ui.wahl(Graffiti.WAENDE[n] + "\n2560 × 1440", false, () -> { d[0].dismiss(); a.startActivity(new Intent(a, Studio.class).putExtra("w", 2560).putExtra("h", 1440).putExtra("wand", n)); if (danach != null) danach.run(); });
     }
 
     private static void gruppe(Ui ui, LinearLayout s, String t, String info, List<View> v) {

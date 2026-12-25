@@ -17,6 +17,8 @@ final class Doc {
     byte[] sel;
     Wet nass;
     Layer.VStroke live;
+    /** Gesetzt, solange nach einem Spruehstrich noch Farbe laeuft; bringt den Strich zu Ende. */
+    Runnable laeufer;
     final int kx, ky;
     final Bitmap[] kachel;
     final boolean[] alt;
@@ -192,6 +194,7 @@ final class Doc {
 
     // ---------- Aquarell fixieren ----------
     void trocknen() {
+        if (laeufer != null) laeufer.run();
         Wet n = nass;
         if (n == null) return;
         if (n.benutzt) {
@@ -237,6 +240,7 @@ final class Doc {
     }
 
     boolean undo() {
+        if (laeufer != null) laeufer.run();
         if (nass != null) {
             if (nass.zurueck()) { if (!nass.benutzt) nass = null; allesUngueltig(); return true; }
             trocknen();
@@ -249,6 +253,7 @@ final class Doc {
     }
 
     boolean redo() {
+        if (laeufer != null) laeufer.run();
         if (nass != null) return false;
         Akt a = vor.pollLast();
         if (a == null) return false;

@@ -7,6 +7,7 @@ import static org.junit.Assert.*;
 /** Handbuch: Inhalt vollstaendig, Bilder vorhanden, jede Seite in der App lesbar. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Buch {
+    @Before public void laufzeit() throws Exception { T.nativ(); }
     static int bilder(View v) { int n = v instanceof ImageView && ((ImageView) v).getDrawable() != null && v.getTag() instanceof String ? 1 : 0; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) n += bilder(((ViewGroup) v).getChildAt(i)); return n; }
 
     @Test public void handbuch() throws Exception {

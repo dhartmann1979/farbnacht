@@ -419,9 +419,30 @@ final class Tafeln {
     // ---------- Export ----------
     private static boolean papier = true;
 
+    /** Sicherung mit allen Ebenen in Google Drive. */
+    private void drive() {
+        final String id = s.d.id;
+        final android.net.Uri u = Drive.ziel(s, id);
+        kopf("Google Drive");
+        if (u == null) {
+            dazu(ui.knopf("In Google Drive sichern", true, () -> s.driveWaehlen(false)));
+            dazu(ui.text("Mit allen Ebenen. Wähle einmal den Ordner, danach bleibt die Datei bei jedem Speichern aktuell.", 13, Ui.LEISE));
+        } else {
+            boolean neu = Drive.aktuell(s, id) && !s.d.geaendert;
+            dazu(ui.eintrag(neu ? R.drawable.ic_haken : R.drawable.ic_wolke, neu ? "Gesichert: " + Drive.ort(u) : "Jetzt sichern: " + Drive.ort(u), neu ? "Bleibt bei jedem Speichern aktuell" : "Sonst automatisch, wenn du das Bild verlässt", false, () -> {
+                s.sichern();
+                Store.HG.execute(() -> Drive.hoch(s, id, x -> { if (s.isDestroyed()) return; s.hinweis(x == null ? "Gesichert: " + Drive.ort(u) : "Sicherung fehlgeschlagen: " + x + " Wähle den Ort bei Bedarf neu."); if ("export".equals(s.offen)) s.tafelNeu(); }));
+            }));
+            dazu(ui.raster(2, ui.knopf("Ort neu wählen", false, () -> s.driveWaehlen(false)), ui.knopf("Trennen", false, () -> { Drive.loesen(s, id); Drive.nurHier(s, id); s.tafelNeu(); })));
+        }
+        dazu(ui.schalter("Bei neuen Bildern nachfragen", "Beim ersten Verlassen den Platz in Drive wählen", Drive.bevorzugt(s), v -> Pen.sp(s).edit().putBoolean("drive.an", v).apply()));
+    }
+
     private String export() {
+        drive();
+        kopf("Als Bild");
         dazu(ui.schalter("Papier mitspeichern", "Aus: Hintergrund bleibt durchsichtig", papier, v -> papier = v));
-        dazu(ui.raster(2, ui.knopf("In die Galerie", true, () -> s.galerie(papier, false)), ui.knopf("Teilen", false, () -> s.galerie(papier, true))));
+        dazu(ui.raster(2, ui.knopf("In die Galerie", false, () -> s.galerie(papier, false)), ui.knopf("Teilen", false, () -> s.galerie(papier, true))));
         gruppe("Zum Zeigen", Export.Fmt.PNG, Export.Fmt.JPG, Export.Fmt.WEBP, Export.Fmt.GIF);
         gruppe("Zum Weiterarbeiten", Export.Fmt.PSD, Export.Fmt.ORA, Export.Fmt.SVG);
         gruppe("Zum Drucken und Archivieren", Export.Fmt.PDF, Export.Fmt.TIFF, Export.Fmt.BMP);

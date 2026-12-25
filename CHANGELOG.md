@@ -2,6 +2,14 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.4.0
+**Google Drive**
+- Beim ersten Verlassen eines neuen Bildes fragt Farbnacht, ob es in Google Drive soll. Du wählst einmal den Ordner, danach bleibt die Datei dort bei jedem Speichern aktuell, mit allen Ebenen.
+- In der Tafel „Speichern“ steht Drive jetzt ganz oben: sofort sichern, Ort neu wählen oder trennen. Die Nachfrage lässt sich dort abschalten.
+- Die Startseite zeigt, welche Bilder in Drive liegen und wo die Sicherung noch aussteht. Ausstehende holt sie von selbst nach.
+- Das Original bleibt immer auf dem Gerät. Farbnacht braucht kein Passwort und sieht keine anderen Dateien in deinem Drive.
+- Handbuch und Datenschutz sind ergänzt.
+
 ## 1.3.1
 - Impressum aktualisiert.
 

@@ -195,6 +195,7 @@ final class Store {
     private static String oder(String a, String b) { return a == null || a.isEmpty() ? b : a; }
 
     static void loeschen(Context c, String id) {
+        Drive.loesen(c, id);
         weg(c, id);
         HG.execute(() -> weg(c, id)); // laeuft noch ein Speichern, kaeme das Bild sonst zurueck
     }

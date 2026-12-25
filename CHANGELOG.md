@@ -2,6 +2,35 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.6.0
+**3D-Maus**
+- **SpaceMouse von 3Dconnexion:** Schieben bewegt das Blatt, Hochziehen und Herunterdrücken zoomt, Drehen dreht. Steck Kabel oder Funkempfänger in den USB-Anschluss und erlaube den Zugriff.
+- **Tasten:** links öffnet das neue Werkzeugmenü, rechts das Farbmenü. In den Einstellungen unter „3D-Maus“ belegst du jede Taste mit einer von 16 Aktionen, zum Beispiel Rückgängig oder Radierer, solange du sie hältst.
+- Tempo und Richtung stellst du für Verschieben, Zoomen und Drehen getrennt ein. Ein kleines Blatt zeigt dir, ob alles ankommt.
+- Bisher nur mit nachgebildeten Daten getestet, noch nicht mit einer echten SpaceMouse. Über Bluetooth klappt es nur, wenn Android sie als Joystick erkennt.
+
+## 1.5.1
+- **Stiftkalibrierung in den Einstellungen:** Assistent, Kennlinie, Tasten und Messwerte liegen jetzt gesammelt unter Einstellungen, Stift. Die Knöpfe auf der Startseite, in den Hilfen und unter Hilfe sind weg.
+- Beim ersten Start bietet Farbnacht den Assistenten weiter von selbst an. Danach landest du bei deinen Messwerten in den Einstellungen.
+- Handbuch und Bilder sind angepasst.
+
+## 1.5.0
+**Signatur als unsichtbares Wasserzeichen**
+- Trag unter Einstellungen, Signatur deinen Namen ein. Ab dann steckt er unsichtbar in jedem Bild, das du exportierst oder teilst, zusammen mit dem Datum. In der Tafel „Speichern“ schaltest du das jederzeit ab.
+- Name und Copyright stehen zusätzlich lesbar in den Bildeigenschaften. Nur BMP kann das nicht.
+- Das Zeichen übersteht in unseren Tests JPG, Verkleinern auf etwa ein Drittel, Zuschneiden und Drehen um 90 Grad.
+- **Bild prüfen:** zeigt, ob in einer Datei ein Wasserzeichen steckt, welcher Name darin steht und was in den Bildeigenschaften steht. Du findest es in den Einstellungen, unten auf der Startseite und beim Teilen aus anderen Apps.
+- Ohne eingetragenen Namen bleiben deine Dateien, wie sie waren.
+- Handbuch und Datenschutz sind ergänzt.
+
+## 1.4.0
+**Google Drive**
+- Beim ersten Verlassen eines neuen Bildes fragt Farbnacht, ob es in Google Drive soll. Du wählst einmal den Ordner, danach bleibt die Datei dort bei jedem Speichern aktuell, mit allen Ebenen.
+- In der Tafel „Speichern“ steht Drive jetzt ganz oben: sofort sichern, Ort neu wählen oder trennen. Die Nachfrage lässt sich dort abschalten.
+- Die Startseite zeigt, welche Bilder in Drive liegen und wo die Sicherung noch aussteht. Ausstehende holt sie von selbst nach.
+- Das Original bleibt immer auf dem Gerät. Farbnacht braucht kein Passwort und sieht keine anderen Dateien in deinem Drive.
+- Handbuch und Datenschutz sind ergänzt.
+
 ## 1.3.1
 - Impressum aktualisiert.
 

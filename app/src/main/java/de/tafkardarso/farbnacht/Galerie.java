@@ -11,7 +11,7 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-/** Startseite: eigene Bilder, neues Blatt, Stift-Assistent und Kurse. */
+/** Startseite: eigene Bilder, neues Blatt und Kurse. */
 public final class Galerie extends Activity {
     private Ui ui;
     private LinearLayout l;
@@ -40,11 +40,16 @@ public final class Galerie extends Activity {
         Pen.sp(this).edit().putBoolean("begruesst", true).apply();
         wurzel.post(() -> {
             if (isFinishing()) return;
-            ui.dialog("Willkommen bei Farbnacht", ui.text("Richte zuerst deinen Stift ein, damit jeder Strich zu deinem Druck passt. Das dauert etwa zwei Minuten. Du kannst es jederzeit nachholen.", 16, Ui.LEISE), "Stift einrichten", () -> startActivity(new Intent(this, Kalibrierung.class)), "Später");
+            ui.dialog("Willkommen bei Farbnacht", ui.text("Richte zuerst deinen Stift ein, damit jeder Strich zu deinem Druck passt. Das dauert etwa zwei Minuten. Später findest du das in den Einstellungen unter „Stift“.", 16, Ui.LEISE), "Stift einrichten", this::stiftEinrichten, "Später");
         });
     }
 
-    @Override protected void onResume() { super.onResume(); bauen(); Update.vonSelbst(this); Store.HG.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) bauen(); })); }
+    /** Legt die Einstellungen unter den Assistenten: Danach steht dort das Ergebnis, und man kennt den Ort. */
+    private void stiftEinrichten() {
+        startActivities(new Intent[]{new Intent(this, Einstellungen.class).putExtra("seite", "stift"), new Intent(this, Kalibrierung.class)});
+    }
+
+    @Override protected void onResume() { super.onResume(); bauen(); Update.vonSelbst(this); Drive.nachholen(this); Store.HG.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) bauen(); })); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
 
     private void bauen() {
@@ -54,7 +59,6 @@ public final class Galerie extends Activity {
         boolean br = breit();
         int r = br ? 28 : 16;
         l.setPadding(ui.px(r), ui.px(br ? 18 : 10), ui.px(r), ui.px(24));
-        Pen pen = Pen.laden(this);
         List<String> w = Store.liste(this);
 
         LinearLayout oben = ui.zeile();
@@ -66,17 +70,15 @@ public final class Galerie extends Activity {
         oben.addView(ui.icon(R.drawable.ic_einstellen, "Einstellungen", () -> einstellungen("optik")), ui.lp(48, 48));
         l.addView(oben, ui.rand(ui.lp(-1, -2), 0, 0, 0, 10));
 
-        String st = pen.kalibriert ? "Stift feinabstimmen" : "Stift einrichten";
-        TextView neu = ui.knopf("Neues Bild", true, this::neu), auf = ui.knopf("Datei öffnen", false, this::oeffnen),
-                stift = ui.knopf(st, false, () -> startActivity(new Intent(this, Kalibrierung.class).putExtra("fein", pen.kalibriert)));
+        TextView neu = ui.knopf("Neues Bild", true, this::neu), auf = ui.knopf("Datei öffnen", false, this::oeffnen);
         if (w.isEmpty()) {
             // Erster Start: grosses Banner. Sobald es Bilder gibt, haben sie den Platz.
             LinearLayout b = br ? ui.zeile() : ui.spalte(), k = ui.spalte();
-            k.addView(neu, ui.rand(ui.lp(-1, 56), 0, 0, 0, 8)); k.addView(auf, ui.rand(ui.lp(-1, 48), 0, 0, 0, 8)); k.addView(stift, ui.lp(-1, 48));
+            k.addView(neu, ui.rand(ui.lp(-1, 56), 0, 0, 0, 8)); k.addView(auf, ui.lp(-1, 48));
             if (br) { b.addView(banner(), ui.rand(ui.lp(0, -2, 2.3f), 0, 0, 18, 0)); b.addView(k, ui.lp(0, -2, 1)); }
             else { b.addView(banner(), ui.rand(ui.lp(-1, -2), 0, 0, 0, 14)); b.addView(k); }
             l.addView(b);
-        } else l.addView(ui.raster(br ? 3 : 1, neu, auf, stift));
+        } else l.addView(ui.raster(br ? 2 : 1, neu, auf));
         l.addView(Update.karte(this, ui), ui.rand(ui.lp(-1, -2), 0, 16, 0, 0));
 
         l.addView(ui.titel("Deine Bilder", 21), ui.rand(ui.lp(-1, -2), 0, 18, 0, 8));
@@ -91,6 +93,10 @@ public final class Galerie extends Activity {
         View[] v = new View[Kurse.ALLE.length];
         for (int i = 0; i < v.length; i++) { final int n = i; v[i] = Kurse.karte(this, ui, i, () -> startActivity(new Intent(this, Studio.class).putExtra("w", 2176).putExtra("h", 1600).putExtra("kurs", n).putExtra("titel", "Übung " + Kurse.ALLE[n][0][0]))); }
         l.addView(ui.raster(br ? 3 : 1, v));
+        TextView pr = ui.fett("Bild auf Wasserzeichen prüfen", 14, Ui.EIS);
+        pr.setPadding(0, ui.px(14), 0, ui.px(14));
+        pr.setOnClickListener(x -> startActivity(new Intent(this, Pruefen.class)));
+        l.addView(pr);
         TextView u = ui.fett("Über Farbnacht, Impressum und Datenschutz", 14, Ui.EIS);
         u.setPadding(0, ui.px(14), 0, ui.px(14));
         u.setOnClickListener(x -> einstellungen("info"));
@@ -124,6 +130,11 @@ public final class Galerie extends Activity {
         return m < 2 ? "gerade eben" : m < 60 ? "vor " + m + " Minuten" : m < 120 ? "vor einer Stunde" : m < 1440 ? "vor " + m / 60 + " Stunden" : new java.text.SimpleDateFormat("d. MMMM yyyy", Locale.GERMANY).format(new Date(t));
     }
 
+    private String drive(String id) {
+        android.net.Uri u = Drive.ziel(this, id);
+        return u == null ? "" : (Drive.ort(u).equals("Google Drive") ? " · Drive" : " · Kopie") + (Drive.aktuell(this, id) ? "" : " ausstehend");
+    }
+
     private View bild(final String id) {
         LinearLayout k = ui.spalte();
         k.setBackground(ui.feld(false)); k.setPadding(ui.px(8), ui.px(8), ui.px(2), ui.px(4));
@@ -136,9 +147,9 @@ public final class Galerie extends Activity {
         LinearLayout n = ui.spalte();
         n.addView(ui.einzeilig(ui.fett(t, 14, Ui.TEXT)));
         long zeit = Store.datei(this, id).lastModified();
-        if (zeit > 0) n.addView(ui.einzeilig(ui.text(wann(zeit), 12, Ui.LEISE)));
+        if (zeit > 0) n.addView(ui.einzeilig(ui.text(wann(zeit) + drive(id), 12, Ui.LEISE)));
         z.addView(n, ui.rand(ui.lp(0, -2, 1), 4, 0, 0, 0));
-        z.addView(ui.icon(R.drawable.ic_loeschen, t + " löschen", () -> ui.dialog("Bild löschen?", ui.text("„" + t + "“ wird endgültig aus Farbnacht entfernt. Exportierte Dateien bleiben erhalten.", 15, Ui.LEISE), "Löschen", () -> { Store.loeschen(this, id); bauen(); }, "Behalten")), ui.lp(44, 44));
+        z.addView(ui.icon(R.drawable.ic_loeschen, t + " löschen", () -> ui.dialog("Bild löschen?", ui.text("„" + t + "“ wird endgültig aus Farbnacht entfernt. Exportierte Dateien und die Kopie in Google Drive bleiben erhalten.", 15, Ui.LEISE), "Löschen", () -> { Store.loeschen(this, id); bauen(); }, "Behalten")), ui.lp(44, 44));
         k.addView(z);
         k.setContentDescription(t);
         k.setOnClickListener(x -> startActivity(new Intent(this, Studio.class).putExtra("id", id)));

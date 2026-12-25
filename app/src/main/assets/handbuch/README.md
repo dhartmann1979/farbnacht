@@ -14,6 +14,7 @@ Dieses Handbuch liegt auch in der App unter „Hilfe“: auf der Startseite oben
 - [Symmetrie](#symmetrie)
 - [3D-Maus](#3d-maus)
 - [Speichern und teilen](#speichern-und-teilen)
+- [Signatur und Wasserzeichen](#signatur-und-wasserzeichen)
 - [Kurse](#kurse)
 - [Einstellungen](#einstellungen)
 - [Updates und Ideen](#updates-und-ideen)
@@ -25,7 +26,7 @@ Dieses Handbuch liegt auch in der App unter „Hilfe“: auf der Startseite oben
 
 Farbnacht öffnet sich mit der Startseite. Von hier aus legst du ein neues Bild an, öffnest eine Datei oder malst an einem früheren Bild weiter. Oben rechts liegen die Ideen-Birne, dieses Handbuch und die Einstellungen.
 
-1. Tippe auf **Stift einrichten** und folge dem Assistenten. Das dauert etwa zwei Minuten. Ohne Stift kannst du mit dem Finger malen und den Schritt überspringen.
+1. Beim ersten Öffnen fragt Farbnacht nach deinem Stift. Tippe auf **Stift einrichten** und folge dem Assistenten. Das dauert etwa zwei Minuten. Mit **Später** überspringst du den Schritt und holst ihn in den Einstellungen unter „Stift“ nach. Malen kannst du auch mit dem Finger.
 2. Tippe auf **Neues Bild** und wähle eine Größe. Für das ArtPad Pro passt „ArtPad Pro quer“.
 3. Male los. Farbnacht sichert dein Bild von selbst, sobald du es verlässt.
 
@@ -103,6 +104,8 @@ Hinter den drei Punkten oben rechts findest du Bild und Text einfügen, Umbenenn
 
 Der Assistent lernt deinen Stift kennen: wie leicht du aufsetzt, wie fest du drückst und wie du ihn hältst. Danach passt jeder Strich zu deiner Hand. Lade den Stift vorher auf und setz ihn auf das Display. Eine Kopplung über Bluetooth ist beim T-Pen zum Malen meist nicht nötig.
 
+Du findest den Assistenten in den **Einstellungen** unter **Stift**. Beim ersten Öffnen bietet Farbnacht ihn von selbst an.
+
 ![Der Assistent misst den Stift](stift-messen.webp)
 
 1. **Stift erkennen:** Male ein paar Striche mit wechselndem Druck. Farbnacht zeigt, wie viele Druckstufen ankommen.
@@ -142,7 +145,7 @@ Jede Taste und das Radierer-Ende kannst du mit einer dieser Aktionen belegen: Ra
 
 ![Alle Werte zum Stift in den Einstellungen](einstellungen-stift.webp)
 
-Tippe im Atelier auf die Druckanzeige oder öffne im Menü „Stift und Kalibrierung“. Dort siehst du deine Messwerte, änderst die Tasten und startest den Assistenten neu. **Kennlinie feinabstimmen** führt direkt zur Druckkurve.
+Öffne die Einstellungen und dort **Stift**. Auf der Startseite ist das der Knopf ganz oben rechts, im Atelier steht „Stift und Kalibrierung“ im Menü. Ein Tipp auf die Druckanzeige im Atelier führt an dieselbe Stelle. Dort siehst du deine Messwerte, änderst die Tasten und startest den Assistenten neu. **Kennlinie feinabstimmen** führt direkt zur Druckkurve.
 
 ## Pinsel
 
@@ -370,7 +373,23 @@ Am sichersten klappt es mit Kabel oder Funkempfänger. Über Bluetooth geht es n
 
 Farbnacht sichert dein Bild mit allen Ebenen, sobald du es verlässt oder die App wechselst. Du findest es auf der Startseite wieder.
 
+### In Google Drive sichern
+
+1. Verlässt du ein neues Bild zum ersten Mal, fragt Farbnacht, wohin damit. Tippe auf **In Google Drive sichern**.
+2. Die Dateiauswahl von Android öffnet sich. Wähle links im Menü **Drive**, dann den Ordner, und tippe auf **Speichern**.
+3. Fertig. Ab jetzt schreibt Farbnacht diese Datei bei jedem Speichern neu, mit allen Ebenen.
+
+Auf der Startseite steht „Drive“ unter dem Bild. „Drive ausstehend“ heißt: Die Datei in Drive ist noch nicht auf dem neuesten Stand. Farbnacht versucht es beim nächsten Öffnen der Startseite erneut. Hochgeladen wird die Datei von der Drive-App, sobald Internet da ist.
+
+- Den Knopf findest du jederzeit oben in der Tafel „Speichern“. Dort sicherst du sofort, wählst den Ort neu oder trennst die Verbindung.
+- **Bei neuen Bildern nachfragen** schaltest du dort aus, wenn du lieber selbst entscheidest.
+- Ein Bild in Farbnacht zu löschen, löscht die Datei in Drive nicht.
+- Auf einem neuen Gerät holst du das Bild mit **Datei öffnen** aus Drive zurück. Es ist dann ein eigenes Bild und bekommt auf Wunsch eine neue Datei.
+
+### Als Bild speichern
+
 - **In die Galerie** legt ein PNG im Ordner Bilder/Farbnacht ab.
+- **Ein Format aus der Liste** öffnet die Dateiauswahl. Auch dort kannst du Drive als Ziel nehmen.
 - **Teilen** schickt das Bild an eine andere App.
 - **Papier mitspeichern** ausschalten, wenn der Hintergrund durchsichtig sein soll. JPG, BMP und PDF können das nicht.
 
@@ -387,7 +406,54 @@ Farbnacht sichert dein Bild mit allen Ebenen, sobald du es verlässt oder die Ap
 | BMP | Für ältere Programme |
 | GIF | Für Webseiten, nur 256 Farben |
 
-**Wichtig:** Deine Bilder liegen nur auf diesem Gerät. Löschst du die App, sind sie weg. Sichere Bilder, die dir wichtig sind, zusätzlich als ORA-Datei. Farbnacht öffnet sie später mit allen Ebenen wieder.
+**Wichtig:** Bilder ohne Kopie in Drive liegen nur auf diesem Gerät. Löschst du die App, sind sie weg. Sichere Bilder, die dir wichtig sind, in Google Drive oder als ORA-Datei. Farbnacht öffnet sie später mit allen Ebenen wieder.
+
+## Signatur und Wasserzeichen
+
+![Name eintragen in den Einstellungen](signatur.webp)
+
+Farbnacht kann deinen Namen in jedes Bild einbetten, das du exportierst oder teilst. Er steht dann an zwei Stellen: unsichtbar in den Pixeln und lesbar in den Bildeigenschaften.
+
+1. Öffne in den Einstellungen die Seite **Signatur**.
+2. Trag deinen Namen oder Künstlernamen ein. Es passen 24 Zeichen, Umlaute zählen doppelt.
+3. Speichere oder teile dein Bild wie gewohnt.
+
+In der Tafel „Speichern“ schaltest du **Mit Signatur** für einzelne Bilder aus. Ohne Namen wird nichts eingebettet. Das Wasserzeichen enthält auch das Datum des Speicherns.
+
+### Welches Format trägt was?
+
+| Format | Wasserzeichen | Bildeigenschaften |
+|---|---|---|
+| PNG, JPG, WebP, TIFF, GIF, PDF | Ja | Ja |
+| BMP | Ja | Nein, das Format kann es nicht |
+| PSD, ORA | Nur im Gesamtbild, nicht in den Ebenen | Ja |
+| SVG | Nein | Ja |
+
+Sicherungen in Google Drive und die Bilder in der App bleiben ohne Signatur. Welche Bildeigenschaften ein Programm anzeigt, ist verschieden. Am zuverlässigsten klappt es mit JPG.
+
+### Was das Wasserzeichen aushält
+
+| Änderung | Name noch lesbar? |
+|---|---|
+| Als JPG packen, auch stark | Ja |
+| Verkleinern bis etwa auf ein Drittel, Vergrößern bis auf das Doppelte | Ja |
+| Zuschneiden | Ja, ab etwa 400 × 400 Pixeln Rest |
+| Drehen um 90 Grad, Spiegeln | Ja |
+| Bildschirmfoto, Messenger | Meistens, je nach Verkleinerung |
+| Starkes Packen als WebP | Bei fast leeren Blättern oft nicht |
+| Schräg drehen, Verzerren, Foto vom Bildschirm, Ausdruck | Nein |
+
+Bilder unter etwa 256 Pixeln Kantenlänge sind für das Zeichen zu klein. Durchsichtige Stellen tragen nichts.
+
+**Wichtig:** Das Zeichen ist ein Hinweis auf dich, kein Beweis. Jeder kann in Farbnacht jeden Namen eintragen, und wer sich auskennt, kann das Zeichen entfernen.
+
+### Ein Bild prüfen
+
+![Das Ergebnis einer Prüfung](pruefen.webp)
+
+Tippe in den Einstellungen unter „Signatur“ auf **Datei prüfen** oder unten auf der Startseite auf **Bild auf Wasserzeichen prüfen**. Aus einer anderen App teilst du das Bild einfach an „Wasserzeichen prüfen“. Farbnacht zeigt den gefundenen Namen, das Datum, die Größe seit dem Speichern und den Urheber aus den Bildeigenschaften. Alles passiert auf deinem Gerät.
+
+Bei einem veränderten Bild probiert Farbnacht viele Größen durch, das kann bis zu einer Minute dauern. TIFF, PSD, PDF und SVG kann Android nicht anzeigen, dort liest die Prüfung nur die Bildeigenschaften.
 
 ## Kurse
 
@@ -462,6 +528,12 @@ Du bist in „Nur Leinwand“. Tippe auf das Kreuz oben am Rand oder mit vier Fi
 ### Es lassen sich keine Ebenen mehr anlegen
 
 Der Speicher reicht bei dieser Bildgröße nicht für mehr. Vereine Ebenen, die fertig sind.
+
+### Die Sicherung in Google Drive klappt nicht
+
+- Prüfe, ob die Drive-App installiert und angemeldet ist.
+- Fehlt Drive in der Dateiauswahl, öffne die Drive-App einmal und versuche es noch einmal.
+- Bleibt ein Bild lange auf „ausstehend“, tippe in der Tafel „Speichern“ auf **Ort neu wählen**. Dein Bild ist auf dem Gerät weiter vollständig.
 
 ### Das Update startet nicht
 

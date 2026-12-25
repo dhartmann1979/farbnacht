@@ -13,8 +13,8 @@ import java.util.*;
 
 /** Einstellungen: Optik und Bedienung, Stift und Kalibrierung, Updates und Ideen, Ueber Farbnacht mit der Widmung. */
 public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
-    private static final String[][] SEITEN = {{"optik", "Optik", "Farbwelt, Größe, Bedienung"}, {"stift", "Stift", "Kalibrierung, Tasten, Hand"}, {"maus", "3D-Maus", "SpaceMouse, Tasten, Tempo"}, {"updates", "Updates", "Neue Versionen und Ideen"}, {"info", "Über", "Widmung, Impressum"}};
-    private static final int[] BILDER = {R.drawable.ic_optik, R.drawable.ic_stufen, R.drawable.ic_spacemouse, R.drawable.ic_laden, R.drawable.ic_herz};
+    private static final String[][] SEITEN = {{"optik", "Optik", "Farbwelt, Größe, Bedienung"}, {"stift", "Stift", "Kalibrierung, Tasten, Hand"}, {"maus", "3D-Maus", "SpaceMouse, Tasten, Tempo"}, {"signatur", "Signatur", "Wasserzeichen und Prüfung"}, {"updates", "Updates", "Neue Versionen und Ideen"}, {"info", "Über", "Widmung, Impressum"}};
+    private static final int[] BILDER = {R.drawable.ic_optik, R.drawable.ic_stufen, R.drawable.ic_spacemouse, R.drawable.ic_signatur, R.drawable.ic_laden, R.drawable.ic_herz};
 
     static final String WIDMUNG = "Weil es nix Vernünftiges gibt,\ngibt es jetzt Farbnacht.";
 
@@ -73,7 +73,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
             for (View v : n) nav.addView(v, ui.rand(ui.lp(-1, 64), 0, 0, 0, 8));
             mitte.addView(nav, ui.lp(264, -1));
         } else {
-            LinearLayout nav = ui.raster(n.length, n);
+            LinearLayout nav = ui.raster(3, n);
             nav.setPadding(ui.px(12), ui.px(4), ui.px(12), 0);
             mitte.addView(nav, ui.lp(-1, -2));
         }
@@ -90,6 +90,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
         switch (seite) {
             case "stift": stift(); break;
             case "maus": maus(); break;
+            case "signatur": signatur(); break;
             case "updates": updates(); break;
             case "info": info(); break;
             default: optik();
@@ -109,7 +110,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
         z.addView(v, ui.lp(24, 24));
         LinearLayout t = ui.spalte();
         if (!br) t.setGravity(Gravity.CENTER);
-        t.addView(ui.fett(SEITEN[i][1], br ? 16 : 13, an ? Ui.TEXT : Ui.LEISE));
+        t.addView(ui.fett(SEITEN[i][1], br ? 16 : 12, an ? Ui.TEXT : Ui.LEISE));
         if (br) t.addView(ui.einzeilig(ui.text(SEITEN[i][2], 12.5f, Ui.LEISE)));
         z.addView(t, br ? ui.rand(ui.lp(0, -2, 1), 14, 0, 0, 0) : ui.lp(-2, -2));
         z.setSelected(an); z.setContentDescription(SEITEN[i][1]);
@@ -351,6 +352,37 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
         }
     }
 
+    // ---------- Signatur ----------
+    private void signatur() {
+        LinearLayout k = karte("Deine Signatur", "Dein Name kommt unsichtbar in jedes Bild, das du exportierst oder teilst. Zusätzlich steht er lesbar in den Bildeigenschaften.");
+        EditText e = ui.eingabe(Signatur.name(this), "Name oder Künstlername");
+        e.setSingleLine(true); e.setSelectAllOnFocus(false);
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        e.setFilters(new android.text.InputFilter[]{(q, a, b, z, von, bis) -> {
+            int frei = Wasserzeichen.NAME - Signatur.utf(z.subSequence(0, von).toString() + z.subSequence(bis, z.length())).length;
+            String n = q.subSequence(a, b).toString();
+            if (Signatur.utf(n).length <= frei) return null;
+            while (Signatur.utf(n).length > frei) n = n.substring(0, n.offsetByCodePoints(n.length(), -1));
+            return n;
+        }});
+        k.addView(e, ui.lp(-1, -2));
+        final TextView t = ui.text("", 13, Ui.LEISE);
+        k.addView(t, ui.rand(ui.lp(-1, -2), 0, 6, 0, 4));
+        final Runnable zeigen = () -> { String n = Signatur.name(this); t.setText(n.isEmpty() ? "Ohne Namen wird nichts eingebettet. Es passen 24 Zeichen, Umlaute zählen doppelt." : "In den Bildeigenschaften steht: " + new Signatur(n, null).rechte()); };
+        zeigen.run();
+        e.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int i, int j, int n) { }
+            @Override public void onTextChanged(CharSequence c, int i, int j, int n) { }
+            @Override public void afterTextChanged(android.text.Editable x) { Pen.sp(Einstellungen.this).edit().putString("sig.name", x.toString()).apply(); zeigen.run(); }
+        });
+        k.addView(ui.schalter("Beim Speichern einbetten", "Aus: Bilder werden ohne Namen gespeichert", Signatur.an(this), x -> Pen.sp(this).edit().putBoolean("sig.an", x).apply()));
+
+        k = karte("Bild prüfen", "Zeigt, ob in einer Bilddatei ein Wasserzeichen aus Farbnacht steckt und welcher Name darin steht.");
+        k.addView(ui.eintrag(R.drawable.ic_pruefen, "Datei prüfen", "PNG, JPG, WebP und andere", true, () -> startActivity(new Intent(this, Pruefen.class))));
+
+        absatz("Was das Zeichen aushält", "In unseren Tests übersteht es JPG, Verkleinern auf etwa ein Drittel, Zuschneiden und Drehen um 90 Grad. Damit sollte es auch Messenger und Bildschirmfotos aushalten. Starkes Packen kann den Namen unlesbar machen, vor allem bei fast leeren Blättern. Ein Foto vom Bildschirm oder ein Ausdruck reicht nicht.\n\nWer es gezielt entfernen will, kann das schaffen, und jeder kann in Farbnacht jeden Namen eintragen. Das Zeichen ist deshalb ein guter Hinweis auf dich, aber kein Beweis vor Gericht.");
+    }
+
     // ---------- Updates ----------
     private void updates() {
         l.addView(Update.karte(this, ui), ui.rand(ui.lp(-1, -2), 0, 0, 0, 12));
@@ -380,7 +412,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
             try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Update.REPO))); } catch (ActivityNotFoundException e) { ui.toast("Kein Browser gefunden."); }
         }));
         absatz("Impressum", "Daniel Hartmann\ntafkardarso(at)web.de");
-        absatz("Datenschutz", "Bilder, Farben und Stift-Einstellungen liegen nur auf diesem Gerät und werden nicht übertragen.\n\nFür Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten.\n\nIdeen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar.\n\nBeim Deinstallieren werden deine Bilder in Farbnacht gelöscht, exportierte Dateien bleiben erhalten.");
+        absatz("Datenschutz", "Bilder, Farben und Stift-Einstellungen liegen auf diesem Gerät. Farbnacht überträgt sie nur, wenn du es auslöst.\n\nTrägst du eine Signatur ein, stehen dein Name und das Datum in jedem Bild, das du exportierst oder teilst. Wer das Bild bekommt, kann beides auslesen.\n\nSicherst du ein Bild in Google Drive, übergibt Farbnacht die Datei über die Dateiauswahl von Android an die Drive-App, danach bei jedem Speichern dieses Bildes erneut. Die Drive-App lädt sie in dein Google-Konto (Google Ireland Limited, Irland). Farbnacht bekommt weder dein Passwort noch Zugriff auf andere Dateien. Unter „Speichern“ kannst du die Verbindung trennen, die Datei in Drive löschst du dort selbst.\n\nFür Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten.\n\nIdeen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar.\n\nBeim Deinstallieren werden deine Bilder in Farbnacht gelöscht, exportierte Dateien und Kopien in Google Drive bleiben erhalten.");
         absatz("Schriften", "Exo 2, IBM Plex Sans und Sedgwick Ave Display, alle unter der SIL Open Font License 1.1.");
     }
 

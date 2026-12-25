@@ -39,7 +39,8 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     private final Map<String, Bitmap> proben = new HashMap<>();
     private final Map<String, View> marken = new HashMap<>();
     List<Integer> zuletzt = new ArrayList<>();
-    private static final int BILD = 1, SPEICHERN = 2;
+    private static final int BILD = 1, SPEICHERN = 2, DRIVE = 3;
+    private boolean driveDannZu;
 
     boolean breit() { Configuration c = getResources().getConfiguration(); return c.screenWidthDp >= 720 && c.screenHeightDp >= 480; }
 
@@ -60,6 +61,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         lw.radierer = finde("radierer");
         kurse = new Kurse(this);
         if (b != null && b.getString("exFmt") != null) { exFmt = Export.Fmt.valueOf(b.getString("exFmt")); exPapier = b.getBoolean("exPapier"); }
+        driveDannZu = b != null && b.getBoolean("driveDannZu");
         bauen();
         final String id = b != null && b.getString("id") != null ? b.getString("id") : getIntent().getStringExtra("id");
         final int kurs = b == null ? getIntent().getIntExtra("kurs", -1) : -1;
@@ -676,7 +678,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     void galerie(boolean papier, boolean teilen) {
         ui.toast("Wird gespeichert …");
         final Doc g = d.schnappschuss(true); // weitermalen, waehrend gespeichert wird
-        final String n = dateiname();
+        final String n = dateiname(); final Signatur sig = Signatur.laden(this, d.titel);
         Store.HG.execute(() -> {
             Uri u = null;
             try {
@@ -685,7 +687,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
                 v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Farbnacht"); v.put(MediaStore.Images.Media.IS_PENDING, 1);
                 u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                 if (u == null) throw new IOException("Galerie nicht erreichbar");
-                try (OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) throw new IOException("Galerie nicht erreichbar"); Export.schreiben(g, Export.Fmt.PNG, papier, o); }
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) throw new IOException("Galerie nicht erreichbar"); Export.schreiben(g, Export.Fmt.PNG, papier, sig, o); }
                 v.clear(); v.put(MediaStore.Images.Media.IS_PENDING, 0);
                 getContentResolver().update(u, v, null, null);
                 final Uri z = u;
@@ -707,22 +709,61 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         // Android hatte die App waehrend der Auswahl beendet: erst laden, dann weitermachen
         if (d == null) { spaeter = () -> onActivityResult(rq, rs, i); return; }
         final Uri u = i.getData();
+        if (rq == DRIVE) { driveVerbinden(u); return; }
         if (rq == BILD) Store.HG.execute(() -> {
             try { Bitmap b = bild(ImageDecoder.createSource(getContentResolver(), u), Math.max(d.w, d.h)); runOnUiThread(() -> einsetzen("Bild", b)); }
             catch (IOException | RuntimeException | OutOfMemoryError e) { runOnUiThread(() -> hinweis("Bild konnte nicht geladen werden.")); }
         });
         if (rq == SPEICHERN && exFmt != null) {
             ui.toast("Wird gespeichert …");
-            final Doc g = d.schnappschuss(true); final Export.Fmt f = exFmt; final boolean p = exPapier;
+            final Doc g = d.schnappschuss(true); final Export.Fmt f = exFmt; final boolean p = exPapier; final Signatur sig = Signatur.laden(this, d.titel);
             Store.HG.execute(() -> {
                 try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
                     if (o == null) throw new IOException("Ziel nicht beschreibbar");
-                    Export.schreiben(g, f, p, o);
+                    Export.schreiben(g, f, p, sig, o);
                     runOnUiThread(() -> { ui.toast(f.name + " gespeichert"); ereignis("export"); });
                 } catch (IOException | RuntimeException | OutOfMemoryError e) { runOnUiThread(() -> hinweis("Speichern fehlgeschlagen: " + e.getMessage())); }
                 finally { g.freigeben(); }
             });
         }
+    }
+
+    // ---------- Google Drive ----------
+    /** Platz fuer dieses Bild in Drive waehlen. */
+    void driveWaehlen(boolean dannZu) {
+        sichern();
+        if (d.id == null) { hinweis("Male zuerst etwas, dann kommt das Bild in Google Drive."); return; }
+        driveDannZu = dannZu;
+        try { startActivityForResult(Drive.auswahl(dateiname()), DRIVE); }
+        catch (ActivityNotFoundException e) { driveDannZu = false; hinweis("Auf diesem Gerät fehlt eine Dateiauswahl."); }
+    }
+
+    private void driveVerbinden(Uri u) {
+        final String id = d.id;
+        final Context c = getApplicationContext();
+        Drive.verbinden(this, id, u);
+        ui.toast("Wird gesichert …");
+        // Erst muss das laufende Speichern auf dem Geraet fertig sein
+        Store.HG.execute(() -> Drive.hoch(c, id, x -> {
+            Toast.makeText(c, x == null ? "Gesichert: " + Drive.ort(u) : "Sicherung fehlgeschlagen: " + x + " Das Bild liegt weiter auf diesem Gerät.", x == null ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+            if (!isDestroyed() && "export".equals(offen)) tafelNeu();
+        }));
+        ereignis("export");
+        if (driveDannZu) { driveDannZu = false; finish(); }
+    }
+
+    /** Fragt beim ersten Verlassen eines Bildes, ob es nach Drive soll. */
+    private boolean driveFragen() {
+        if (d == null || laedt) return false;
+        sichern();
+        if (d.id == null || getIntent().getIntExtra("kurs", -1) >= 0 || !Drive.fragen(this, d.id)) return false;
+        final android.app.Dialog[] f = new android.app.Dialog[1];
+        LinearLayout v = ui.spalte();
+        v.addView(ui.text("Wähle einmal den Ordner. Danach hält Farbnacht die Datei in Drive bei jedem Speichern aktuell, mit allen Ebenen.", 15, Ui.LEISE), ui.rand(ui.lp(-1, -2), 0, 0, 0, 14));
+        v.addView(ui.knopf("In Google Drive sichern", true, () -> { f[0].dismiss(); driveWaehlen(true); }), ui.rand(ui.lp(-1, -2), 0, 0, 0, 8));
+        v.addView(ui.knopf("Nur auf diesem Gerät", false, () -> { f[0].dismiss(); Drive.nurHier(this, d.id); finish(); }));
+        f[0] = ui.dialog("Wohin mit deinem Bild?", v, null, null, "Weitermalen");
+        return true;
     }
 
     void sichern() {
@@ -737,15 +778,15 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         final Doc o = d, g = d.schnappschuss(false);
         final Context c = getApplicationContext();
         Store.HG.execute(() -> {
-            try { Store.sichern(c, g); }
+            try { Store.sichern(c, g); Drive.hoch(c, g.id, null); }
             catch (IOException | RuntimeException | OutOfMemoryError e) { o.geaendert = true; new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, "Speichern fehlgeschlagen: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
             finally { g.freigeben(); }
         });
     }
 
     @Override protected void onPause() { super.onPause(); SpaceMouse.aus(this); sichern(); }
-    @Override protected void onResume() { super.onResume(); SpaceMouse.an(this, this); pen = Pen.laden(this); lw.pen = pen; if (gebaut != Optik.stand) neuAussehen(); if (druckAnzeige != null) druckText(); }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); sichern(); if (d != null) b.putString("id", d.id); if (exFmt != null) { b.putString("exFmt", exFmt.name()); b.putBoolean("exPapier", exPapier); } }
+    @Override protected void onResume() { super.onResume(); SpaceMouse.an(this, this); pen = Pen.laden(this); lw.pen = pen; if (gebaut != Optik.stand) neuAussehen(); else if ("export".equals(offen)) tafelNeu(); if (druckAnzeige != null) druckText(); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); sichern(); if (d != null) b.putString("id", d.id); if (exFmt != null) { b.putString("exFmt", exFmt.name()); b.putBoolean("exPapier", exPapier); } b.putBoolean("driveDannZu", driveDannZu); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); ohneFokus = !f; if (f) ui.vollbild(wurzel, true); }
 
@@ -753,6 +794,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         if (offen != null) { schliessen(); return; }
         if (frei) { freieLeinwand(false); return; }
         if (lw.trafo != null) { lw.trafo.verwerfen(); waehle(lw.pinsel); zustand(); return; }
+        if (driveFragen()) return;
         finish();
     }
 

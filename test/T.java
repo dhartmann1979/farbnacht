@@ -10,7 +10,7 @@ public class T {
     static long t = 1000;
     /** Startet alle Tests oder nur die genannten: tools/testen.sh g_update h_idee */
     public static void main(String[] a) {
-        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Maus.class);
+        org.junit.runner.Request r = org.junit.runner.Request.classes(T.class, Kern.class, Buch.class, Siegel.class, Maus.class);
         if (a.length > 0) r = r.filterWith(new org.junit.runner.manipulation.Filter() {
             @Override public boolean shouldRun(Description d) { return d.isSuite() || Arrays.asList(a).contains(d.getMethodName()); }
             @Override public String describe() { return String.join(", ", a); }
@@ -114,7 +114,10 @@ public class T {
 
     @Test public void c_galerie() throws Exception {
         ActivityController<Galerie> c = Robolectric.buildActivity(Galerie.class); c.setup(); Galerie g = c.get(); idle(); shot(g, "20-galerie");
-        Dialog d = ShadowDialog.getLatestDialog(); assertNotNull(d); tipp2(d, "Stift einrichten"); assertEquals(Kalibrierung.class.getName(), Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
+        Dialog d = ShadowDialog.getLatestDialog(); assertNotNull(d); tipp2(d, "Stift einrichten");
+        Set<String> auf = new HashSet<>(); for (int i = 0; i < 2; i++) auf.add(Shadows.shadowOf(g).getNextStartedActivity().getComponent().getClassName());
+        assertEquals(new HashSet<>(Arrays.asList(Einstellungen.class.getName(), Kalibrierung.class.getName())), auf);
+        for (String n : new String[]{"Stift einrichten", "Stift feinabstimmen"}) assertNull(finde(g.getWindow().getDecorView(), n));
         tipp(g, "Neues Bild"); d = ShadowDialog.getLatestDialog(); View v = d.getWindow().getDecorView(); idle(); Bitmap b = Px.neu(Math.max(1, v.getWidth()), Math.max(1, v.getHeight())); v.draw(new Canvas(b)); try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/21-neu.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
     @Before public void ohneNetz() { Update.quelle = "http://127.0.0.1:1/"; Update.da = null; Update.lauf = Update.fehler = null; }
@@ -162,6 +165,43 @@ public class T {
         assertEquals("/dhartmann1979/farbnacht/issues/new", u.getPath()); assertEquals("fehler.yml", u.getQueryParameter("template")); assertEquals("Eigene Pinsel & Farben speichern", u.getQueryParameter("title")); assertEquals("Dann muss ich sie nicht\njedes Mal neu einstellen.", u.getQueryParameter("beschreibung")); assertTrue(u.getQueryParameter("geraet").startsWith("Farbnacht "));
         assertEquals("", Pen.sp(g).getString("idee.titel", ""));
         tipp(g, "Updates"); bild(ShadowDialog.getLatestDialog(), "62-updates");
+    }
+    /** Nimmt wie Drive nur bestimmte Schreibmodi an und faellt auf Wunsch aus. */
+    public static class Ablage extends ContentProvider {
+        static File ziel; static boolean aus; static List<String> modi = new ArrayList<>();
+        @Override public boolean onCreate() { return true; }
+        @Override public android.os.ParcelFileDescriptor openFile(android.net.Uri u, String m) throws FileNotFoundException { modi.add(m); if (aus || m.equals("wt")) throw new FileNotFoundException("nein"); return android.os.ParcelFileDescriptor.open(ziel, android.os.ParcelFileDescriptor.parseMode(m)); }
+        @Override public android.database.Cursor query(android.net.Uri u, String[] p, String s, String[] a, String o) { return null; }
+        @Override public String getType(android.net.Uri u) { return Drive.MIME; }
+        @Override public android.net.Uri insert(android.net.Uri u, ContentValues v) { return null; }
+        @Override public int delete(android.net.Uri u, String s, String[] a) { return 0; }
+        @Override public int update(android.net.Uri u, ContentValues v, String s, String[] a) { return 0; }
+    }
+
+    @Test public void l_drive() throws Exception {
+        Context app = org.robolectric.RuntimeEnvironment.getApplication(); Pen.sp(app).edit().putBoolean("begruesst", true).commit();
+        Ablage.ziel = File.createTempFile("drive", ".ora"); Ablage.aus = false; Ablage.modi.clear();
+        Robolectric.setupContentProvider(Ablage.class, Drive.PAKET + ".storage"); android.net.Uri u = android.net.Uri.parse("content://" + Drive.PAKET + ".storage/document/1");
+        // Ohne Drive-App fragt niemand
+        Studio s = studio(new Intent()); s.waehle(s.finde("tusche")); strich(s.lw, linie(500, 500, 1500, 700, .3f, 1), 30, 0, 0); s.onBackPressed(); assertTrue(s.isFinishing());
+        android.content.pm.PackageInfo pi = new android.content.pm.PackageInfo(); pi.packageName = Drive.PAKET; Shadows.shadowOf(app.getPackageManager()).installPackage(pi);
+        // Unberuehrtes Blatt: keine Frage
+        s = studio(new Intent()); s.onBackPressed(); assertTrue(s.isFinishing());
+        s = studio(new Intent().putExtra("titel", "Hafen")); s.waehle(s.finde("tusche")); strich(s.lw, linie(500, 500, 1500, 700, .3f, 1), 30, 0, 0); s.onBackPressed(); assertFalse(s.isFinishing());
+        Dialog d = ShadowDialog.getLatestDialog(); bild(d, "65-drive-frage"); tipp2(d, "In Google Drive sichern"); ShadowActivity.IntentForResult f = Shadows.shadowOf(s).getNextStartedActivityForResult();
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, f.intent.getAction()); assertEquals("Hafen.ora", f.intent.getStringExtra(Intent.EXTRA_TITLE));
+        // Abbrechen laesst das Bild offen, beim zweiten Mal klappt es
+        Shadows.shadowOf(s).receiveResult(f.intent, Activity.RESULT_CANCELED, null); assertFalse(s.isFinishing()); final String id = s.d.id; assertNull(Drive.ziel(s, id));
+        s.onBackPressed(); tipp2(ShadowDialog.getLatestDialog(), "In Google Drive sichern"); f = Shadows.shadowOf(s).getNextStartedActivityForResult(); Shadows.shadowOf(s).receiveResult(f.intent, Activity.RESULT_OK, new Intent().setData(u)); assertTrue(s.isFinishing());
+        warte(() -> Drive.aktuell(app, id)); assertEquals(Arrays.asList("wt", "rwt"), Ablage.modi); assertArrayEquals(java.nio.file.Files.readAllBytes(Store.datei(app, id).toPath()), java.nio.file.Files.readAllBytes(Ablage.ziel.toPath()));
+        assertEquals(1, app.getContentResolver().getPersistedUriPermissions().size());
+        // Weitermalen ohne Internet: Drive bleibt ausstehend und wird auf der Startseite nachgeholt
+        final Studio z = studio(new Intent().putExtra("id", id)); warte(() -> z.d != null); Ablage.aus = true; Thread.sleep(20); z.waehle(z.finde("tusche")); strich(z.lw, linie(500, 900, 1500, 1100, .3f, 1), 30, 0, 0); Ablage.modi.clear(); z.tafel("export"); shot(z, "66-drive-offen"); tipp(z, "Jetzt sichern: Google Drive"); warte(() -> Ablage.modi.size() >= 3); assertFalse(Drive.aktuell(app, id));
+        z.onBackPressed(); z.onBackPressed(); assertTrue("fragt nicht noch einmal", z.isFinishing());
+        Ablage.aus = false; Galerie g = Robolectric.buildActivity(Galerie.class).setup().get(); warte(() -> Drive.aktuell(app, id)); assertArrayEquals(java.nio.file.Files.readAllBytes(Store.datei(app, id).toPath()), java.nio.file.Files.readAllBytes(Ablage.ziel.toPath())); assertTrue(Store.laden(Ablage.ziel).ebenen.size() > 0); shot(g, "67-drive-galerie");
+        final Studio y = studio(new Intent().putExtra("id", id)); warte(() -> y.d != null); y.tafel("export"); shot(y, "68-drive-gesichert"); tipp(y, "Trennen"); assertNull(Drive.ziel(app, id)); assertTrue(app.getContentResolver().getPersistedUriPermissions().isEmpty()); assertTrue(Ablage.ziel.length() > 0); y.onBackPressed(); y.onBackPressed(); assertTrue(y.isFinishing());
+        // Loeschen vergisst alles
+        Drive.verbinden(app, id, u); Store.loeschen(app, id); assertNull(Drive.ziel(app, id));
     }
     static void felder(View v, List<EditText> l) { if (v instanceof EditText) l.add((EditText) v); if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) felder(((ViewGroup) v).getChildAt(i), l); }
 

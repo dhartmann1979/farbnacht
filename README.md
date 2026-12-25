@@ -13,7 +13,9 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Stift:** 4096 Druckstufen, Neigung, Tasten, Handballenerkennung
 - **3D-Maus:** SpaceMouse zum Verschieben, Zoomen und Drehen, mit frei belegbaren Tasten
 - **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne
+- **Google Drive:** einmal je Bild den Ordner wählen, danach hält Farbnacht die Datei mit allen Ebenen aktuell
 - **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
+- **Signatur:** dein Name als unsichtbares Wasserzeichen und in den Bildeigenschaften, mit Prüfung für Bilddateien
 
 ![Aquarell](docs/aquarell.png)
 
@@ -30,6 +32,13 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 **Gesten:** zwei Finger tippen macht rückgängig, drei wiederholen, vier zeigen nur die Leinwand. Finger halten nimmt eine Farbe auf. Stift am Strichende stillhalten zieht den Strich gerade.
 
 **Tastatur:** Strg+Z, Strg+Y, B Pinsel, E Radierer, [ und ] Pinselgröße, Tabulator nur Leinwand.
+
+## Google Drive
+![Speichern in Google Drive](docs/drive.png)
+
+Beim ersten Verlassen eines neuen Bildes fragt Farbnacht nach dem Platz in Drive. Danach wird die ORA-Datei dort bei jedem Speichern neu geschrieben. Das Original bleibt auf dem Gerät. Was ohne Verbindung liegen bleibt, holt die Startseite nach.
+
+Das läuft über die Dateiauswahl von Android und die Drive-App, ohne eigene Anmeldung und ohne Zugangsdaten. Deshalb wird jedes Bild einmal von Hand zugeordnet. Den Code dazu enthält `Drive.java`.
 
 ## Einstellungen
 ![Optik](docs/optik.png)
@@ -61,6 +70,20 @@ Eine SpaceMouse von 3Dconnexion verschiebt, zoomt und dreht das Blatt. Die linke
 
 Der Code liegt in `SpaceMouse.java`, die Tests in `test/Maus.java`. Welche Modelle Android beim Einstecken anbietet, steht in `app/src/main/res/xml/spacemouse.xml`.
 
+## Signatur und Wasserzeichen
+| Name eintragen | Bild prüfen |
+|---|---|
+| ![Signatur](docs/signatur.png) | ![Prüfung](docs/pruefen.png) |
+
+Wer unter *Einstellungen → Signatur* einen Namen einträgt, findet ihn in jedem exportierten Bild an zwei Stellen: unsichtbar in den Pixeln (Steganographie) und lesbar in den Bildeigenschaften (Exif, XMP und die Felder des jeweiligen Formats).
+
+- **Aufbau:** Ein Muster aus 128 × 128 Feldern zu 2 × 2 Pixeln wiederholt sich über das Bild und ändert die Helligkeit um höchstens 3 von 255 Stufen. Ein Drittel der Felder ist ein Suchmuster, der Rest trägt Name (24 Bytes) und Datum mit Faltungscode und CRC-32. Der Code steht in `Wasserzeichen.java`.
+- **Übersteht laut Tests:** JPG bis Qualität 60, Verkleinern auf 35 %, Vergrößern, Ausschnitte, Drehen um 90 Grad, ein zweites Zeichen darüber. `test/Siegel.java` prüft das bei jedem Bau.
+- **Übersteht nicht:** schräges Drehen, Verzerren, Abfotografieren, Ausdrucken. Starkes WebP macht den Namen auf fast leeren Blättern unlesbar.
+- **Grenze:** ein Hinweis, kein Beweis. Der Code ist offen, jeder kann jeden Namen eintragen oder ein Zeichen gezielt entfernen.
+
+Die Zahlenfolgen in `Wasserzeichen.java` dürfen sich nie ändern, sonst lassen sich ältere Bilder nicht mehr prüfen.
+
 ## Handbuch
 Das [Handbuch](app/src/main/assets/handbuch/README.md) erklärt alle Funktionen mit Anleitungen und Bildern. In der App liegt es unter „Hilfe“: auf der Startseite oben rechts und im Atelier über das Menü. Dort ist es ohne Internet lesbar.
 
@@ -88,7 +111,7 @@ Der Play Store ist nicht beteiligt. Play Protect gehört zu Android und kann von
 Die Glühbirne auf der Startseite und im Studio nimmt Wünsche und Fehler auf. „Auf GitHub öffnen“ zeigt den ausgefüllten Eintrag im Browser, dort wird er abgeschickt. Nötig ist ein GitHub-Konto. Entwürfe bleiben in der App gespeichert.
 
 ## Stift einrichten
-Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Später erreichst du ihn über das Druckfeld oben im Atelier oder unter *Einstellungen → Stift*.
+Beim ersten Start „Stift einrichten“ wählen. Der Assistent misst leichten, normalen und kräftigen Druck, Genauigkeit und Neigung. Danach liegt alles zum Stift an einem Ort: *Einstellungen → Stift*. Das Druckfeld oben im Atelier führt ebenfalls dorthin.
 
 ![Kalibrierung](docs/kalibrierung.png)
 

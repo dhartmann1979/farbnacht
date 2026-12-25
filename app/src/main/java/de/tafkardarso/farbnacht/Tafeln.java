@@ -430,8 +430,6 @@ final class Tafeln {
         dazu(ui.text("Halte den Stift am Ende eines Strichs kurz still. Der Strich wird gerade und du kannst das Ende noch ziehen.", 14, Ui.LEISE));
         kopf("Formen");
         dazu(ui.eintrag(R.drawable.ic_form, "Linie, Rechteck, Ellipse", "Aufziehen mit dem aktuellen Pinsel", false, () -> { s.schliessen(); s.nimm(CanvasView.Werkzeug.FORM); }));
-        kopf("Stift und Finger");
-        dazu(ui.eintrag(R.drawable.ic_stift, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen, Finger", true, () -> s.einstellungen("stift")));
         return "Hilfen";
     }
 
@@ -460,9 +458,33 @@ final class Tafeln {
     // ---------- Export ----------
     private static boolean papier = true;
 
+    /** Sicherung mit allen Ebenen in Google Drive. */
+    private void drive() {
+        final String id = s.d.id;
+        final android.net.Uri u = Drive.ziel(s, id);
+        kopf("Google Drive");
+        if (u == null) {
+            dazu(ui.knopf("In Google Drive sichern", true, () -> s.driveWaehlen(false)));
+            dazu(ui.text("Mit allen Ebenen. Wähle einmal den Ordner, danach bleibt die Datei bei jedem Speichern aktuell.", 13, Ui.LEISE));
+        } else {
+            boolean neu = Drive.aktuell(s, id) && !s.d.geaendert;
+            dazu(ui.eintrag(neu ? R.drawable.ic_haken : R.drawable.ic_wolke, neu ? "Gesichert: " + Drive.ort(u) : "Jetzt sichern: " + Drive.ort(u), neu ? "Bleibt bei jedem Speichern aktuell" : "Sonst automatisch, wenn du das Bild verlässt", false, () -> {
+                s.sichern();
+                Store.HG.execute(() -> Drive.hoch(s, id, x -> { if (s.isDestroyed()) return; s.hinweis(x == null ? "Gesichert: " + Drive.ort(u) : "Sicherung fehlgeschlagen: " + x + " Wähle den Ort bei Bedarf neu."); if ("export".equals(s.offen)) s.tafelNeu(); }));
+            }));
+            dazu(ui.raster(2, ui.knopf("Ort neu wählen", false, () -> s.driveWaehlen(false)), ui.knopf("Trennen", false, () -> { Drive.loesen(s, id); Drive.nurHier(s, id); s.tafelNeu(); })));
+        }
+        dazu(ui.schalter("Bei neuen Bildern nachfragen", "Beim ersten Verlassen den Platz in Drive wählen", Drive.bevorzugt(s), v -> Pen.sp(s).edit().putBoolean("drive.an", v).apply()));
+    }
+
     private String export() {
+        drive();
+        kopf("Als Bild");
         dazu(ui.schalter("Papier mitspeichern", "Aus: Hintergrund bleibt durchsichtig", papier, v -> papier = v));
-        dazu(ui.raster(2, ui.knopf("In die Galerie", true, () -> s.galerie(papier, false)), ui.knopf("Teilen", false, () -> s.galerie(papier, true))));
+        String sig = Signatur.name(s);
+        if (sig.isEmpty()) dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur einrichten", "Dein Name als unsichtbares Wasserzeichen", true, () -> s.einstellungen("signatur")));
+        else dazu(ui.schalter("Mit Signatur", sig + ", unsichtbar im Bild", Signatur.an(s), v -> Pen.sp(s).edit().putBoolean("sig.an", v).apply()));
+        dazu(ui.raster(2, ui.knopf("In die Galerie", false, () -> s.galerie(papier, false)), ui.knopf("Teilen", false, () -> s.galerie(papier, true))));
         gruppe("Zum Zeigen", Export.Fmt.PNG, Export.Fmt.JPG, Export.Fmt.WEBP, Export.Fmt.GIF);
         gruppe("Zum Weiterarbeiten", Export.Fmt.PSD, Export.Fmt.ORA, Export.Fmt.SVG);
         gruppe("Zum Drucken und Archivieren", Export.Fmt.PDF, Export.Fmt.TIFF, Export.Fmt.BMP);
@@ -494,7 +516,6 @@ final class Tafeln {
         kopf("Gesten");
         String[][] g = {{"1 Finger", "Verschieben, sobald ein Stift erkannt ist"}, {"2 Finger", "Verschieben, zoomen, drehen"}, {"2 Finger tippen", "Rückgängig"}, {"3 Finger tippen", "Wiederholen"}, {"4 Finger tippen", "Nur Leinwand"}, {"Finger halten", "Pipette"}, {"Stift stillhalten", "Strich wird gerade"}};
         for (String[] x : g) { LinearLayout z = ui.zeile(); z.addView(ui.fett(x[0], 14, Ui.EIS), ui.lp(128, -2)); z.addView(ui.text(x[1], 14, Ui.LEISE), ui.lp(0, -2, 1)); dazu(z); }
-        dazu(ui.knopf("Stift-Assistent öffnen", true, () -> s.startActivity(new Intent(s, Kalibrierung.class))));
         return "Hilfe";
     }
 
@@ -511,6 +532,7 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_optik, "Optik und Bedienung", "Farbwelt, Größe, Schnellzugriff", true, () -> s.einstellungen("optik")));
         dazu(ui.eintrag(R.drawable.ic_stufen, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen", true, () -> s.einstellungen("stift")));
         dazu(ui.eintrag(R.drawable.ic_spacemouse, "3D-Maus", "SpaceMouse: Tasten und Tempo", true, () -> s.einstellungen("maus")));
+        dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur und Wasserzeichen", "Name einbetten, Bilder prüfen", true, () -> s.einstellungen("signatur")));
         kopf("Farbnacht");
         dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Handbuch, Kurse und Gesten", true, () -> s.tafel("lernen")));
         dazu(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", null, false, () -> Idee.zeigen(s, ui)));

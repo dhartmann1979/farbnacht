@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.tafkardarso.farbnacht" android:versionCode="7" android:versionName="1.4.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.tafkardarso.farbnacht" android:versionCode="8" android:versionName="1.5.0">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <!-- Updates aus den GitHub-Releases -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -14,6 +14,8 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
+    <!-- Nur um zu sehen, ob Google Drive installiert ist -->
+    <queries><package android:name="com.google.android.apps.docs" /></queries>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/Nacht" android:largeHeap="true"
         android:allowBackup="true" android:hardwareAccelerated="true" android:resizeableActivity="true">

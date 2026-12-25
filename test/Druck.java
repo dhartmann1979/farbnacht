@@ -154,6 +154,15 @@ public class Druck {
         q = T.studio(new Intent()); q.tafel("mehr"); T.tipp(q, "Handbuch"); assertEquals(Hilfe.class.getName(), Shadows.shadowOf(q).getNextStartedActivity().getComponent().getClassName());
     }
 
+    /** Auch der Weg ueber das Menue verlaesst das Bild, also erst nach Drive fragen und dann weitermachen. */
+    @Test public void neuNachDrive() throws Exception {
+        Context app = RuntimeEnvironment.getApplication(); android.content.pm.PackageInfo pi = new android.content.pm.PackageInfo(); pi.packageName = Drive.PAKET; Shadows.shadowOf(app.getPackageManager()).installPackage(pi);
+        Studio s = T.studio(new Intent()); s.waehle(s.finde("tusche")); T.strich(s.lw, T.linie(500, 500, 1500, 700, .3f, 1), 30, 0, 0); s.tafel("mehr"); T.tipp(s, "Neues Bild"); T.tipp2(ShadowDialog.getLatestDialog(), "Nur auf diesem Gerät"); assertFalse(s.isFinishing());
+        T.tipp2(ShadowDialog.getLatestDialog(), "A5 hoch\n1748 × 2480"); assertEquals(1748, Shadows.shadowOf(s).getNextStartedActivity().getIntExtra("w", 0)); assertTrue(s.isFinishing());
+        s = T.studio(new Intent()); s.waehle(s.finde("tusche")); T.strich(s.lw, T.linie(500, 500, 1500, 700, .3f, 1), 30, 0, 0); s.tafel("mehr"); T.tipp(s, "Bild öffnen"); T.tipp2(ShadowDialog.getLatestDialog(), "In Google Drive sichern"); ShadowActivity.IntentForResult f = Shadows.shadowOf(s).getNextStartedActivityForResult(); assertEquals(Intent.ACTION_CREATE_DOCUMENT, f.intent.getAction());
+        Shadows.shadowOf(s).receiveResult(f.intent, Activity.RESULT_OK, new Intent().setData(android.net.Uri.parse("content://x/y"))); assertFalse(s.isFinishing()); assertEquals(Intent.ACTION_OPEN_DOCUMENT, Shadows.shadowOf(s).getNextStartedActivityForResult().intent.getAction());
+    }
+
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi") public void handy() throws Exception {
         Studio s = T.studio(new Intent().putExtra("w", 640).putExtra("h", 480)); s.waehle(s.finde("tusche")); T.strich(s.lw, T.linie(300, 900, 900, 1200, .5f, .9f), 60, 0, 0); Drucken d = menue(s); assertEquals(Neu.Papier.ETIKETT, d.papier); assertEquals(40, d.etB); T.shot(d, "106-handy-etikett"); T.tipp(d, "Drucker"); T.shot(d, "107-handy-drucker");
     }

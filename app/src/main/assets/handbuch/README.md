@@ -338,7 +338,23 @@ Das Spiegel-Symbol im Kopf öffnet die Tafel „Hilfen“. Dort schaltest du die
 
 Farbnacht sichert dein Bild mit allen Ebenen, sobald du es verlässt oder die App wechselst. Du findest es auf der Startseite wieder.
 
+### In Google Drive sichern
+
+1. Verlässt du ein neues Bild zum ersten Mal, fragt Farbnacht, wohin damit. Tippe auf **In Google Drive sichern**.
+2. Die Dateiauswahl von Android öffnet sich. Wähle links im Menü **Drive**, dann den Ordner, und tippe auf **Speichern**.
+3. Fertig. Ab jetzt schreibt Farbnacht diese Datei bei jedem Speichern neu, mit allen Ebenen.
+
+Auf der Startseite steht „Drive“ unter dem Bild. „Drive ausstehend“ heißt: Die Datei in Drive ist noch nicht auf dem neuesten Stand. Farbnacht versucht es beim nächsten Öffnen der Startseite erneut. Hochgeladen wird die Datei von der Drive-App, sobald Internet da ist.
+
+- Den Knopf findest du jederzeit oben in der Tafel „Speichern“. Dort sicherst du sofort, wählst den Ort neu oder trennst die Verbindung.
+- **Bei neuen Bildern nachfragen** schaltest du dort aus, wenn du lieber selbst entscheidest.
+- Ein Bild in Farbnacht zu löschen, löscht die Datei in Drive nicht.
+- Auf einem neuen Gerät holst du das Bild mit **Datei öffnen** aus Drive zurück. Es ist dann ein eigenes Bild und bekommt auf Wunsch eine neue Datei.
+
+### Als Bild speichern
+
 - **In die Galerie** legt ein PNG im Ordner Bilder/Farbnacht ab.
+- **Ein Format aus der Liste** öffnet die Dateiauswahl. Auch dort kannst du Drive als Ziel nehmen.
 - **Teilen** schickt das Bild an eine andere App.
 - **Drucken** öffnet das Druckmenü, siehe Kapitel „Drucken“.
 - **Papier mitspeichern** ausschalten, wenn der Hintergrund durchsichtig sein soll. JPG, BMP und PDF können das nicht.
@@ -356,7 +372,7 @@ Farbnacht sichert dein Bild mit allen Ebenen, sobald du es verlässt oder die Ap
 | BMP | Für ältere Programme |
 | GIF | Für Webseiten, nur 256 Farben |
 
-**Wichtig:** Deine Bilder liegen nur auf diesem Gerät. Löschst du die App, sind sie weg. Sichere Bilder, die dir wichtig sind, zusätzlich als ORA-Datei. Farbnacht öffnet sie später mit allen Ebenen wieder.
+**Wichtig:** Bilder ohne Kopie in Drive liegen nur auf diesem Gerät. Löschst du die App, sind sie weg. Sichere Bilder, die dir wichtig sind, in Google Drive oder als ORA-Datei. Farbnacht öffnet sie später mit allen Ebenen wieder.
 
 ## Drucken
 
@@ -476,6 +492,12 @@ Du bist in „Nur Leinwand“. Tippe auf das Kreuz oben am Rand oder mit vier Fi
 ### Es lassen sich keine Ebenen mehr anlegen
 
 Der Speicher reicht bei dieser Bildgröße nicht für mehr. Vereine Ebenen, die fertig sind.
+
+### Die Sicherung in Google Drive klappt nicht
+
+- Prüfe, ob die Drive-App installiert und angemeldet ist.
+- Fehlt Drive in der Dateiauswahl, öffne die Drive-App einmal und versuche es noch einmal.
+- Bleibt ein Bild lange auf „ausstehend“, tippe in der Tafel „Speichern“ auf **Ort neu wählen**. Dein Bild ist auf dem Gerät weiter vollständig.
 
 ### Das Update startet nicht
 

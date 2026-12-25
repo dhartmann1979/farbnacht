@@ -12,6 +12,7 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Ebenen:** 16 Füllmethoden, Schnittmaske, Transparenzsperre, Auswahl, Transformieren, Formen, Text, Symmetrie
 - **Stift:** 4096 Druckstufen, Neigung, Tasten, Handballenerkennung
 - **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne
+- **Google Drive:** einmal je Bild den Ordner wählen, danach hält Farbnacht die Datei mit allen Ebenen aktuell
 - **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
 - **Drucken:** auf A4, A5, A6 und 10 × 15 über Android, auf Bon- und Etikettendrucker direkt über Bluetooth LE
 
@@ -43,6 +44,13 @@ Im Atelier unter *Menü → Drucken*. Links steht die Vorschau, rechts Papier un
 ![Etikett auf dem Thermodrucker](docs/drucken-thermo.png)
 
 Die Protokolle stützen sich auf die öffentliche Dokumentation von [Cat-Printer](https://github.com/NaitLee/Cat-Printer), [catprinter](https://github.com/rbaron/catprinter), [phomemo-tools](https://github.com/vivier/phomemo-tools) und [niimbluelib](https://github.com/MultiMote/niimbluelib).
+
+## Google Drive
+![Speichern in Google Drive](docs/drive.png)
+
+Beim ersten Verlassen eines neuen Bildes fragt Farbnacht nach dem Platz in Drive. Danach wird die ORA-Datei dort bei jedem Speichern neu geschrieben. Das Original bleibt auf dem Gerät. Was ohne Verbindung liegen bleibt, holt die Startseite nach.
+
+Das läuft über die Dateiauswahl von Android und die Drive-App, ohne eigene Anmeldung und ohne Zugangsdaten. Deshalb wird jedes Bild einmal von Hand zugeordnet. Den Code dazu enthält `Drive.java`.
 
 ## Einstellungen
 ![Optik](docs/optik.png)

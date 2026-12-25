@@ -1,6 +1,6 @@
 package de.tafkardarso.farbnacht;
 
-import android.graphics.Bitmap;
+import android.graphics.*;
 
 /** Rohzugriff auf vormultiplizierte Pixel, ohne den verlustbehafteten Umweg ueber getPixels(). */
 final class Px {
@@ -23,6 +23,21 @@ final class Px {
     static int clamp(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 
     static Bitmap neu(int w, int h) { return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); }
+
+    /** Kleinstes Rechteck um alles, was nicht ganz durchsichtig ist. Leer, wenn da nichts ist. */
+    static Rect grenzen(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), l = w, t = -1, r = 0, u = 0;
+        int[] z = new int[w];
+        for (int y = 0; y < h; y++) {
+            b.getPixels(z, 0, w, 0, y, w, 1); // nur Deckung zaehlt; Px.get wuerde das evtl. gerade gespeicherte Bild umschalten
+            int a = 0, e = w;
+            while (a < w && z[a] >>> 24 == 0) a++;
+            if (a == w) continue;
+            while (z[e - 1] >>> 24 == 0) e--;
+            l = Math.min(l, a); r = Math.max(r, e); if (t < 0) t = y; u = y + 1;
+        }
+        return t < 0 ? new Rect() : new Rect(l, t, r, u);
+    }
 
     /** Kachelbares Papierkorn, 256x256, gleichmaessig ueber 0..1 verteilt. */
     static final float[] KORN = korn(7, 64, 5, 0.72f);

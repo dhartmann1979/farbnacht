@@ -67,8 +67,7 @@ final class Drive {
                     // Die Zeit vorher lesen: Kommt ein neuer Stand dazwischen, gilt die Kopie als veraltet und wird wiederholt.
                     final long stand = f.lastModified();
                     try (InputStream i = new FileInputStream(f); OutputStream o = oeffnen(c, u)) {
-                        byte[] p = new byte[1 << 16]; int n;
-                        while ((n = i.read(p)) > 0) o.write(p, 0, n);
+                        Strom.kopieren(i, o);
                     }
                     if (u.equals(ziel(c, id))) Pen.sp(c).edit().putLong("drive.stand." + id, stand).apply();
                 } catch (IOException | RuntimeException e) {
@@ -82,7 +81,7 @@ final class Drive {
     }
 
     /** Nicht jeder Speicher kennt jeden Schreibmodus, Drive lehnte „wt“ zeitweise ab. */
-    private static OutputStream oeffnen(Context c, Uri u) throws IOException {
+    static OutputStream oeffnen(Context c, Uri u) throws IOException {
         IOException fehler = null;
         for (String m : new String[]{"wt", "rwt", "w"}) {
             try {
@@ -96,6 +95,6 @@ final class Drive {
         throw fehler != null ? fehler : new FileNotFoundException("Speicherort antwortet nicht");
     }
 
-    /** Holt Sicherungen nach, die ohne Internet oder beim Beenden liegen geblieben sind. */
-    static void nachholen(Context c) { for (String id : Store.liste(c)) if (ziel(c, id) != null && !aktuell(c, id)) hoch(c, id, null); }
+    /** Holt Sicherungen nach, die ohne Internet oder beim Beenden liegen geblieben sind. fertig laeuft nach jeder. */
+    static void nachholen(Context c, Runnable fertig) { for (String id : Store.liste(c)) if (ziel(c, id) != null && !aktuell(c, id)) hoch(c, id, x -> fertig.run()); }
 }

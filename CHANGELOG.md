@@ -2,6 +2,26 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.8.1
+**Schneller**
+- Speichern, Laden und der Export mit vielen Ebenen nutzen jetzt mehrere Prozessorkerne. Am Rechner gemessen mit zwölf Ebenen: Speichern, Laden, PSD und SVG rund doppelt so schnell. Große Bilder brauchen beim Export weniger Speicher.
+- Nach jedem Strich baut das Atelier seine Leisten und die Ebenentafel nicht mehr neu auf, nur die kleinen Ebenenbilder werden erneuert.
+- Pinselproben, Bilder auf der Startseite und im Handbuch laden im Hintergrund. Tippen und Blättern warten nicht mehr darauf.
+- Die Druckvorschau für Thermodrucker rechnet zwei- bis dreimal so schnell und überspringt Zwischenstände, die schon überholt sind.
+
+**Behoben**
+- „Speichern unter“ klappt jetzt auch an Orten, die nur bestimmte Schreibweisen annehmen, zum Beispiel in Google Drive.
+- Deckkraft einer Ebene ändern und zurücknehmen nahm unter Umständen Striche mit, die nach dem Öffnen der Ebenentafel entstanden sind.
+- Unterbricht Android das Ziehen an einem Regler, bleibt der Größenkreis nicht mehr stehen.
+- „Abbrechen“ beim Drucken wirkt sofort, auch während Farbnacht noch den Drucker sucht.
+- Wird Farbnacht neu geöffnet, solange die alte Verbindung zur SpaceMouse noch endet, versucht es die App noch einmal.
+- Die Startseite zeigt sofort, wenn ein Bild nachträglich in Google Drive gesichert wurde.
+- In der Ideen-Birne bleibt die Wahl zwischen Wunsch und Fehler auch ohne weiteren Text gespeichert.
+- Lässt sich eine Datei nicht öffnen, bleibt kein Rest im Zwischenspeicher liegen.
+
+**Aufgeräumt**
+- Doppelter Code ist zusammengeführt, unter anderem bei Seitenköpfen, Formen, Dateizugriff und Export. Dazu kommen fünf neue automatische Tests und eine Tempomessung.
+
 ## 1.8.0
 - **Ideen-Birne ohne Konto:** Wünsche und Fehler sendest du jetzt direkt aus Farbnacht. Du brauchst kein GitHub-Konto und verlässt die App nicht.
 - Ohne Internet bleibt dein Eintrag gespeichert und geht beim nächsten Öffnen von selbst raus.

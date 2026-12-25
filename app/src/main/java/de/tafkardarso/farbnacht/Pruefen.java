@@ -28,7 +28,7 @@ public final class Pruefen extends Activity {
     private String fehler;
     Befund b;
 
-    private boolean breit() { return getResources().getConfiguration().screenWidthDp >= 720; }
+    private boolean breit() { return Ui.breit(this); }
 
     @SuppressWarnings("deprecation")
     @Override protected void onCreate(Bundle s) {
@@ -65,8 +65,7 @@ public final class Pruefen extends Activity {
                 if (!"content".equals(u.getScheme())) throw new IOException("nur Dateien aus der Auswahl");
                 try (InputStream i = getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(t)) {
                     if (i == null) throw new IOException("nicht lesbar");
-                    byte[] p = new byte[1 << 16]; int n;
-                    while ((n = i.read(p)) > 0) o.write(p, 0, n);
+                    Strom.kopieren(i, o);
                 }
                 f = pruefen(t, p -> { runOnUiThread(() -> { if (nr == lauf && stand != null) stand.setText("Suche läuft, " + p + " %"); }); return nr == lauf; });
             } catch (IOException | RuntimeException | OutOfMemoryError e) { x = "Die Datei konnte nicht geprüft werden: " + e.getMessage(); }
@@ -110,23 +109,16 @@ public final class Pruefen extends Activity {
         }
     }
 
-    private static ImageDecoder.Source bytes(InputStream q) throws IOException {
-        ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] p = new byte[1 << 16]; int n;
-        try (InputStream i = q) { while ((n = i.read(p)) > 0) o.write(p, 0, n); }
-        return ImageDecoder.createSource(java.nio.ByteBuffer.wrap(o.toByteArray()));
-    }
+    private static ImageDecoder.Source bytes(InputStream i) throws IOException { return ImageDecoder.createSource(java.nio.ByteBuffer.wrap(Strom.alles(i))); }
 
     // ---------- Anzeige ----------
     private void bauen() {
         ui = new Ui(this);
         boolean br = breit();
         ui.hintergrund(aussen); wurzel.removeAllViews(); stand = null;
-        LinearLayout ganz = ui.spalte(), kopf = ui.zeile(), l = ui.spalte();
+        LinearLayout ganz = ui.spalte(), l = ui.spalte();
         wurzel.addView(ganz, new FrameLayout.LayoutParams(-1, -1));
-        kopf.setPadding(ui.px(br ? 14 : 8), ui.px(8), ui.px(16), ui.px(4));
-        kopf.addView(ui.icon(R.drawable.ic_zurueck, "Zurück", this::finish), ui.lp(48, 48));
-        kopf.addView(ui.titel("Bild prüfen", br ? 24 : 20), ui.rand(ui.lp(0, -2, 1), 6, 0, 0, 0));
-        ganz.addView(kopf);
+        ganz.addView(ui.seitenkopf("Bild prüfen"));
         ScrollView r = new ScrollView(this);
         r.setClipToPadding(false); r.setPadding(ui.px(br ? 28 : 12), ui.px(8), ui.px(br ? 28 : 12), ui.px(28));
         FrameLayout h = new FrameLayout(this);
@@ -192,8 +184,7 @@ public final class Pruefen extends Activity {
     }
 
     private LinearLayout karte(LinearLayout l, String titel, int farbe) {
-        LinearLayout k = ui.spalte();
-        k.setBackground(ui.karte()); k.setPadding(ui.px(18), ui.px(14), ui.px(18), ui.px(14));
+        LinearLayout k = ui.kasten();
         TextView t = ui.titel(titel, 18); t.setTextColor(farbe);
         k.addView(t, ui.rand(ui.lp(-1, -2), 0, 0, 0, 6));
         l.addView(k, ui.rand(ui.lp(-1, -2), 0, 0, 0, 12));

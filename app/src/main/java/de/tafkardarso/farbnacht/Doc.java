@@ -399,6 +399,16 @@ final class Doc {
         }
     }
 
+    /** Der ausgewaehlte Teil der aktiven Ebene als eigenes Bild. */
+    Bitmap ausgewaehlt() {
+        Bitmap b = Px.neu(w, h);
+        Canvas c = new Canvas(b);
+        c.drawPath(selPfad, new Paint(Paint.ANTI_ALIAS_FLAG));
+        Paint p = new Paint(); p.setBlendMode(BlendMode.SRC_IN);
+        c.drawBitmap(akt().bmp, 0, 0, p);
+        return b;
+    }
+
     void auswahlUmkehren() {
         Path r = new Path(); r.addRect(0, 0, w, h, Path.Direction.CW);
         if (selPfad != null) r.op(selPfad, Path.Op.DIFFERENCE);

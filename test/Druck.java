@@ -14,13 +14,13 @@ public class Druck {
 
     @Test public void raster() throws Exception {
         Bitmap b = Px.neu(960, 480); Canvas c = new Canvas(b); c.drawColor(-1); Paint p = new Paint(); p.setColor(0xFF000000); c.drawRect(0, 0, 480, 480, p);
-        Raster r = Raster.aus(b, 384, 0, Raster.STRICH, .5f); assertEquals(192, r.h); assertTrue(r.an(0, 0)); assertTrue(r.an(191, 191)); assertFalse(r.an(192, 0));
+        Raster r = Raster.aus(new Raster.Grau(b, 384, 0), Raster.STRICH, .5f); assertEquals(192, r.h); assertTrue(r.an(0, 0)); assertTrue(r.an(191, 191)); assertFalse(r.an(192, 0));
         // Grau 128 ergibt etwa halb schwarze Punkte, heller gestellt weniger, reines Weiss keinen einzigen
         b.eraseColor(0xFF808080);
-        for (int art : new int[]{Raster.FOTO, Raster.PUNKTE}) { int[] n = new int[3]; for (int k = 0; k < 3; k++) { r = Raster.aus(b, 384, 0, art, k * .5f); for (byte x : r.d) n[k] += Integer.bitCount(x & 255); } assertEquals(.5, n[1] / (384.0 * 192), .02); assertTrue(n[0] > n[1] && n[1] > n[2]); }
-        b.eraseColor(-1); r = Raster.aus(b, 100, 300, Raster.FOTO, 0); assertEquals(300, r.h); assertEquals(13, r.zeile); for (byte x : r.d) assertEquals(0, x);
+        for (int art : new int[]{Raster.FOTO, Raster.PUNKTE}) { int[] n = new int[3]; for (int k = 0; k < 3; k++) { r = Raster.aus(new Raster.Grau(b, 384, 0), art, k * .5f); for (byte x : r.d) n[k] += Integer.bitCount(x & 255); } assertEquals(.5, n[1] / (384.0 * 192), .02); assertTrue(n[0] > n[1] && n[1] > n[2]); }
+        b.eraseColor(-1); r = Raster.aus(new Raster.Grau(b, 100, 300), Raster.FOTO, 0); assertEquals(300, r.h); assertEquals(13, r.zeile); for (byte x : r.d) assertEquals(0, x);
         // Hochformat auf querem Etikett liegt mittig
-        Bitmap s = Px.neu(100, 200); s.eraseColor(0xFF000000); r = Raster.aus(s, 320, 240, Raster.FOTO, .5f); assertFalse(r.an(99, 5)); assertTrue(r.an(100, 5)); assertTrue(r.an(219, 5)); assertFalse(r.an(220, 5));
+        Bitmap s = Px.neu(100, 200); s.eraseColor(0xFF000000); r = Raster.aus(new Raster.Grau(s, 320, 240), Raster.FOTO, .5f); assertFalse(r.an(99, 5)); assertTrue(r.an(100, 5)); assertTrue(r.an(219, 5)); assertFalse(r.an(220, 5));
         r = muster(50, 30); Raster g = r.gedreht(); assertEquals(30, g.w); assertEquals(r.an(3, 0), g.an(29, 3)); g = g.gedreht().gedreht().gedreht(); assertArrayEquals(r.d, g.d);
         Raster e = new Raster(16, 40); e.setze(3, 10); e.setze(5, 19); assertEquals(10, e.ohneRand().h); assertTrue(e.ohneRand().an(5, 9)); assertTrue(e.breite(24).an(7, 10)); assertTrue(e.breite(8).an(1, 19));
     }
@@ -129,12 +129,16 @@ public class Druck {
         Drucken d = Robolectric.buildActivity(Drucken.class, i[0]).setup().get(); T.warte(() -> d.bild != null && (!d.thermo || d.raster != null)); return d;
     }
 
+    static Thermo.Auftrag auftrag(Drucken d) { Thermo.Auftrag a = new Thermo.Auftrag(); a.sprache = d.spricht(); a.mmB = d.mmB(); a.mmH = d.mmH(); a.dpi = d.punkte(); return a; }
+
     @Test public void menue() throws Exception {
         Studio s = T.studio(new Intent().putExtra("w", 768).putExtra("h", 1600)); s.waehle(s.finde("tusche")); s.lw.farbe = 0xFF1D1B1A; T.strich(s.lw, T.linie(900, 500, 1250, 900, .6f, 1), 60, 0, 0); s.d.papier = 0xFFF6EFDF;
         // Das Bild stammt aus der Bon-Vorlage, also gleich Thermodrucker mit 58 mm
         Drucken d = menue(s); assertTrue(d.thermo); assertEquals(Neu.Papier.ROLLE58, d.papier); assertEquals(384, d.raster.w); assertTrue("" + d.raster.h, d.raster.h < 790); T.shot(d, "100-drucken-bon");
         assertEquals("Weisses Papier trotz Naturweiss", -1, d.bild.getPixel(2, 2)); T.tipp(d, "Papierfarbe mitdrucken"); T.warte(() -> d.bild.getPixel(2, 2) == 0xFFF6EFDF && d.raster != null); T.tipp(d, "Papierfarbe mitdrucken"); T.warte(() -> d.bild.getPixel(2, 2) == -1 && d.raster != null);
         T.tipp(d, "Etikett"); T.warte(() -> d.raster != null); assertEquals(320, d.raster.w); assertEquals(240, d.raster.h); T.tipp(d, "A4"); T.warte(() -> d.raster != null); assertEquals(1680, d.raster.w); T.shot(d, "101-drucken-a4-thermo");
+        // Schnell hintereinander verstellt: Am Ende zaehlt der letzte Wert, und er gleicht einer frischen Rechnung
+        for (int i = 0; i <= 10; i++) { d.hell = i / 10f; d.rechnen(); } T.warte(() -> d.raster != null); assertArrayEquals(Drucken.rastern(Drucken.grau(d.bild, auftrag(d), d.drehen), d.sparen && d.papier.rolle(), d.art, 1).d, d.raster.d); d.hell = .5f; d.rechnen(); T.warte(() -> d.raster != null);
         T.tipp(d, "Sprache: Bondrucker"); T.bild(ShadowDialog.getLatestDialog(), "102-sprache"); T.tipp2(ShadowDialog.getLatestDialog(), "Schließen");
         android.widget.LinearLayout l = new android.widget.LinearLayout(d); l.setOrientation(1); Dialog dl = new Dialog(d); d.zeigen(l, Arrays.asList(new Funk.Geraet("1", "JBL", false, -20), new Funk.Geraet("2", "B1-G121130251", true, -60)), dl); View v = T.finde(l, "NIIMBOT"); assertNotNull(v); assertNotNull(T.finde(l, "Andere Geräte")); ((View) v.getParent().getParent()).performClick(); T.idle(); assertEquals("B1-G121130251", d.name); assertEquals(Thermo.Sprache.NIIMBOT, d.spricht());
         T.tipp(d, "Etikett"); T.warte(() -> d.raster != null); Niim n = new Niim(4096, 1); Thermo.Auftrag a = auftrag(d.spricht(), d.raster); a.etikett = true; d.drucken(a, n); assertArrayEquals(d.raster.d, n.bild.d);

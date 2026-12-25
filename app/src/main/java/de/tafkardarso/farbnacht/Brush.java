@@ -29,6 +29,12 @@ final class Brush {
         pGroesse = v[8]; pDeck = v[9]; neigung = v[10]; winkel = v[11]; rund = v[12]; streuung = v[13]; wasser = v[14]; farbmenge = v[15];
     }
 
+    /** Eigene Werte, zum Rechnen im Hintergrund. */
+    Brush kopie() { Brush b = new Brush(id, name, gruppe, art, groesse); b.setze(werte()); b.maxGroesse = maxGroesse; b.std = std; return b; }
+
+    /** Radierer und Wischer malen nicht, sie bearbeiten nur. */
+    boolean malt() { return !gruppe.equals("Radierer") && !gruppe.equals("Wischer"); }
+
     void standard() { setze(std); }
 
     void sichern(SharedPreferences sp) {

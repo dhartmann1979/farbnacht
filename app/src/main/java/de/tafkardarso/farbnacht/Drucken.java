@@ -44,13 +44,15 @@ public final class Drucken extends Activity {
     Thermo.Sprache sprache;
 
     Raster raster;
-    private int stand;
+    private Bitmap rasterBild;
+    private volatile int stand;
     private volatile boolean abbruch;
+    private Thread verbindet; // nur unter FUNK
     boolean laeuft;
     private Funk.Suche suche;
     private Runnable nachRecht;
 
-    private boolean breit() { return getResources().getConfiguration().screenWidthDp >= 720; }
+    private boolean breit() { return Ui.breit(this); }
 
     // ---------- Uebergabe aus dem Atelier ----------
     private static File ablage(Context c, boolean farbig) { return new File(c.getCacheDir(), farbig ? "druck-papier.png" : "druck.png"); }
@@ -127,7 +129,17 @@ public final class Drucken extends Activity {
 
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(rolle.getScrollY()); rechnen(); }
     @Override protected void onPause() { super.onPause(); sichern(); if (suche != null) suche.stopp(); }
-    @Override protected void onDestroy() { super.onDestroy(); abbruch = true; }
+    @Override protected void onDestroy() { super.onDestroy(); stand++; abbrechen(); }
+
+    /** Bricht auch das Verbinden ab, das sonst bis zu einer Minute weiterversucht. Beim Senden haelt drucken() an einer sauberen Stelle. */
+    private void abbrechen() { synchronized (FUNK) { abbruch = true; if (verbindet != null) verbindet.interrupt(); } }
+
+    private void verbinden(Funk f, String ziel) throws IOException {
+        synchronized (FUNK) { if (abbruch) throw new IOException("Abgebrochen."); verbindet = Thread.currentThread(); }
+        try { f.verbinden(ziel); }
+        catch (IOException e) { throw abbruch ? new IOException("Abgebrochen.") : e; }
+        finally { synchronized (FUNK) { verbindet = null; Thread.interrupted(); } }
+    }
 
     private void neu() { bauen(rolle.getScrollY()); rechnen(); }
 
@@ -140,11 +152,7 @@ public final class Drucken extends Activity {
         aussen.addView(wurzel);
         LinearLayout ganz = ui.spalte();
         wurzel.addView(ganz, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout k = ui.zeile();
-        k.setPadding(ui.px(br ? 14 : 8), ui.px(8), ui.px(16), ui.px(4));
-        k.addView(ui.icon(R.drawable.ic_zurueck, "Zurück", this::finish), ui.lp(48, 48));
-        k.addView(ui.titel("Drucken", br ? 24 : 20), ui.rand(ui.lp(0, -2, 1), 6, 0, 0, 0));
-        ganz.addView(k);
+        ganz.addView(ui.seitenkopf("Drucken"));
 
         LinearLayout mitte = br ? ui.zeile() : ui.spalte();
         mitte.setGravity(Gravity.TOP);
@@ -163,7 +171,7 @@ public final class Drucken extends Activity {
         if (thermo) thermoSeite(); else blattSeite();
         status = ui.text(laeuft ? "Druck läuft …" : "", 14, Ui.LEISE);
         rechts.addView(status, ui.rand(ui.lp(-1, -2), 2, 6, 0, 6));
-        knopf = ui.knopf(laeuft ? "Abbrechen" : "Drucken", !laeuft, () -> { if (laeuft) { abbruch = true; status.setText("Wird abgebrochen …"); } else if (bild == null) ui.toast("Das Bild wird noch geladen."); else if (thermo) thermoDrucken(null); else blattDrucken(); });
+        knopf = ui.knopf(laeuft ? "Abbrechen" : "Drucken", !laeuft, () -> { if (laeuft) { abbrechen(); status.setText("Wird abgebrochen …"); } else if (bild == null) ui.toast("Das Bild wird noch geladen."); else if (thermo) thermoDrucken(null); else blattDrucken(); });
         rechts.addView(knopf, ui.lp(-1, 54));
         setContentView(aussen);
         ui.vollbild(wurzel, false);
@@ -311,19 +319,28 @@ public final class Drucken extends Activity {
         d[0] = ui.dialog("Sprache des Druckers", s, null, null, "Schließen");
     }
 
+    // Nur im Hintergrund benutzt: Bei neuer Helligkeit oder Umsetzung muss das Bild nicht noch einmal verkleinert werden
+    private Raster.Grau grau;
+    private String grauMass;
+
     /** Rechnet die Vorschau im Hintergrund. Nur das juengste Ergebnis zaehlt. */
     void rechnen() {
         final int n = ++stand;
-        raster = null;
+        raster = null; rasterBild = null;
         if (!thermo || bild == null) { vorschau.zeige(null); return; }
         final Bitmap q = bild; final Thermo.Auftrag a = auftrag(); final boolean dr = drehen, sp = sparen && papier.rolle(); final int kunst = art; final float he = hell;
+        final String mass = System.identityHashCode(q) + " " + a.mmB + " " + a.mmH + " " + a.dpi + (a.sprache == Thermo.Sprache.MINI) + dr;
         Store.HG.execute(() -> {
+            if (n != stand) return; // inzwischen ueberholt
             Raster r = null;
-            try { r = rastern(q, a, dr, sp, kunst, he); } catch (OutOfMemoryError e) { /* ohne Vorschau, gleich gemeldet */ }
+            try {
+                if (!mass.equals(grauMass)) { grau = null; grau = grau(q, a, dr); grauMass = mass; }
+                r = rastern(grau, sp, kunst, he);
+            } catch (OutOfMemoryError e) { /* ohne Vorschau, gleich gemeldet */ }
             final Raster x = r; final Bitmap b = r == null ? null : r.bild();
             runOnUiThread(() -> {
                 if (n != stand || isDestroyed()) return;
-                raster = x;
+                raster = x; rasterBild = b;
                 if (x == null) status.setText("Auf dieser Breite wird der Ausdruck länger als zwei Meter. Drehe das Bild oder nimm breiteres Papier.");
                 else if (!laeuft) status.setText(a.mmB + " × " + Math.round(x.h / Thermo.punkteJeMm(a.dpi)) + " mm, " + x.w + " × " + x.h + " Punkte");
                 vorschau.zeige(b);
@@ -338,13 +355,18 @@ public final class Drucken extends Activity {
     }
 
     /** null, wenn die Rolle laenger als zwei Meter wuerde. */
-    static Raster rastern(Bitmap b, Thermo.Auftrag a, boolean drehen, boolean sparen, int art, float hell) {
+    static Raster.Grau grau(Bitmap b, Thermo.Auftrag a, boolean drehen) {
         if (drehen) { Matrix m = new Matrix(); m.postRotate(90); b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, false); }
         float k = Thermo.punkteJeMm(a.dpi);
         int w = Math.round(a.mmB * k), h = Math.round(a.mmH * k);
         if (a.sprache == Thermo.Sprache.MINI) w = Math.min(w, 384); // mehr hat deren Druckkopf nicht
         if (h == 0 && w * (float) b.getHeight() / b.getWidth() > 2000 * k) return null;
-        Raster r = Raster.aus(b, w, h, art, hell);
+        return new Raster.Grau(b, w, h);
+    }
+
+    static Raster rastern(Raster.Grau g, boolean sparen, int art, float hell) {
+        if (g == null) return null;
+        Raster r = Raster.aus(g, art, hell);
         return sparen ? r.ohneRand() : r;
     }
 
@@ -418,7 +440,7 @@ public final class Drucken extends Activity {
         if (adresse == null) { mitRecht(this::suchen); return; }
         if (!Funk.erlaubt(this) || !Funk.adapter(this).isEnabled()) { mitRecht(() -> thermoDrucken(probe)); return; }
         final Thermo.Auftrag a = auftrag();
-        if (probe != null) { a.anzahl = 1; if (!a.etikett) a.mmH = 0; a.bild = rastern(probe, a, false, false, Raster.FOTO, .5f); }
+        if (probe != null) { a.anzahl = 1; if (!a.etikett) a.mmH = 0; a.bild = rastern(grau(probe, a, false), false, Raster.FOTO, .5f); }
         else if ((a.bild = raster) == null) { ui.toast("Die Vorschau ist noch nicht fertig."); return; }
         sichern();
         abbruch = false;
@@ -429,7 +451,7 @@ public final class Drucken extends Activity {
             Funk f = new Funk(this, a.sprache == Thermo.Sprache.NIIMBOT || a.sprache == Thermo.Sprache.MINI);
             String ergebnis;
             try {
-                f.verbinden(ziel);
+                verbinden(f, ziel);
                 drucken(a, f);
                 if (a.sprache != Thermo.Sprache.NIIMBOT) SystemClock.sleep(2000 + Math.min(8000L, 4L * a.bild.h * a.anzahl)); // erst trennen, wenn der Drucker alles verarbeitet hat
                 ergebnis = "Fertig gesendet.";
@@ -453,7 +475,7 @@ public final class Drucken extends Activity {
     private void melden(boolean an, String t) { runOnUiThread(() -> { if (!isDestroyed()) lauf(an, t); }); }
 
     private void lauf(boolean an, String t) {
-        if (an != laeuft) { laeuft = an; bauen(rolle.getScrollY()); vorschau.zeige(raster == null ? null : raster.bild()); if (!an) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
+        if (an != laeuft) { laeuft = an; bauen(rolle.getScrollY()); vorschau.zeige(rasterBild); if (!an) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
         status.setText(t);
     }
 

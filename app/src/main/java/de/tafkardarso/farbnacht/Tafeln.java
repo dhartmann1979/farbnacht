@@ -55,7 +55,7 @@ final class Tafeln {
             LinearLayout z = ui.zeile();
             z.setBackground(ui.feld(p && x == s.lw.pinsel)); z.setPadding(ui.px(12), ui.px(3), ui.px(10), ui.px(3));
             z.addView(ui.fett(x.name, 14, Ui.TEXT), ui.lp(0, -2, 1));
-            ImageView v = new ImageView(s); v.setImageBitmap(s.probe(x)); z.addView(v, ui.lp(154, 42));
+            ImageView v = new ImageView(s); s.probeZeigen(v, x); z.addView(v, ui.lp(154, 42));
             z.setContentDescription(x.name);
             ui.klick(z, () -> { s.schliessen(); s.waehle(x); });
             dazu(z);
@@ -93,10 +93,10 @@ final class Tafeln {
             z.setPadding(ui.px(12), ui.px(3), 0, ui.px(3));
             z.addView(ui.fett(x.name, 14, x == b ? Ui.TEXT : Ui.LEISE), ui.lp(0, -2, 1));
             ImageView v = new ImageView(s);
-            v.setImageBitmap(s.probe(x));
+            s.probeZeigen(v, x);
             if (x == b) probe = v;
             z.addView(v, ui.lp(154, 42));
-            boolean malt = !x.gruppe.equals("Radierer") && !x.gruppe.equals("Wischer"), lieb = s.favorit(x);
+            boolean malt = x.malt(), lieb = s.favorit(x);
             if (malt && s.breit()) {
                 ImageView st = ui.icon(R.drawable.ic_stern, x.name + (lieb ? " aus dem Schnellzugriff nehmen" : " in den Schnellzugriff"), () -> { s.favoritUm(x); s.tafelNeu(); });
                 st.setColorFilter(lieb ? Ui.WARN : Ui.mix(Ui.FELD, Ui.LEISE, .5f));
@@ -131,7 +131,7 @@ final class Tafeln {
             c.accept(x);
             s.lw.pinsel.sichern(Pen.sp(s));
             s.pinselZeigen();
-        }, () -> { if (probe != null) probe.setImageBitmap(s.probe(s.lw.pinsel)); s.schnellZeigen(); }), ui.lp(-1, -2));
+        }, () -> { if (probe != null) s.probeZeigen(probe, s.lw.pinsel); s.schnellZeigen(); }), ui.lp(-1, -2));
     }
 
     // ---------- Farbe ----------
@@ -231,9 +231,9 @@ final class Tafeln {
         List<Integer> stufen = new ArrayList<>(), passt = new ArrayList<>();
         for (int i = 0; i < 7; i++) stufen.add(i < 3 ? Ui.mix(0xFF000000, s.lw.farbe, .28f + i * .22f) : i == 3 ? s.lw.farbe : Ui.mix(s.lw.farbe, -1, (i - 3) * .22f));
         for (int g : new int[]{-60, -30, 30, 60, 120, 180, 240}) passt.add(Color.HSVToColor(new float[]{(h[0] + g + 360) % 360, h[1], h[2]}));
-        reihe(z, "Abstufungen", stufen, null);
-        if (h[1] > .04f && h[2] > .04f) reihe(z, "Passt dazu", passt, null);
-        if (!s.zuletzt.isEmpty()) reihe(z, "Zuletzt benutzt", s.zuletzt, null);
+        reihe(z, "Abstufungen", stufen);
+        if (h[1] > .04f && h[2] > .04f) reihe(z, "Passt dazu", passt);
+        if (!s.zuletzt.isEmpty()) reihe(z, "Zuletzt benutzt", s.zuletzt);
         final List<Integer> eigen = eigene();
         List<View> v = new ArrayList<>();
         for (int c : eigen) v.add(feld(c, () -> { eigen.remove((Integer) c); eigeneSichern(eigen); farbReihen(z); }));
@@ -248,15 +248,15 @@ final class Tafeln {
         z.addView(ui.raster(7, v.toArray(new View[0])));
         z.addView(ui.text("Mit Plus merkst du dir die aktuelle Farbe, langes Drücken entfernt sie.", 12.5f, Ui.LEISE));
         String[] n = {"Farbnacht", "Landschaft", "Haut und Wärme"};
-        for (int i = 0; i < PALETTEN.length; i++) { List<Integer> q = new ArrayList<>(); for (int x : PALETTEN[i]) q.add(x); reihe(z, n[i], q, null); }
+        for (int i = 0; i < PALETTEN.length; i++) { List<Integer> q = new ArrayList<>(); for (int x : PALETTEN[i]) q.add(x); reihe(z, n[i], q); }
     }
 
     private void ueber(LinearLayout z, String t) { z.addView(ui.fett(t, 13, Ui.LEISE), ui.rand(ui.lp(-1, -2), 0, 10, 0, 5)); }
 
-    private void reihe(LinearLayout z, String t, List<Integer> f, Runnable lang) {
+    private void reihe(LinearLayout z, String t, List<Integer> f) {
         ueber(z, t);
         View[] v = new View[f.size()];
-        for (int i = 0; i < v.length; i++) v[i] = feld(f.get(i), lang);
+        for (int i = 0; i < v.length; i++) v[i] = feld(f.get(i), null);
         z.addView(ui.raster(7, v));
     }
 
@@ -342,6 +342,28 @@ final class Tafeln {
     }
 
     // ---------- Ebenen ----------
+    /** Vorschaubild je Ebene und welcher Bildstand darin zu sehen ist. */
+    private final Map<Layer, ImageView> klein = new HashMap<>();
+    private String ebenenStand;
+
+    private static String stand(Doc d) {
+        StringBuilder b = new StringBuilder().append(d.aktiv).append(' ').append(d.papier).append(d.papierAn);
+        for (Layer l : d.ebenen) b.append('\n').append(System.identityHashCode(l)).append(l.name).append(' ').append(l.sichtbar).append(l.alphaSperre).append(l.schnitt).append(l.vec != null).append(l.modus).append(' ').append(l.deckkraft);
+        return b.toString();
+    }
+
+    /** Nach einem Strich aendern sich nur Vorschaubilder. Falsch, wenn die Tafel neu gebaut werden muss. */
+    boolean ebenenNurBilder() {
+        if (!stand(s.d).equals(ebenenStand)) return false;
+        for (Layer l : s.d.ebenen) {
+            ImageView v = klein.get(l);
+            String n = System.identityHashCode(l.bmp) + " " + l.bmp.getGenerationId();
+            if (v == null || n.equals(v.getTag())) continue;
+            v.setTag(n); v.setImageBitmap(Store.klein(l.bmp, 120));
+        }
+        return true;
+    }
+
     private String ebenen() {
         final Doc d = s.d;
         dazu(ui.raster(2, ui.knopf("+ Pixel-Ebene", true, () -> { if (!s.voll()) { d.neueEbene(false); neu("ebene:neu"); } }), ui.knopf("+ Vektor-Ebene", false, () -> { if (!s.voll()) { d.neueEbene(true); neu("ebene:neu"); } })));
@@ -351,7 +373,7 @@ final class Tafeln {
             LinearLayout z = ui.zeile();
             z.setBackground(ui.feld(i == d.aktiv)); z.setPadding(ui.px(e.schnitt ? 26 : 8), ui.px(5), ui.px(2), ui.px(5));
             ImageView v = new ImageView(s);
-            v.setImageBitmap(Store.klein(e.bmp, 120)); v.setBackgroundColor(d.papierAn ? d.papier : 0xFFE9EDF8); v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            klein.put(e, v); v.setBackgroundColor(d.papierAn ? d.papier : 0xFFE9EDF8); v.setScaleType(ImageView.ScaleType.FIT_CENTER);
             z.addView(v, ui.lp(58, 44));
             LinearLayout t = ui.spalte();
             t.addView(ui.einzeilig(ui.fett(e.name, 15, i == d.aktiv ? Ui.TEXT : Ui.LEISE)));
@@ -390,10 +412,16 @@ final class Tafeln {
         pz.addView(pa, ui.lp(46, 46));
         dazu(pz);
 
+        ebenenStand = stand(d);
+        ebenenNurBilder();
         final Layer e = d.akt();
         kopf(e.name);
-        final Doc.Stand vorher = new Doc.Stand(d);
-        dazu(ui.regler("Deckkraft", 0, 1, e.deckkraft, false, Ui::proz, v -> { e.deckkraft = v; d.allesUngueltig(); s.lw.invalidate(); }, () -> { d.merkeStruktur(vorher); neu(""); }));
+        // Erst beim Anfassen festhalten: Seit dem Aufbau der Tafel kann schon gemalt worden sein
+        final Doc.Stand[] vorher = new Doc.Stand[1];
+        dazu(ui.regler("Deckkraft", 0, 1, e.deckkraft, false, Ui::proz, v -> {
+            if (vorher[0] == null) { d.trocknen(); vorher[0] = new Doc.Stand(d); }
+            e.deckkraft = v; d.allesUngueltig(); s.lw.invalidate();
+        }, () -> { if (vorher[0] != null) d.merkeStruktur(vorher[0]); vorher[0] = null; neu(""); }));
         dazu(ui.knopf("Füllmethode: " + Layer.MODUS[e.modus], false, () -> modus(e)));
         dazu(ui.raster(6,
                 ui.icon(R.drawable.ic_hoch, "Nach oben", () -> { d.schieben(1); neu(""); }), ui.icon(R.drawable.ic_runter, "Nach unten", () -> { d.schieben(-1); neu(""); }),
@@ -422,7 +450,6 @@ final class Tafeln {
         String[] n = {"Aus", "Links/rechts", "Oben/unten", "Vierfach", "6 Arme", "8 Arme", "12 Arme"};
         int[] w = {0, 1, 2, 3, 6, 8, 12};
         View[] v = new View[7];
-        for (int i = 0; i < 7; i++) { final int k = w[i]; v[i] = ui.wahl(n[i], s.lw.en.symmetrie == k, () -> { s.lw.en.symmetrie = k; s.lw.invalidate(); s.tafelNeu(); s.ereignis("symmetrie"); }); }
         dazu(ui.text("Spiegelt jeden Strich beim Malen.", 14, Ui.LEISE));
         for (int i = 0; i < 7; i++) v[i] = symmetrie(n[i], w[i]);
         dazu(ui.raster(4, v));

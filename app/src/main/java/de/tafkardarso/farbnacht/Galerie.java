@@ -16,7 +16,7 @@ public final class Galerie extends Activity {
     private LinearLayout l;
     private FrameLayout wurzel, aussen;
 
-    private boolean breit() { return getResources().getConfiguration().screenWidthDp >= 720; }
+    private boolean breit() { return Ui.breit(this); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -48,7 +48,18 @@ public final class Galerie extends Activity {
         startActivities(new Intent[]{new Intent(this, Einstellungen.class).putExtra("seite", "stift"), new Intent(this, Kalibrierung.class)});
     }
 
-    @Override protected void onResume() { super.onResume(); bauen(); Update.vonSelbst(this); Drive.nachholen(this); Idee.nachholen(this); Store.HG.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) bauen(); })); }
+    @Override protected void onResume() { super.onResume(); bauen(); Update.vonSelbst(this); Drive.nachholen(this, this::auffrischen); Idee.nachholen(this); Store.HG.execute(() -> runOnUiThread(this::auffrischen)); }
+
+    private String stand;
+
+    /** Baut nur neu, wenn sich an den Bildern etwas getan hat, zum Beispiel weil das Speichern erst jetzt fertig ist. */
+    private void auffrischen() { if (!isDestroyed() && !stand().equals(stand)) bauen(); }
+
+    private String stand() {
+        StringBuilder b = new StringBuilder();
+        for (String id : Store.liste(this)) b.append(id).append(' ').append(Store.datei(this, id).lastModified()).append(' ').append(Store.vorschau(this, id).lastModified()).append(drive(id)).append('\n');
+        return b.toString();
+    }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bauen(); }
 
     private void bauen() {
@@ -59,6 +70,7 @@ public final class Galerie extends Activity {
         int r = br ? 28 : 16;
         l.setPadding(ui.px(r), ui.px(br ? 18 : 10), ui.px(r), ui.px(24));
         List<String> w = Store.liste(this);
+        stand = stand();
 
         LinearLayout oben = ui.zeile();
         ImageView logo = new ImageView(this); logo.setImageResource(R.mipmap.ic_launcher);
@@ -124,10 +136,7 @@ public final class Galerie extends Activity {
         k.addView(ui.titel(kurse ? "Kurse" : "Menü", 21), ui.lp(0, -2, 1));
         k.addView(ui.icon(R.drawable.ic_zu, "Schließen", () -> menue(null)), ui.lp(48, 48));
         s.addView(k);
-        ScrollView sv = new ScrollView(this);
-        sv.setPadding(0, 0, ui.px(10), 0); sv.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
-        sv.addView(in);
-        s.addView(sv, ui.lp(-1, -2, 1));
+        s.addView(ui.rolle(in), ui.lp(-1, -2, 1));
         if (kurse) {
             dazu(in, ui.text("Jeder Kurs führt dich Schritt für Schritt direkt auf der Leinwand.", 14, Ui.LEISE));
             for (int i = 0; i < Kurse.ALLE.length; i++) { final int n = i; dazu(in, Kurse.karte(this, ui, i, () -> kurs(n))); }
@@ -162,8 +171,7 @@ public final class Galerie extends Activity {
             @Override protected void onMeasure(int w, int h) { int b = MeasureSpec.getSize(w); setMeasuredDimension(b, b * 500 / 1600); }
             @Override protected void onDraw(Canvas c) {
                 float w = getWidth(), h = getHeight(), e = 18 * ui.dp;
-                Path p = new Path(); p.moveTo(e, 0); p.lineTo(w, 0); p.lineTo(w, h - e); p.lineTo(w - e, h); p.lineTo(0, h); p.lineTo(0, e); p.close();
-                c.save(); c.clipPath(p); super.onDraw(c); c.restore();
+                c.save(); c.clipPath(Ui.schnitt(new Path(), 0, 0, w, h, e)); super.onDraw(c); c.restore();
             }
         };
         banner.setImageResource(R.drawable.banner); banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -186,7 +194,8 @@ public final class Galerie extends Activity {
         k.setBackground(ui.feld(false)); k.setPadding(ui.px(8), ui.px(8), ui.px(2), ui.px(4));
         ImageView v = new ImageView(this);
         v.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        v.setImageBitmap(BitmapFactory.decodeFile(Store.vorschau(this, id).getPath()));
+        final java.io.File klein = Store.vorschau(this, id);
+        Ui.nachladen(v, klein.getName() + klein.lastModified(), () -> BitmapFactory.decodeFile(klein.getPath()));
         final String t = Pen.sp(this).getString("titel." + id, "Ohne Titel");
         k.addView(v, ui.rand(ui.lp(-1, 156), 0, 0, 6, 0));
         LinearLayout z = ui.zeile();

@@ -2,6 +2,7 @@ package de.tafkardarso.farbnacht;
 
 import android.graphics.Bitmap;
 import java.util.Arrays;
+import java.util.stream.IntStream;
 
 /** Schwarzweissbild fuer Thermodrucker. Ein Bit je Punkt, das hoechste Bit liegt links, 1 ist schwarz. */
 final class Raster {
@@ -16,35 +17,49 @@ final class Raster {
     byte[] reihe(int y) { return Arrays.copyOfRange(d, y * zeile, (y + 1) * zeile); }
     boolean leer(int y) { for (int i = y * zeile; i < (y + 1) * zeile; i++) if (d[i] != 0) return false; return true; }
 
-    /**
-     * Rechnet ein deckendes Bild auf w Punkte Breite um. h = 0 behaelt das Seitenverhaeltnis, sonst liegt das Bild mittig auf w mal h.
-     * hell geht von 0 (dunkel) bis 1 (hell).
-     */
-    static Raster aus(Bitmap b, int w, int h, int art, float hell) {
-        int bw = b.getWidth(), bh = b.getHeight(), zw = w, zh = Math.max(1, Math.round(w * (float) bh / bw));
-        if (h > 0 && zh > h) { zh = h; zw = Math.max(1, Math.min(w, Math.round(h * (float) bw / bh))); }
-        Raster r = new Raster(w, h > 0 ? h : zh);
-        int x0 = (w - zw) / 2, y0 = (r.h - zh) / 2;
-        float[] kurve = new float[256];
-        for (int i = 0; i < 256; i++) kurve[i] = (float) Math.pow(i / 255.0, Math.pow(2, (.5 - hell) * 3));
-        // Flaechenmittel: jede Zeile des Originals verteilt sich anteilig auf die Zielzeilen
-        int[] p = new int[bw];
-        float[] q = new float[zw], fehler = new float[zw + 2], unten = new float[zw + 2];
-        int geladen = -1;
-        float[] reihe = new float[zw];
-        for (int y = 0; y < zh; y++) {
-            float a = y * (float) bh / zh, e = Math.min(bh, (y + 1) * (float) bh / zh), summe = 0;
-            Arrays.fill(q, 0);
-            for (int s = (int) a; s < bh && s < e; s++) {
-                float g = Math.min(e, s + 1) - Math.max(a, s);
-                if (g <= 0) continue;
-                if (s != geladen) { b.getPixels(p, 0, bw, 0, s, bw, 1); schrumpfen(p, reihe); geladen = s; }
-                for (int x = 0; x < zw; x++) q[x] += reihe[x] * g;
-                summe += g;
+    /** Das Bild in Grau und in Druckgroesse. Helligkeit und Umsetzung lassen sich daraus neu rechnen, ohne das Original noch einmal zu lesen. */
+    static final class Grau {
+        final int w, h, bw, bh;
+        final byte[] d;
+
+        /** Passt ein deckendes Bild auf w Punkte Breite ein. h = 0 behaelt das Seitenverhaeltnis, sonst liegt das Bild mittig auf w mal h. */
+        Grau(Bitmap b, int w, int h) {
+            int zw = w, zh = Math.max(1, Math.round(w * (float) b.getHeight() / b.getWidth()));
+            if (h > 0 && zh > h) { zh = h; zw = Math.max(1, Math.min(w, Math.round(h * (float) b.getWidth() / b.getHeight()))); }
+            this.w = w; this.h = h > 0 ? h : zh; bw = zw; bh = zh; d = new byte[bw * bh];
+            IntStream.range(0, (bh + 63) / 64).parallel().forEach(i -> rechnen(b, i * 64, Math.min(bh, (i + 1) * 64)));
+        }
+
+        /** Flaechenmittel: jede Zeile des Originals verteilt sich anteilig auf die Zielzeilen. */
+        private void rechnen(Bitmap b, int von, int bis) {
+            int qw = b.getWidth(), qh = b.getHeight(), geladen = -1;
+            int[] p = new int[qw];
+            float[] q = new float[bw], reihe = new float[bw];
+            for (int y = von; y < bis; y++) {
+                float a = y * (float) qh / bh, e = Math.min(qh, (y + 1) * (float) qh / bh), summe = 0;
+                Arrays.fill(q, 0);
+                for (int s = (int) a; s < qh && s < e; s++) {
+                    float g = Math.min(e, s + 1) - Math.max(a, s);
+                    if (g <= 0) continue;
+                    if (s != geladen) { b.getPixels(p, 0, qw, 0, s, qw, 1); schrumpfen(p, reihe); geladen = s; }
+                    for (int x = 0; x < bw; x++) q[x] += reihe[x] * g;
+                    summe += g;
+                }
+                for (int x = 0; x < bw; x++) d[y * bw + x] = (byte) Px.clamp(Math.round(q[x] / summe), 0, 255);
             }
+        }
+    }
+
+    /** hell geht von 0 (dunkel) bis 1 (hell). */
+    static Raster aus(Grau g, int art, float hell) {
+        Raster r = new Raster(g.w, g.h);
+        int zw = g.bw, x0 = (g.w - zw) / 2, y0 = (g.h - g.bh) / 2;
+        float[] kurve = new float[256], fehler = new float[zw + 2], unten = new float[zw + 2];
+        for (int i = 0; i < 256; i++) kurve[i] = (float) Math.pow(i / 255.0, Math.pow(2, (.5 - hell) * 3));
+        for (int y = 0; y < g.bh; y++) {
             Arrays.fill(unten, 0);
             for (int x = 0; x < zw; x++) {
-                float v = kurve[Px.clamp(Math.round(q[x] / summe), 0, 255)];
+                float v = kurve[g.d[y * zw + x] & 255];
                 boolean s;
                 if (v > .985f) s = false; // Papierweiss bleibt frei von Punkten
                 else if (art == STRICH) s = v < .5f;

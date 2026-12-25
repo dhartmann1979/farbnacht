@@ -8,7 +8,11 @@ import java.util.*;
 /** Zeichenflaeche: Stift, Finger, Ansicht, Auswahl, Formen und Transformieren. */
 final class CanvasView extends View {
     enum Werkzeug { PINSEL, FUELLEN, AUSWAHL, TRAFO, FORM, PIPETTE, HAND }
-    enum Form { LINIE, RECHTECK, ELLIPSE, LASSO }
+    enum Form {
+        LINIE("Linie"), RECHTECK("Rechteck"), ELLIPSE("Ellipse"), LASSO("Lasso");
+        final String name;
+        Form(String n) { name = n; }
+    }
 
     interface Wirt {
         void ereignis(String e);
@@ -361,7 +365,8 @@ final class CanvasView extends View {
         if (d.fuellen((int) Math.floor(p.x), (int) Math.floor(p.y), farbe, toleranz)) { wirt.ereignis("fuellen"); wirt.zustand(); invalidate(); }
     }
 
-    private boolean platz() {
+    /** Passt noch eine Ebene in den Speicher? Sagt sonst Bescheid. */
+    boolean platz() {
         if (d.ebenen.size() < d.maxEbenen()) return true;
         wirt.hinweis("Mehr Ebenen passen bei dieser Bildgröße nicht in den Speicher. Führe Ebenen zusammen.");
         return false;
@@ -512,16 +517,8 @@ final class CanvasView extends View {
                 l.vec = new ArrayList<>(); l.bmp = Px.neu(d.w, d.h);
                 cx = box.centerX(); cy = box.centerY();
             } else {
-                Rect r = new Rect();
-                Bitmap a = l.bmp;
-                if (d.selPfad != null) {
-                    a = Px.neu(d.w, d.h);
-                    Canvas c = new Canvas(a);
-                    c.drawPath(d.selPfad, new Paint(Paint.ANTI_ALIAS_FLAG));
-                    Paint p = new Paint(); p.setBlendMode(BlendMode.SRC_IN);
-                    c.drawBitmap(l.bmp, 0, 0, p);
-                }
-                grenzen(a, r);
+                Bitmap a = d.selPfad == null ? l.bmp : d.ausgewaehlt();
+                Rect r = Px.grenzen(a);
                 if (!r.isEmpty()) {
                     bild = Bitmap.createBitmap(a, r.left, r.top, r.width(), r.height()).copy(Bitmap.Config.ARGB_8888, false);
                     box.set(0, 0, r.width(), r.height());
@@ -537,16 +534,6 @@ final class CanvasView extends View {
         }
 
         boolean leer() { return box.isEmpty(); }
-
-        private void grenzen(Bitmap b, Rect r) {
-            int[] z = new int[d.w];
-            int l = d.w, t = -1, re = 0, u = 0;
-            for (int y = 0; y < d.h; y++) {
-                b.getPixels(z, 0, d.w, 0, y, d.w, 1); // nur Deckung zaehlt; Px.get wuerde das evtl. gerade gespeicherte Bild umschalten
-                for (int x = 0; x < d.w; x++) if (z[x] >>> 24 != 0) { if (x < l) l = x; if (x >= re) re = x + 1; if (t < 0) t = y; u = y + 1; }
-            }
-            if (t >= 0) r.set(l, t, re, u);
-        }
 
         Matrix mat() {
             Matrix a = new Matrix();

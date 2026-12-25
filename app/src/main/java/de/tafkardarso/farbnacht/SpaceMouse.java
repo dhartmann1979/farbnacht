@@ -215,7 +215,10 @@ final class SpaceMouse {
             List<UsbInterface> belegt = new ArrayList<>(); List<UsbRequest> anfragen = new ArrayList<>();
             try {
                 for (UsbInterface f : kandidaten(g)) {
-                    if (!c.claimInterface(f, true)) continue;
+                    // Eine gerade beendete Verbindung gibt den Anschluss erst nach einem Augenblick frei
+                    boolean mein = c.claimInterface(f, true);
+                    for (int i = 0; !mein && lauf && i < 5; i++) { SystemClock.sleep(120); mein = c.claimInterface(f, true); }
+                    if (!mein) continue;
                     byte[] b = new byte[1024];
                     int n = c.controlTransfer(0x81, 6, 0x2200, f.getId(), b, b.length, 500); // GET_DESCRIPTOR, HID-Bericht
                     if (n > 0 && !mehrachsig(b, n)) { c.releaseInterface(f); continue; }

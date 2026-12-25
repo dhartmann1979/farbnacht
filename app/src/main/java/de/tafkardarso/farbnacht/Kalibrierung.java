@@ -26,7 +26,7 @@ public final class Kalibrierung extends Activity {
     private TextView weiter, info, messung;
     Feld feld;
 
-    boolean breit() { Configuration c = getResources().getConfiguration(); return c.screenWidthDp >= 720; }
+    boolean breit() { return Ui.breit(this); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -94,7 +94,7 @@ public final class Kalibrierung extends Activity {
         }
         if (inhalt.getParent() == null) {
             if (feld != null) s.addView(inhalt, ui.lp(-1, 0, 1));
-            else { ScrollView v = new ScrollView(this); v.setPadding(0, 0, ui.px(10), 0); v.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY); v.addView(inhalt); s.addView(v, ui.lp(-1, 0, 1)); }
+            else s.addView(ui.rolle(inhalt), ui.lp(-1, 0, 1));
         }
         if (schritt >= ERKENNEN && schritt <= NEIGUNG) u.addView(ui.knopf(schritt == ERKENNEN ? "Ohne Stift weiter" : "Nochmal", false, () -> {
             if (schritt == ERKENNEN) { ohneStift = true; pen.finger = 2; schritt = TASTEN; bauen(); return; }
@@ -263,10 +263,7 @@ public final class Kalibrierung extends Activity {
         reihe.addView(a, breit() ? ui.rand(ui.lp(0, -2, 1), 0, 0, 12, 0) : ui.lp(-1, -2));
         reihe.addView(r, breit() ? ui.rand(ui.lp(0, -2, 1), 12, 0, 0, 0) : ui.rand(ui.lp(-1, -2), 0, 16, 0, 0));
         inhalt.addView(reihe);
-        ScrollView v = new ScrollView(this);
-        v.setPadding(0, 0, ui.px(10), 0); v.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
-        v.addView(inhalt);
-        ((LinearLayout) wurzel.getChildAt(0)).addView(v, ui.lp(-1, 0, 1));
+        ((LinearLayout) wurzel.getChildAt(0)).addView(ui.rolle(inhalt), ui.lp(-1, 0, 1));
         weiter.setText("Speichern und fertig");
         weiter.setOnClickListener(x -> fertig());
     }
@@ -327,7 +324,7 @@ public final class Kalibrierung extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float dp = k.ui.dp, w = getWidth(), h = getHeight(), e = 18 * dp;
-            Path q = new Path(); q.moveTo(e, 0); q.lineTo(w, 0); q.lineTo(w, h - e); q.lineTo(w - e, h); q.lineTo(0, h); q.lineTo(0, e); q.close();
+            Path q = Ui.schnitt(new Path(), 0, 0, w, h, e);
             c.save(); c.clipPath(q);
             c.drawColor(0xFFF7F8FC);
             p.setStyle(Paint.Style.FILL); p.setColor(0xFFD5DBEC);

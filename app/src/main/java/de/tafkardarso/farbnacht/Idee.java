@@ -6,7 +6,7 @@ import android.os.*;
 import android.text.*;
 import android.widget.*;
 import java.io.*;
-import java.net.*;
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -36,6 +36,7 @@ final class Idee {
         w[0] = ui.wahl("Wunsch", true, () -> { fehler[0] = false; neu[0].run(); });
         w[1] = ui.wahl("Fehler", false, () -> { fehler[0] = true; neu[0].run(); });
         neu[0] = () -> {
+            sp.edit().putBoolean("idee.fehler", fehler[0]).apply();
             for (int i = 0; i < 2; i++) { boolean an = fehler[0] == (i == 1); w[i].setBackground(ui.feld(an)); w[i].setTextColor(an ? Ui.TEXT : Ui.LEISE); w[i].setSelected(an); }
             b.setHint(fehler[0] ? "Was hast du gemacht, und was ist passiert?" : "Was wünschst du dir, und wobei hilft es dir?");
         };
@@ -62,16 +63,14 @@ final class Idee {
         TextWatcher merken = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int i, int k, int n) { }
             @Override public void onTextChanged(CharSequence c, int i, int k, int n) { }
-            @Override public void afterTextChanged(Editable e) { sp.edit().putString("idee.titel", t.getText().toString()).putString("idee.text", b.getText().toString()).putBoolean("idee.fehler", fehler[0]).apply(); }
+            @Override public void afterTextChanged(Editable e) { sp.edit().putString("idee.titel", t.getText().toString()).putString("idee.text", b.getText().toString()).apply(); }
         };
         t.addTextChangedListener(merken); b.addTextChangedListener(merken);
     }
 
     static String daten(Context c) {
-        String v = "";
-        try { v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
         Pen p = Pen.laden(c);
-        return "Farbnacht " + v + ", Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL + (p.gemessen > 0 ? ", Stift mit " + p.gemessen + " Stufen" : "");
+        return "Farbnacht " + Update.version(c) + ", Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL + (p.gemessen > 0 ? ", Stift mit " + p.gemessen + " Stufen" : "");
     }
 
     // ---------- Postausgang ----------
@@ -122,18 +121,14 @@ final class Idee {
 
     private static int senden(JSONObject o) throws IOException, JSONException {
         byte[] b = o.toString().getBytes(StandardCharsets.UTF_8);
-        HttpURLConnection v = (HttpURLConnection) new URL(stelle).openConnection();
+        HttpURLConnection v = Update.oeffnen(stelle);
         try {
-            v.setConnectTimeout(15000); v.setReadTimeout(30000);
-            v.setRequestProperty("User-Agent", "Farbnacht"); v.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            v.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             v.setDoOutput(true); v.setFixedLengthStreamingMode(b.length);
             try (OutputStream a = v.getOutputStream()) { a.write(b); }
             int s = v.getResponseCode();
             if (s != 200 && s != 201) throw new IOException("Antwort " + s);
-            ByteArrayOutputStream a = new ByteArrayOutputStream();
-            byte[] t = new byte[1024];
-            try (InputStream i = v.getInputStream()) { for (int k; (k = i.read(t)) > 0 && a.size() < 16384; ) a.write(t, 0, k); }
-            return new JSONObject(new String(a.toByteArray(), StandardCharsets.UTF_8)).getInt("nummer");
+            return new JSONObject(new String(Strom.alles(v.getInputStream(), 1 << 14), StandardCharsets.UTF_8)).getInt("nummer");
         } finally { v.disconnect(); }
     }
 }

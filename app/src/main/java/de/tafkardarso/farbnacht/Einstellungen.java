@@ -24,7 +24,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
     private ScrollView rolle;
     private FrameLayout wurzel;
 
-    private boolean breit() { return getResources().getConfiguration().screenWidthDp >= 720; }
+    private boolean breit() { return Ui.breit(this); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -56,11 +56,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
         LinearLayout ganz = ui.spalte();
         wurzel.addView(ganz, new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout k = ui.zeile();
-        k.setPadding(ui.px(br ? 14 : 8), ui.px(8), ui.px(16), ui.px(4));
-        k.addView(ui.icon(R.drawable.ic_zurueck, "Zurück", this::finish), ui.lp(48, 48));
-        k.addView(ui.titel("Einstellungen", br ? 24 : 20), ui.rand(ui.lp(0, -2, 1), 6, 0, 0, 0));
-        ganz.addView(k);
+        ganz.addView(ui.seitenkopf("Einstellungen"));
 
         LinearLayout mitte = br ? ui.zeile() : ui.spalte();
         mitte.setGravity(Gravity.TOP);
@@ -120,9 +116,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
 
     /** Karte mit Ueberschrift; gibt die Spalte fuer den Inhalt zurueck. */
     private LinearLayout karte(String titel, String info) {
-        LinearLayout k = ui.spalte();
-        k.setBackground(ui.karte());
-        k.setPadding(ui.px(18), ui.px(14), ui.px(18), ui.px(14));
+        LinearLayout k = ui.kasten();
         k.addView(ui.titel(titel, 18));
         if (info != null) k.addView(ui.text(info, 14, Ui.LEISE), ui.rand(ui.lp(-1, -2), 0, 2, 0, 0));
         l.addView(k, ui.rand(ui.lp(-1, -2), 0, 0, 0, 12));
@@ -188,7 +182,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), d = ui.dp;
             int[] f = Ui.WELT[welt], a = Optik.FARBEN[Optik.akzent + (welt == 2 ? 4 : 0)];
-            int u = umgebung < 0 || umgebung == 0 ? f[0] : umgebung == 1 ? 0xFF1A1B1E : umgebung == 2 ? 0xFF777777 : 0xFFD2D3D6;
+            int u = umgebung <= 0 ? f[0] : Optik.umgebungsFarbe(umgebung);
             c.drawColor(u);
             float kopf = umgebung < 0 ? 11 * d : 0, seite = umgebung < 0 ? 13 * d : 0;
             if (umgebung < 0) {
@@ -397,8 +391,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
 
     // ---------- Ueber ----------
     String version() {
-        try { return "Farbnacht " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException e) { return "Farbnacht"; }
+        return ("Farbnacht " + Update.version(this)).trim();
     }
 
     private void info() {
@@ -457,8 +450,7 @@ public final class Einstellungen extends Activity implements SpaceMouse.Ziel {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), e = 18 * ui.dp;
             RectF f = new RectF(0, 0, w, h);
-            Path q = new Path(); q.moveTo(e, 0); q.lineTo(w, 0); q.lineTo(w, h - e); q.lineTo(w - e, h); q.lineTo(0, h); q.lineTo(0, e); q.close();
-            c.save(); c.clipPath(q);
+            c.save(); c.clipPath(Ui.schnitt(new Path(), 0, 0, w, h, e));
             if (weit >= 1) c.drawBitmap(bild, null, f, p);
             else {
                 c.drawBitmap(wand, null, f, p);

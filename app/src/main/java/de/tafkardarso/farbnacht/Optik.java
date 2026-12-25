@@ -43,5 +43,6 @@ final class Optik {
     static float faktor() { return FAKTOR[groesse]; }
 
     /** Farbe rund um das Blatt, 0 = Hintergrund der Farbwelt. */
-    static int umgebungsFarbe() { return umgebung == 1 ? 0xFF1A1B1E : umgebung == 2 ? 0xFF777777 : umgebung == 3 ? 0xFFD2D3D6 : 0; }
+    static int umgebungsFarbe() { return umgebungsFarbe(umgebung); }
+    static int umgebungsFarbe(int umgebung) { return umgebung == 1 ? 0xFF1A1B1E : umgebung == 2 ? 0xFF777777 : umgebung == 3 ? 0xFFD2D3D6 : 0; }
 }

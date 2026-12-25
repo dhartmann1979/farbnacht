@@ -12,7 +12,7 @@ Mal-App für Android-Tablets und -Handys von Tafkardarso. Eigenständig entwicke
 - **Ebenen:** 16 Füllmethoden, Schnittmaske, Transparenzsperre, Auswahl, Transformieren, Formen, Text, Symmetrie
 - **Stift:** 4096 Druckstufen, Neigung, Tasten, Handballenerkennung
 - **3D-Maus:** SpaceMouse zum Verschieben, Zoomen und Drehen, mit frei belegbaren Tasten
-- **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne
+- **Tempo:** Beim Malen wird nur neu gerechnet, was sich ändert, verteilt auf mehrere Prozessorkerne. Auch Speichern, Laden und Export nutzen mehrere Kerne, Vorschaubilder entstehen im Hintergrund
 - **Google Drive:** einmal je Bild den Ordner wählen, danach hält Farbnacht die Datei mit allen Ebenen aktuell
 - **Speichern:** im Hintergrund, während du weitermalst. PNG, JPG, WebP, PSD mit Ebenen, TIFF, PDF, SVG, ORA, BMP, GIF
 - **Drucken:** auf A4, A5, A6 und 10 × 15 über Android, auf Bon- und Etikettendrucker direkt über Bluetooth LE
@@ -150,6 +150,7 @@ WERKZEUG=~/werkzeug tools/bauen.sh                 # braucht signatur/ oder KEYS
 WERKZEUG=~/werkzeug PROBE=1 tools/bauen.sh         # mit Wegwerfschlüssel
 WERKZEUG=~/werkzeug tools/testen.sh                # alle Tests (Oberfläche: test/T.java, Rechenkern: test/Kern.java, Drucken: test/Druck.java, 3D-Maus: test/Maus.java)
 WERKZEUG=~/werkzeug tools/testen.sh g_update       # nur ein Test
+KLASSE=Tempo WERKZEUG=~/werkzeug tools/testen.sh   # misst Wartezeiten beim Speichern, Laden, Export und in der Oberfläche
 WERKZEUG=~/werkzeug tools/handbuch.sh               # Bilder im Handbuch neu machen, danach neu bauen
 WERKZEUG=~/werkzeug TROCKEN=1 tools/veroeffentlichen.sh   # Release proben
 ```

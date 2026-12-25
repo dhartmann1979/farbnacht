@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 /** Handbuch: Inhalt vollstaendig, Bilder vorhanden, jede Seite in der App lesbar. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35, qualifiers = "w1088dp-h800dp-land-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class Buch {
-    static int bilder(View v) { int n = v instanceof ImageView && ((ImageView) v).getDrawable() != null && ((ImageView) v).getAdjustViewBounds() ? 1 : 0; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) n += bilder(((ViewGroup) v).getChildAt(i)); return n; }
+    static int bilder(View v) { int n = v instanceof ImageView && ((ImageView) v).getDrawable() != null && v.getTag() instanceof String ? 1 : 0; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) n += bilder(((ViewGroup) v).getChildAt(i)); return n; }
 
     @Test public void handbuch() throws Exception {
         android.content.res.AssetManager am = RuntimeEnvironment.getApplication().getAssets();
@@ -21,7 +21,7 @@ public class Buch {
             String anker = k.titel.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}\\- ]", "").replace(' ', '-');
             assertTrue("Inhaltsverzeichnis: " + k.titel, text.contains("- [" + k.titel + "](#" + anker + ")"));
             for (String z : k.zeilen) { if (z.startsWith("![")) { n++; genutzt.add(z.substring(z.indexOf("](") + 2, z.length() - 1)); } assertEquals("fett: " + z, 1, z.split("\\*\\*", -1).length % 2); }
-            h.geh(i); T.idle();
+            h.geh(i); T.bilder();
             assertEquals("Bilder in " + k.titel, n, bilder(h.getWindow().getDecorView()));
         }
         assertEquals(da, genutzt);

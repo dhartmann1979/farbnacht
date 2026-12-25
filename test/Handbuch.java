@@ -98,7 +98,7 @@ public class Handbuch {
     static void foto(Activity a, String n) throws Exception { foto(a, n, null); }
     /** Speichert den Bildschirm verkleinert als WebP im Handbuch, auf Wunsch mit einem Fenster davor. */
     static void foto(Activity a, String n, Dialog f) throws Exception {
-        T.idle(); View v = a.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); v.draw(c);
+        T.bilder(); View v = a.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); v.draw(c);
         if (f != null) { View w = f.getWindow().getDecorView(); float k = Math.min(1, (v.getHeight() - 60f) / w.getHeight()); c.drawColor(0x99000000); c.translate((v.getWidth() - w.getWidth() * k) / 2, (v.getHeight() - w.getHeight() * k) / 2); c.scale(k, k); w.draw(c); f.dismiss(); }
         try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/" + n + ".webp")) { assertTrue(Bitmap.createScaledBitmap(b, 1440, 1440 * b.getHeight() / b.getWidth(), true).compress(Bitmap.CompressFormat.WEBP_LOSSY, 82, o)); }
     }

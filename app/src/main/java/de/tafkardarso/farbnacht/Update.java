@@ -53,6 +53,11 @@ final class Update {
         catch (PackageManager.NameNotFoundException e) { return Integer.MAX_VALUE; }
     }
 
+    static String version(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
+        catch (PackageManager.NameNotFoundException e) { return ""; }
+    }
+
     static boolean automatisch(Context c) { return Pen.sp(c).getBoolean("update.auto", true); }
 
     /** Beim Oeffnen der Startseite: hoechstens einmal je Stunde und ohne Fehlermeldung. */
@@ -69,7 +74,7 @@ final class Update {
             Stand s = null; String text;
             try {
                 HttpURLConnection v = oeffnen(quelle);
-                try (InputStream i = v.getInputStream()) { s = new Stand(new JSONObject(lesen(i))); }
+                try (InputStream i = v.getInputStream()) { s = new Stand(new JSONObject(new String(Strom.alles(i, 1 << 18), StandardCharsets.UTF_8))); }
                 finally { v.disconnect(); }
                 if (s.code <= eigenerCode(c)) s = null;
                 text = s == null ? "Du hast die neueste Version." : "Version " + s.name + " ist da.";
@@ -139,18 +144,12 @@ final class Update {
         if (n != s.groesse || !h.toString().equalsIgnoreCase(s.sha)) throw new SignatureException("Die geladene Datei ist unvollständig oder verändert. Sie wurde nicht installiert.");
     }
 
-    private static HttpURLConnection oeffnen(String u) throws IOException {
+    /** Auch fuer die Ideen-Birne. */
+    static HttpURLConnection oeffnen(String u) throws IOException {
         HttpURLConnection v = (HttpURLConnection) new URL(u).openConnection();
         v.setConnectTimeout(15000); v.setReadTimeout(30000);
         v.setRequestProperty("User-Agent", "Farbnacht"); v.setUseCaches(false);
         return v;
-    }
-
-    private static String lesen(InputStream i) throws IOException {
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
-        byte[] b = new byte[8192];
-        for (int k; (k = i.read(b)) > 0 && o.size() < 262144; ) o.write(b, 0, k);
-        return new String(o.toByteArray(), StandardCharsets.UTF_8);
     }
 
     private static void stand(String s) { HAUPT.post(() -> { lauf = s; melden(); }); }

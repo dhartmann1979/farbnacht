@@ -4,9 +4,12 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.*;
 import android.graphics.drawable.*;
+import android.os.*;
 import android.text.TextUtils;
+import android.util.LruCache;
 import android.view.*;
 import android.widget.*;
+import java.util.concurrent.*;
 import java.util.function.*;
 
 /** Bausteine im Tafkardarso-Design: angeschnittene Ecken, Eisblau bis Magenta, Exo 2 und IBM Plex Sans. */
@@ -49,6 +52,9 @@ final class Ui {
         }
     }
 
+    /** Genug Platz, um Tafeln und Spalten nebeneinander zu stellen. */
+    static boolean breit(Activity a) { return a.getResources().getConfiguration().screenWidthDp >= 720; }
+
     int px(float v) { return Math.round(v * dp); }
     /** Breite und Hoehe des Fensters in den Einheiten dieser Oberflaeche. */
     int breite() { return Math.round(a.getResources().getConfiguration().screenWidthDp / Optik.faktor()); }
@@ -59,6 +65,13 @@ final class Ui {
     Typeface tag() { if (tag == null) tag = Typeface.createFromAsset(a.getAssets(), "fonts/SedgwickAveDisplay-Regular.ttf"); return tag; }
 
     void hintergrund(View v) { if (Optik.welt == 0) v.setBackgroundResource(R.drawable.himmel); else v.setBackgroundColor(GRUND); }
+
+    /** Umriss mit abgeschnittener Ecke oben links und unten rechts, die Form der Marke. */
+    static Path schnitt(Path p, float l, float t, float r, float u, float e) {
+        p.rewind();
+        p.moveTo(l + e, t); p.lineTo(r, t); p.lineTo(r, u - e); p.lineTo(r - e, u); p.lineTo(l, u); p.lineTo(l, t + e); p.close();
+        return p;
+    }
 
     /** Flaeche mit abgeschnittener Ecke oben links und unten rechts. */
     static final class Schnitt extends Drawable {
@@ -74,8 +87,7 @@ final class Ui {
 
         @Override protected void onBoundsChange(Rect b) {
             float h = r.getStrokeWidth() / 2, l = b.left + h, t = b.top + h, re = b.right - h, u = b.bottom - h, e = Math.min(ecke, Math.min(b.width(), b.height()) / 2.2f);
-            p.rewind();
-            p.moveTo(l + e, t); p.lineTo(re, t); p.lineTo(re, u - e); p.lineTo(re - e, u); p.lineTo(l, u); p.lineTo(l, t + e); p.close();
+            schnitt(p, l, t, re, u, e);
             f.setShader(verlauf(b, fuell)); r.setShader(verlauf(b, rand));
         }
 
@@ -161,6 +173,27 @@ final class Ui {
     LinearLayout.LayoutParams rand(LinearLayout.LayoutParams p, float l, float t, float r, float u) { p.setMargins(px(l), px(t), px(r), px(u)); return p; }
     int mass(float v) { return v < 0 ? (int) v : px(v); }
 
+    /** Rollt, wenn der Inhalt nicht passt. Der Balken steht neben dem Inhalt. */
+    ScrollView rolle(View v) {
+        ScrollView r = new ScrollView(a);
+        r.setPadding(0, 0, px(10), 0); r.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        r.addView(v);
+        return r;
+    }
+
+    /** Kopf einer Seite mit Zurueck-Pfeil. */
+    LinearLayout seitenkopf(String t) {
+        boolean br = breit(a);
+        LinearLayout k = zeile();
+        k.setPadding(px(br ? 14 : 8), px(8), px(16), px(4));
+        k.addView(icon(R.drawable.ic_zurueck, "Zurück", a::finish), lp(48, 48));
+        k.addView(titel(t, br ? 24 : 20), rand(lp(0, -2, 1), 6, 0, 0, 0));
+        return k;
+    }
+
+    /** Leere Karte fuer eine Gruppe. */
+    LinearLayout kasten() { LinearLayout k = spalte(); k.setBackground(karte()); k.setPadding(px(18), px(14), px(18), px(14)); return k; }
+
     /** Gleich breite Knoepfe nebeneinander, bei Bedarf in mehreren Zeilen. */
     LinearLayout raster(int spalten, View... v) {
         LinearLayout s = spalte();
@@ -194,10 +227,10 @@ final class Ui {
         Kippe(Context c, boolean an, float dp) { super(c); this.an = an; this.dp = dp; }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), e = h * .32f, x = an ? w - h : 0;
-            Path q = new Path(); q.moveTo(e, 0); q.lineTo(w, 0); q.lineTo(w, h - e); q.lineTo(w - e, h); q.lineTo(0, h); q.lineTo(0, e); q.close();
+            Path q = schnitt(new Path(), 0, 0, w, h, e);
             p.setColor(an ? BLAU : BAHN); c.drawPath(q, p);
             float r = 4 * dp;
-            q.rewind(); q.moveTo(x + r + e * .6f, r); q.lineTo(x + h - r, r); q.lineTo(x + h - r, h - r - e * .6f); q.lineTo(x + h - r - e * .6f, h - r); q.lineTo(x + r, h - r); q.lineTo(x + r, r + e * .6f); q.close();
+            schnitt(q, x + r, r, x + h - r, h - r, e * .6f);
             p.setColor(an || Optik.welt == 2 ? WEISS : 0xFFC3CADF); c.drawPath(q, p);
         }
     }
@@ -254,9 +287,7 @@ final class Ui {
                 }
             }
             p.setShader(null);
-            float e = r * .7f;
-            Path q = new Path(); q.moveTo(x - r + e, y - r); q.lineTo(x + r, y - r); q.lineTo(x + r, y + r - e); q.lineTo(x + r - e, y + r); q.lineTo(x - r, y + r); q.lineTo(x - r, y - r + e); q.close();
-            p.setColor(Optik.welt == 2 ? BLAU : WEISS); k.drawPath(q, p);
+            p.setColor(Optik.welt == 2 ? BLAU : WEISS); k.drawPath(schnitt(new Path(), x - r, y - r, x + r, y + r, r * .7f), p);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -266,14 +297,18 @@ final class Ui {
                     if (!zieht && Math.abs(e.getX() - x0) > 6 * dp) { zieht = true; getParent().requestDisallowInterceptTouchEvent(true); }
                     break;
                 case MotionEvent.ACTION_UP: zieht = true; break;
-                case MotionEvent.ACTION_CANCEL: zieht = false; return true;
+                case MotionEvent.ACTION_CANCEL: if (zieht) losgelassen(); zieht = false; return true;
             }
             if (!zieht) return true;
             float r = 9 * dp, t = senk ? 1 - (e.getY() - r) / (getHeight() - 2 * r) : (e.getX() - r) / (getWidth() - 2 * r);
             um(t);
-            if (e.getActionMasked() == MotionEvent.ACTION_UP && fertig != null) fertig.run();
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) losgelassen();
             return true;
         }
+
+        private void losgelassen() { if (fertig != null) fertig.run(); }
+        /** Ein Schritt mit Tastatur oder Bedienungshilfe ist sofort fertig. */
+        private void schritt(float t) { um(t() + t); losgelassen(); }
 
         private void um(float t) { t = Px.clamp(t, 0, 1); if (quad) t *= t; wert = min + t * (max - min); invalidate(); if (c != null) c.accept(wert); }
 
@@ -286,15 +321,36 @@ final class Ui {
         }
 
         @Override public boolean performAccessibilityAction(int a, android.os.Bundle b) {
-            if (a == 4096 || a == 8192) { um(t() + (a == 4096 ? .05f : -.05f)); return true; }
+            if (a == 4096 || a == 8192) { schritt(a == 4096 ? .05f : -.05f); return true; }
             return super.performAccessibilityAction(a, b);
         }
 
         @Override public boolean onKeyDown(int k, KeyEvent e) {
-            if (k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_DPAD_UP && senk) { um(t() + .03f); return true; }
-            if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_DOWN && senk) { um(t() - .03f); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_DPAD_UP && senk) { schritt(.03f); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_DOWN && senk) { schritt(-.03f); return true; }
             return super.onKeyDown(k, e);
         }
+    }
+
+    // ---------- Bilder nachladen ----------
+    /** Rechnet und liest kleine Bilder, damit Tippen und Blaettern nicht darauf warten. */
+    static final ThreadPoolExecutor BILDER = (ThreadPoolExecutor) Executors.newFixedThreadPool(2);
+    private static final LruCache<String, Bitmap> FERTIG = new LruCache<String, Bitmap>((int) Math.min(48 << 20, Runtime.getRuntime().maxMemory() / 6)) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getAllocationByteCount(); }
+    };
+
+    /** Setzt das Bild sofort, wenn es schon da ist, sonst sobald es fertig ist. Der Name muss sich mit dem Inhalt aendern. */
+    static void nachladen(ImageView v, String name, Callable<Bitmap> quelle) {
+        v.setTag(name);
+        Bitmap da = FERTIG.get(name);
+        if (da != null) { v.setImageBitmap(da); return; }
+        BILDER.execute(() -> {
+            Bitmap b = FERTIG.get(name);
+            try { if (b == null && (b = quelle.call()) != null) FERTIG.put(name, b); }
+            catch (Exception | OutOfMemoryError e) { android.util.Log.w("Farbnacht", "Kein Bild fuer " + name, e); }
+            final Bitmap x = b;
+            if (x != null) new Handler(Looper.getMainLooper()).post(() -> { if (name.equals(v.getTag())) v.setImageBitmap(x); });
+        });
     }
 
     // ---------- Fenster ----------

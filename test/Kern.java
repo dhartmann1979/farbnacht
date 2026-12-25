@@ -27,7 +27,7 @@ public class Kern {
 
     @Test public void vektorPinselInDerTafel() throws Exception {
         Studio s = T.studio(new Intent()); s.waehle(s.finde("v_liner")); s.tafel("pinsel");
-        for (String id : new String[]{"v_liner", "v_kontur"}) assertTrue(T.summe(s.probe(s.finde(id))) > 0);
+        for (String id : new String[]{"v_liner", "v_kontur"}) assertTrue(T.summe(Studio.probe(s.finde(id).kopie(), false)) > 0);
         s.schliessen(); T.strich(s.lw, T.linie(500, 500, 1300, 700, .1f, 1), 80, 0, 0); s.tafel("pinsel"); T.shot(s, "60-vektor");
     }
 
@@ -130,6 +130,51 @@ public class Kern {
             z.putNextEntry(new ZipEntry("a.png")); b.compress(Bitmap.CompressFormat.PNG, 100, z); z.closeEntry();
         }
         Doc d = Store.laden(f); assertEquals(4, d.ebenen.size()); Layer i = d.ebenen.get(2); assertEquals("innen", i.name); assertEquals(.25f, i.deckkraft, .001f); assertEquals(0, i.bmp.getPixel(24, 35)); assertEquals(0xFFFF0000, i.bmp.getPixel(25, 35)); assertFalse(d.ebenen.get(1).sichtbar); assertTrue(d.ebenen.get(3).sichtbar);
+    }
+
+    static <V extends View> List<V> alle(View v, Class<V> k, List<V> l) { if (k.isInstance(v)) l.add(k.cast(v)); if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) alle(((ViewGroup) v).getChildAt(i), k, l); return l; }
+    static Ui.Bahn regler(Studio s, String name) { for (Ui.Bahn b : alle(s.getWindow().getDecorView(), Ui.Bahn.class, new ArrayList<>())) if (name.contentEquals(b.getContentDescription() == null ? "" : b.getContentDescription())) return b; throw new AssertionError(name); }
+
+    /** Die Tafel bleibt nach einem Strich stehen. Deckkraft zuruecknehmen darf den Strich nicht mitnehmen, die Bilder muessen trotzdem stimmen. */
+    @Test public void ebenentafelNachVektorstrich() throws Exception {
+        Studio s = T.studio(new Intent()); s.waehle(s.finde("v_liner")); T.strich(s.lw, T.linie(300, 500, 900, 700, .3f, 1), 40, 0, 0); s.tafel("ebenen"); T.idle();
+        Ui.Bahn b = regler(s, "Deckkraft"); T.strich(s.lw, T.linie(300, 700, 900, 900, .3f, 1), 40, 0, 0); int n = s.d.akt().vec.size(); assertEquals(2, n);
+        assertSame("Tafel wurde ohne Grund neu gebaut", b, regler(s, "Deckkraft"));
+        b.c.accept(.7f); b.c.accept(.4f); b.fertig.run(); T.idle(); assertEquals(.4f, s.d.akt().deckkraft, .001f); s.d.undo(); assertEquals(1, s.d.akt().deckkraft, .001f); assertEquals(n, s.d.akt().vec.size());
+        s.zustand(); T.idle(); s.d.undo(); assertEquals(1, s.d.akt().vec.size());
+        // Wird etwas an den Ebenen geaendert, baut sich die Tafel neu
+        b = regler(s, "Deckkraft"); s.d.neueEbene(false); s.zustand(); T.idle(); assertNotSame(b, regler(s, "Deckkraft"));
+    }
+
+    /** Nimmt Android dem Regler den Finger weg, muss er trotzdem abschliessen. */
+    @Test public void reglerAbgebrochen() {
+        Ui.Bahn b = new Ui.Bahn(RuntimeEnvironment.getApplication(), false, 0, 1, .5f, false, 2); b.layout(0, 0, 400, 80); new android.widget.FrameLayout(RuntimeEnvironment.getApplication()).addView(b);
+        int[] n = new int[2]; b.c = x -> n[0]++; b.fertig = () -> n[1]++;
+        b.onTouchEvent(T.ev(0, 100, 40, 1, 0, 0, 1, 0)); b.onTouchEvent(T.ev(2, 200, 40, 1, 0, 0, 1, 0)); b.onTouchEvent(T.ev(3, 200, 40, 1, 0, 0, 1, 0)); assertTrue(n[0] > 0); assertEquals(1, n[1]);
+        b.onTouchEvent(T.ev(0, 100, 40, 1, 0, 0, 1, 0)); b.onTouchEvent(T.ev(3, 100, 40, 1, 0, 0, 1, 0)); assertEquals("nur angetippt", 1, n[1]);
+    }
+
+    /** Manche Speicherorte lehnen das Schreibformat wt ab. Der Export probiert dann die anderen, wie das Sichern in Drive. */
+    @Test public void exportAnZiel() throws Exception {
+        T.Ablage.ziel = File.createTempFile("export", ".png"); T.Ablage.aus = false; T.Ablage.modi.clear(); Robolectric.setupContentProvider(T.Ablage.class, "probe.ablage");
+        Studio s = T.studio(new Intent().putExtra("w", 300).putExtra("h", 200)); s.exportieren(Export.Fmt.PNG, true);
+        org.robolectric.shadows.ShadowActivity.IntentForResult f = Shadows.shadowOf(s).getNextStartedActivityForResult();
+        Shadows.shadowOf(s).receiveResult(f.intent, android.app.Activity.RESULT_OK, new Intent().setData(android.net.Uri.parse("content://probe.ablage/1")));
+        T.warte(() -> T.Ablage.ziel.length() > 0); Store.HG.submit(() -> { }).get(); T.idle(); assertEquals("rwt", T.Ablage.modi.get(1)); Bitmap b = BitmapFactory.decodeFile(T.Ablage.ziel.getPath()); assertEquals(300, b.getWidth());
+    }
+
+    /** Eine unlesbare Datei darf keinen Rest im Zwischenspeicher lassen. */
+    @Test public void kaputterImport() throws Exception {
+        File leer = File.createTempFile("leer", ".ora"); Studio s = T.studio(new Intent().setData(android.net.Uri.fromFile(leer)));
+        T.warte(() -> { Store.HG.submit(() -> { }).get(); return true; }); assertNull(s.d); assertFalse(new File(s.getCacheDir(), "import.tmp").exists());
+    }
+
+    /** Verteiltes Arbeiten: Reihenfolge bleibt, ein Fehler kommt an und danach laeuft nichts mehr. */
+    @Test public void verteilt() throws Exception {
+        List<Integer> l = new ArrayList<>(); Strom.<Integer>verteilt(40, i -> { android.os.SystemClock.sleep(0); try { Thread.sleep((i * 7) % 5); } catch (InterruptedException e) { throw new IOException(e); } return i; }, (i, x) -> { assertEquals(i, (int) x); l.add(x); }); assertEquals(40, l.size());
+        java.util.concurrent.atomic.AtomicInteger an = new java.util.concurrent.atomic.AtomicInteger();
+        try { Strom.<Integer>verteilt(40, i -> { an.incrementAndGet(); try { if (i == 3) throw new IOException("drei"); Thread.sleep(5); return i; } catch (InterruptedException e) { return 0; } finally { an.decrementAndGet(); } }, (i, x) -> { }); fail(); } catch (IOException e) { assertEquals("drei", e.getMessage()); }
+        assertEquals(0, an.get());
     }
 
     @Test public void tempo() {

@@ -11,6 +11,7 @@ import android.view.*;
 import android.widget.*;
 import java.io.*;
 import java.util.*;
+import java.util.function.Consumer;
 
 /** Das Atelier: Leinwand, Werkzeuge und Tafeln. */
 public final class Studio extends Activity implements CanvasView.Wirt, SpaceMouse.Ziel {
@@ -36,7 +37,6 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     private Export.Fmt exFmt;
     private boolean exPapier = true;
     private Runnable spaeter;
-    private final Map<String, Bitmap> proben = new HashMap<>();
     private final Map<String, View> marken = new HashMap<>();
     List<Integer> zuletzt = new ArrayList<>();
     private static final int BILD = 1, SPEICHERN = 2, DRIVE = 3, OEFFNEN = 4;
@@ -59,7 +59,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         lw.addOnLayoutChangeListener((v, l, t, r, u, a, x, y, z) -> v.post(this::zoomZeigen));
         lw.farbe = sp.getInt("farbe", 0xFF1E6BFF);
         lw.pinsel = finde(sp.getString("pinsel", "bleistift"));
-        lw.letzter = lw.pinsel.gruppe.equals("Radierer") || lw.pinsel.gruppe.equals("Wischer") ? finde("bleistift") : lw.pinsel;
+        lw.letzter = lw.pinsel.malt() ? lw.pinsel : finde("bleistift");
         lw.radierer = finde("radierer");
         kurse = new Kurse(this);
         if (b != null && b.getString("exFmt") != null) { exFmt = Export.Fmt.valueOf(b.getString("exFmt")); exPapier = b.getBoolean("exPapier"); }
@@ -90,14 +90,13 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
 
     private Doc ausUri(Uri u) throws IOException {
         File t = new File(getCacheDir(), "import.tmp");
-        try (InputStream i = getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(t)) {
-            if (i == null) throw new IOException("Datei nicht lesbar");
-            byte[] p = new byte[1 << 16]; int n;
-            while ((n = i.read(p)) > 0) o.write(p, 0, n);
-        }
-        byte[] k = new byte[2];
-        try (InputStream i = new FileInputStream(t)) { if (i.read(k) < 2) throw new IOException("Datei ist leer"); }
         try {
+            try (InputStream i = getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(t)) {
+                if (i == null) throw new IOException("Datei nicht lesbar");
+                Strom.kopieren(i, o);
+            }
+            byte[] k = new byte[2];
+            try (InputStream i = new FileInputStream(t)) { if (i.read(k) < 2) throw new IOException("Datei ist leer"); }
             if (k[0] == 'P' && k[1] == 'K') return Store.laden(t);
             Bitmap b = bild(ImageDecoder.createSource(t), 4096);
             Doc g = new Doc(b.getWidth(), b.getHeight());
@@ -109,13 +108,16 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     }
 
     static Bitmap bild(ImageDecoder.Source s, int max) throws IOException {
-        return ImageDecoder.decodeBitmap(s, (de, info, q) -> {
+        Bitmap b = ImageDecoder.decodeBitmap(s, (de, info, q) -> {
             de.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE); de.setMutableRequired(true);
             de.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
             int w = info.getSize().getWidth(), h = info.getSize().getHeight();
             float f = Math.min(1, max / (float) Math.max(w, h));
             if (f < 1) de.setTargetSize(Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f)));
-        }).copy(Bitmap.Config.ARGB_8888, true);
+        });
+        if (b.getConfig() != Bitmap.Config.ARGB_8888) b = b.copy(Bitmap.Config.ARGB_8888, true); // 16 Bit je Kanal
+        b.setHasAlpha(true); // auf einer Ebene darf man radieren
+        return b;
     }
 
     void setzen(Doc g) { d = g; lw.setze(g); titel.setText(g.titel); zustand(); zoomZeigen(); if (spaeter != null) { Runnable r = spaeter; spaeter = null; r.run(); } }
@@ -124,11 +126,11 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
 
     // ---------- Aufbau ----------
     /** Neue Farbwelt oder Groesse uebernehmen. */
-    private void neuAussehen() { ui = new Ui(this); proben.clear(); bauen(); }
+    private void neuAussehen() { ui = new Ui(this); bauen(); }
 
     void bauen() {
         gebaut = Optik.stand;
-        marken.clear();
+        marken.clear(); kontextStand = null;
         if (lw.getParent() != null) ((ViewGroup) lw.getParent()).removeView(lw);
         FrameLayout aussen = new FrameLayout(this);
         if (Optik.umgebungsFarbe() == 0) ui.hintergrund(aussen); else aussen.setBackgroundColor(Optik.umgebungsFarbe());
@@ -271,7 +273,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
             LinearLayout k = ui.spalte();
             k.setGravity(Gravity.CENTER); k.setPadding(ui.px(3), ui.px(2), ui.px(3), ui.px(2));
             k.setBackground(an ? ui.feld(true) : ui.iconGrund());
-            ImageView v = new ImageView(this); v.setImageBitmap(probe(b));
+            ImageView v = new ImageView(this); probeZeigen(v, b);
             k.addView(v, ui.lp(-1, 22));
             TextView t = ui.einzeilig(ui.text(b.name, 10, an ? Ui.TEXT : Ui.LEISE));
             k.addView(t, ui.lp(-2, -2));
@@ -366,12 +368,15 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     void einstellungen(String seite) { startActivity(new Intent(this, Einstellungen.class).putExtra("seite", seite)); }
 
     private void werkzeuge() {
-        leiste.removeAllViews();
         CanvasView.Werkzeug w = lw.werkzeug;
-        String g = lw.pinsel.gruppe;
+        String g = lw.pinsel.gruppe, stand = w + (w == CanvasView.Werkzeug.PINSEL ? lw.pinsel.malt() ? "malt" : g : "");
+        // Hebt die Leiste schon das Richtige hervor, bleibt sie stehen
+        if (leiste.getChildCount() > 0 && stand.equals(leiste.getTag())) { farbknopf.invalidate(); return; }
+        leiste.setTag(stand);
+        leiste.removeAllViews();
         boolean p = w == CanvasView.Werkzeug.PINSEL;
-        werk("pinsel", R.drawable.ic_pinsel, "Pinsel", null, p && !g.equals("Radierer") && !g.equals("Wischer"), () -> {
-            if (lw.werkzeug == CanvasView.Werkzeug.PINSEL && !lw.pinsel.gruppe.equals("Radierer") && !lw.pinsel.gruppe.equals("Wischer")) tafel("pinsel");
+        werk("pinsel", R.drawable.ic_pinsel, "Pinsel", null, p && lw.pinsel.malt(), () -> {
+            if (lw.werkzeug == CanvasView.Werkzeug.PINSEL && lw.pinsel.malt()) tafel("pinsel");
             else waehle(lw.letzter);
         });
         werk("radierer", R.drawable.ic_radierer, "Radierer", null, p && g.equals("Radierer"), () -> { if (lw.pinsel.gruppe.equals("Radierer") && lw.werkzeug == CanvasView.Werkzeug.PINSEL) tafel("pinsel"); else waehle(lw.radierer); });
@@ -438,7 +443,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     }
 
     void waehle(Brush b) {
-        if (!b.gruppe.equals("Radierer") && !b.gruppe.equals("Wischer")) lw.letzter = b;
+        if (b.malt()) lw.letzter = b;
         if (b.gruppe.equals("Radierer")) lw.radierer = b;
         lw.pinsel = b;
         Pen.sp(this).edit().putString("pinsel", b.id).apply();
@@ -459,7 +464,14 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     private void werteZeigen() { wGroesse.setText(Math.round(lw.pinsel.groesse) + " px"); wDeck.setText(Ui.proz(ueberFluss(lw.pinsel) ? lw.pinsel.fluss : lw.pinsel.deck)); }
 
     // ---------- Kontextleiste ----------
+    /** Wofuer die Kontextleiste gerade gebaut ist. Nach jedem Strich wird gefragt, neu gebaut nur bei einer Aenderung. */
+    private String kontextStand;
+
     void kontextZeigen() {
+        boolean auswahl = d != null && d.selPfad != null;
+        String stand = lw.trafo != null ? "trafo" : lw.werkzeug + " " + lw.form + " " + lw.auswahlForm + " " + auswahl;
+        if (stand.equals(kontextStand)) return;
+        kontextStand = stand;
         kontext.removeAllViews();
         LinearLayout z = ui.zeile();
         z.setBackground(ui.tafel()); z.setClickable(true); z.setPadding(ui.px(8), ui.px(6), ui.px(8), ui.px(6));
@@ -469,44 +481,41 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
             z.addView(ui.knopf("Abbrechen", false, () -> { lw.trafo.verwerfen(); waehle(lw.pinsel); zustand(); }), ui.rand(ui.lp(-2, 46), 6, 0, 6, 0));
             z.addView(ui.knopf("Übernehmen", true, () -> { lw.trafo.anwenden(); waehle(lw.pinsel); zustand(); ereignis("trafo:fertig"); }), ui.lp(-2, 46));
         } else if (lw.werkzeug == CanvasView.Werkzeug.FORM) {
-            String[] n = {"Linie", "Rechteck", "Ellipse"};
-            CanvasView.Form[] f = {CanvasView.Form.LINIE, CanvasView.Form.RECHTECK, CanvasView.Form.ELLIPSE};
-            for (int i = 0; i < 3; i++) { final int k = i; z.addView(ui.wahl(n[i], lw.form == f[i], () -> { lw.form = f[k]; kontextZeigen(); }), ui.rand(ui.lp(-2, 46), 3, 0, 3, 0)); }
+            formen(z, 3, lw.form, f -> lw.form = f, CanvasView.Form.LINIE, CanvasView.Form.RECHTECK, CanvasView.Form.ELLIPSE);
         } else if (lw.werkzeug == CanvasView.Werkzeug.FUELLEN) {
             z.addView(ui.regler("Toleranz", 0, 120, lw.toleranz, false, v -> "" + Math.round(v), v -> lw.toleranz = Math.round(v)), ui.rand(ui.lp(230, -2), 10, 0, 10, 0));
         } else if (lw.werkzeug == CanvasView.Werkzeug.AUSWAHL) {
-            String[] n = {"Lasso", "Rechteck", "Ellipse"};
-            CanvasView.Form[] f = {CanvasView.Form.LASSO, CanvasView.Form.RECHTECK, CanvasView.Form.ELLIPSE};
-            for (int i = 0; i < 3; i++) { final int k = i; z.addView(ui.wahl(n[i], lw.auswahlForm == f[i], () -> { lw.auswahlForm = f[k]; kontextZeigen(); }), ui.rand(ui.lp(-2, 46), 2, 0, 2, 0)); }
-            if (d != null && d.selPfad != null) {
+            formen(z, 2, lw.auswahlForm, f -> lw.auswahlForm = f, CanvasView.Form.LASSO, CanvasView.Form.RECHTECK, CanvasView.Form.ELLIPSE);
+            if (auswahl) {
                 z.addView(ui.knopf("Umkehren", false, () -> { d.auswahlUmkehren(); zustand(); lw.invalidate(); }), ui.rand(ui.lp(-2, 46), 2, 0, 2, 0));
                 z.addView(ui.icon(R.drawable.ic_doppeln, "Auf neue Ebene kopieren", this::auswahlKopieren), ui.lp(46, 46));
                 z.addView(ui.icon(R.drawable.ic_loeschen, "Inhalt löschen", () -> { if (d.akt().vec != null) hinweis("Bei Vektor-Ebenen lösche Striche mit dem Radierer."); else { d.leeren(); zustand(); lw.invalidate(); } }), ui.lp(46, 46));
-                z.addView(ui.icon(R.drawable.ic_zu, "Auswahl aufheben", () -> { d.auswahl(null); zustand(); lw.invalidate(); }), ui.lp(46, 46));
+                z.addView(ui.icon(R.drawable.ic_zu, "Auswahl aufheben", this::auswahlWeg), ui.lp(46, 46));
             }
-        } else if (d != null && d.selPfad != null) {
+        } else if (auswahl) {
             z.addView(ui.text("Auswahl aktiv", 14, Ui.LEISE), ui.rand(ui.lp(-2, -2), 10, 0, 6, 0));
-            z.addView(ui.knopf("Aufheben", false, () -> { d.auswahl(null); zustand(); lw.invalidate(); }), ui.lp(-2, 46));
+            z.addView(ui.knopf("Aufheben", false, this::auswahlWeg), ui.lp(-2, 46));
         } else return;
         HorizontalScrollView h = new HorizontalScrollView(this);
         h.setHorizontalScrollBarEnabled(false); h.addView(z);
         kontext.addView(h);
     }
 
+    private void formen(LinearLayout z, int abstand, CanvasView.Form jetzt, Consumer<CanvasView.Form> setze, CanvasView.Form... f) {
+        for (final CanvasView.Form x : f) z.addView(ui.wahl(x.name, x == jetzt, () -> { setze.accept(x); kontextZeigen(); }), ui.rand(ui.lp(-2, 46), abstand, 0, abstand, 0));
+    }
+
+    private void auswahlWeg() { d.auswahl(null); zustand(); lw.invalidate(); }
+
     private void auswahlKopieren() {
         if (voll()) return;
-        final Bitmap q = d.akt().bmp;
-        Bitmap b = Px.neu(d.w, d.h);
-        Canvas c = new Canvas(b);
-        c.drawPath(d.selPfad, new Paint(Paint.ANTI_ALIAS_FLAG));
-        Paint p = new Paint(); p.setBlendMode(BlendMode.SRC_IN);
-        c.drawBitmap(q, 0, 0, p);
+        final Bitmap b = d.ausgewaehlt();
         d.struktur(() -> { Layer l = new Layer("Auswahl", b); d.ebenen.add(++d.aktiv, l); });
         zustand(); lw.invalidate();
         ui.toast("Auf neue Ebene kopiert");
     }
 
-    boolean voll() { if (d.ebenen.size() < d.maxEbenen()) return false; hinweis("Mehr Ebenen passen bei dieser Bildgröße nicht in den Speicher. Führe Ebenen zusammen."); return true; }
+    boolean voll() { return !lw.platz(); }
 
     void trafo(Bitmap quelle, Doc.Stand s) {
         if (d == null || lw.trafo != null) return;
@@ -549,12 +558,9 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         k.addView(t, ui.lp(0, -2, 1));
         k.addView(ui.icon(R.drawable.ic_zu, "Schließen", this::schliessen), ui.lp(48, 48));
         s.addView(k);
-        ScrollView sv = new ScrollView(this);
-        sv.setPadding(0, 0, ui.px(10), 0); sv.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
         LinearLayout in = ui.spalte();
-        sv.addView(in);
-        s.addView(sv, ui.lp(-1, 0, 1));
-        neuBauen = () -> { in.removeAllViews(); t.setText(new Tafeln(this, in).bau(n)); };
+        s.addView(ui.rolle(in), ui.lp(-1, 0, 1));
+        neuBauen = () -> { in.removeAllViews(); inhalt = new Tafeln(this, in); t.setText(inhalt.bau(n)); };
         neuBauen.run();
         FrameLayout.LayoutParams p;
         if (breit()) {
@@ -571,25 +577,27 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         ereignis("tafel:" + n);
     }
 
-    void schliessen() { offen = null; neuBauen = null; tafelRahmen.removeAllViews(); kontext.setVisibility(View.VISIBLE); offeneZeigen(); }
+    private Tafeln inhalt;
+
+    void schliessen() { offen = null; neuBauen = null; inhalt = null; tafelRahmen.removeAllViews(); kontext.setVisibility(View.VISIBLE); offeneZeigen(); }
 
     void tafelNeu() { if (neuBauen != null) neuBauen.run(); }
 
-    /** Echter Probestrich mit der Pinsel-Engine. */
-    Bitmap probe(Brush b) {
-        String key = Optik.welt + b.id + Arrays.toString(b.werte());
-        Bitmap f = proben.get(key);
-        if (f != null) return f;
+    /** Zeigt den Probestrich, sobald er gerechnet ist. */
+    void probeZeigen(ImageView v, Brush b) {
+        final Brush k = b.kopie(); final boolean hell = Optik.welt == 2;
+        Ui.nachladen(v, "probe " + hell + b.id + Arrays.toString(b.werte()), () -> probe(k, hell));
+    }
+
+    /** Echter Probestrich mit der Pinsel-Engine. Laeuft im Hintergrund auf einem eigenen kleinen Blatt. */
+    static Bitmap probe(Brush k, boolean hell) {
         Doc t = Doc.neu(300, 64);
         t.papierAn = false;
-        if (b.art == Brush.Art.VEKTOR) t.neueEbene(true);
+        if (k.art == Brush.Art.VEKTOR) t.neueEbene(true);
         Engine e = new Engine(t);
-        Brush k = null;
-        for (Brush x : Brush.alle()) if (x.id.equals(b.id)) k = x;
-        k.setze(b.werte());
-        k.groesse = Px.clamp(b.groesse, 4, 30);
-        int fa = Optik.welt == 2 ? 0xFF1D2338 : 0xFFE6EAF6;
-        if (k.art == Brush.Art.WISCH || k.art == Brush.Art.RADIERER || b.id.equals("wasser")) {
+        k.groesse = Px.clamp(k.groesse, 4, 30);
+        int fa = hell ? 0xFF1D2338 : 0xFFE6EAF6;
+        if (k.art == Brush.Art.WISCH || k.art == Brush.Art.RADIERER || k.id.equals("wasser")) {
             Canvas c = new Canvas(t.akt().bmp); Paint p = new Paint();
             p.setShader(new LinearGradient(0, 0, 300, 0, new int[]{0xFF38C6FF, 0xFF1E6BFF, 0xFFB02BFF}, null, Shader.TileMode.CLAMP));
             c.drawRect(16, 14, 284, 50, p);
@@ -599,9 +607,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         for (int i = 1; i <= 60; i++) e.weiter(pt(i / 60f));
         e.ende();
         if (t.nass != null) { for (int i = 0; i < 90; i++) t.nass.schritt(); t.nass.zeichnen(); t.trocknen(); }
-        f = t.flach(false);
-        proben.put(key, f);
-        return f;
+        return t.flach(false);
     }
 
     private static Engine.Pt pt(float t) { return new Engine.Pt(24 + 252 * t, 32 + (float) Math.sin(t * 6.283) * 11, .12f + .88f * (float) Math.sin(t * Math.PI), 0, 0); }
@@ -638,7 +644,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
             lw.abbruch();
             boolean ok = a == 3 ? d.undo() : d.redo();
             if (ok) ereignis(a == 3 ? "undo" : "redo");
-            lw.invalidate(); zustand(); tafelNeu();
+            lw.invalidate(); zustand(); if (!"ebenen".equals(offen)) tafelNeu();
         } else if (a == 5) { Brush b = lw.pinsel; Brush z = b == lw.letzter ? lw.radierer : lw.letzter; waehle(z); }
         else if (a == 6) { if (frei) freieLeinwand(false); tafel("farbe"); }
         else if (a == 8) freieLeinwand(!frei);
@@ -649,7 +655,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         bUndo.setAlpha(d.rueck.isEmpty() && d.nass == null ? .35f : 1);
         bRedo.setAlpha(d.vor.isEmpty() ? .35f : 1);
         kontextZeigen();
-        if ("ebenen".equals(offen)) tafelNeu();
+        if ("ebenen".equals(offen) && !inhalt.ebenenNurBilder()) tafelNeu();
     }
 
     private long letzteAnzeige;
@@ -719,6 +725,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
                 getContentResolver().update(u, v, null, null);
                 final Uri z = u;
                 runOnUiThread(() -> {
+                    if (isDestroyed()) { Toast.makeText(getApplicationContext(), "Gespeichert in Bilder/Farbnacht", Toast.LENGTH_SHORT).show(); return; }
                     ereignis("export");
                     if (teilen) startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, z).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Bild teilen"));
                     else ui.toast("Gespeichert in Bilder/Farbnacht");
@@ -738,16 +745,16 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         final Uri u = i.getData();
         if (rq == OEFFNEN) { startActivity(new Intent(this, Studio.class).setData(u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); finish(); return; }
         if (rq == DRIVE) { driveVerbinden(u); return; }
+        final int max = Math.max(d.w, d.h);
         if (rq == BILD) Store.HG.execute(() -> {
-            try { Bitmap b = bild(ImageDecoder.createSource(getContentResolver(), u), Math.max(d.w, d.h)); runOnUiThread(() -> einsetzen("Bild", b)); }
+            try { Bitmap b = bild(ImageDecoder.createSource(getContentResolver(), u), max); runOnUiThread(() -> { if (!isDestroyed()) einsetzen("Bild", b); }); }
             catch (IOException | RuntimeException | OutOfMemoryError e) { runOnUiThread(() -> hinweis("Bild konnte nicht geladen werden.")); }
         });
         if (rq == SPEICHERN && exFmt != null) {
             ui.toast("Wird gespeichert …");
             final Doc g = d.schnappschuss(true); final Export.Fmt f = exFmt; final boolean p = exPapier; final Signatur sig = Signatur.laden(this, d.titel);
             Store.HG.execute(() -> {
-                try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
-                    if (o == null) throw new IOException("Ziel nicht beschreibbar");
+                try (OutputStream o = Drive.oeffnen(getApplicationContext(), u)) {
                     Export.schreiben(g, f, p, sig, o);
                     runOnUiThread(() -> { ui.toast(f.name + " gespeichert"); ereignis("export"); });
                 } catch (IOException | RuntimeException | OutOfMemoryError e) { runOnUiThread(() -> hinweis("Speichern fehlgeschlagen: " + e.getMessage())); }

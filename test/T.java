@@ -18,8 +18,14 @@ public class T {
         JUnitCore c = new JUnitCore(); c.addListener(new org.junit.internal.TextListener(System.out)); System.exit(c.run(r).wasSuccessful() ? 0 : 1);
     }
     static void idle() { ShadowLooper.idleMainLooper(); }
+    /** Wartet, bis alle Vorschaubilder da sind, die im Hintergrund entstehen. */
+    static void bilder() throws Exception {
+        idle();
+        for (int ruhe = 0; ruhe < 2; ruhe = Ui.BILDER.getActiveCount() > 0 || !Ui.BILDER.getQueue().isEmpty() ? 0 : ruhe + 1) Thread.sleep(3);
+        idle();
+    }
     static void shot(Activity a, String n) throws Exception {
-        idle(); View v = a.getWindow().getDecorView();
+        bilder(); View v = a.getWindow().getDecorView();
         Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888); v.draw(new Canvas(b));
         try (OutputStream o = new FileOutputStream(System.getProperty("ausgabe") + "/shots/" + n + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }

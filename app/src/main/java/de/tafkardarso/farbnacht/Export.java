@@ -31,7 +31,7 @@ final class Export {
     static void schreiben(Doc d, Fmt f, boolean papier, Signatur sig, OutputStream roh) throws IOException {
         OutputStream o = new BufferedOutputStream(roh, 1 << 16);
         Bitmap b = d.flach(papier && d.papierAn);
-        if (!f.durchsichtig()) { Bitmap c = Px.neu(d.w, d.h); c.eraseColor(d.papierAn ? d.papier : -1); new Canvas(c).drawBitmap(b, 0, 0, null); b = c; }
+        if (!f.durchsichtig()) { Bitmap c = Px.neu(d.w, d.h); c.eraseColor(d.papierAn ? d.papier : -1); new Canvas(c).drawBitmap(b, 0, 0, null); b.recycle(); b = c; }
         if (sig != null && f != Fmt.SVG) sig.markieren(b);
         switch (f) {
             case PNG: pruefe(b.compress(Bitmap.CompressFormat.PNG, 100, sig == null ? o : sig.png(o))); break;
@@ -45,6 +45,7 @@ final class Export {
             case BMP: bmp(b, o); break;
             case GIF: gif(b, sig, o); break;
         }
+        b.recycle();
         o.flush();
     }
 
@@ -56,7 +57,22 @@ final class Export {
         pruefe(b.compress(android.os.Build.VERSION.SDK_INT >= 30 ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP, 100, o));
     }
 
-    private static int[] pixel(Bitmap b) { int[] p = new int[b.getWidth() * b.getHeight()]; b.getPixels(p, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight()); return p; }
+    private static int[] zeile(Bitmap b, int y, int[] p) { b.getPixels(p, 0, p.length, 0, y, p.length, 1); return p; }
+
+    /** Farben als RGB oder RGBA, mit Deflate gepackt, fuer PDF und TIFF. */
+    private static ByteArrayOutputStream gepackt(Bitmap b, int kanaele) throws IOException {
+        ByteArrayOutputStream dat = new ByteArrayOutputStream();
+        Deflater df = new Deflater();
+        try (DeflaterOutputStream o = new DeflaterOutputStream(dat, df, 1 << 14)) {
+            int[] p = new int[b.getWidth()]; byte[] z = new byte[p.length * kanaele];
+            for (int y = 0; y < b.getHeight(); y++) {
+                zeile(b, y, p);
+                for (int x = 0, i = 0; x < p.length; x++) { int v = p[x]; z[i++] = (byte) (v >> 16); z[i++] = (byte) (v >> 8); z[i++] = (byte) v; if (kanaele == 4) z[i++] = (byte) (v >>> 24); }
+                o.write(z);
+            }
+        } finally { df.end(); }
+        return dat;
+    }
 
     /** Eine Seite mit dem Bild, verlustfrei gepackt, 300 Pixel je Zoll. */
     private static void pdf(Bitmap b, Signatur sig, OutputStream aus) throws IOException { float w = b.getWidth() * .24f, h = b.getHeight() * .24f; pdf(b, w, h, new RectF(0, 0, w, h), new RectF(0, 0, w, h), sig, aus); }
@@ -64,15 +80,7 @@ final class Export {
     /** Bild an einer Stelle der Seite, beschnitten auf einen Ausschnitt. Alle Masse in Punkt (1/72 Zoll), gerechnet von oben links. */
     static void pdf(Bitmap b, float seiteB, float seiteH, RectF lage, RectF schnitt, Signatur sig, OutputStream aus) throws IOException {
         int w = b.getWidth(), h = b.getHeight();
-        int[] p = pixel(b);
-        ByteArrayOutputStream dat = new ByteArrayOutputStream();
-        DeflaterOutputStream df = new DeflaterOutputStream(dat);
-        byte[] z = new byte[w * 3];
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) { int v = p[y * w + x]; z[x * 3] = (byte) (v >> 16); z[x * 3 + 1] = (byte) (v >> 8); z[x * 3 + 2] = (byte) v; }
-            df.write(z);
-        }
-        df.finish();
+        ByteArrayOutputStream dat = gepackt(b, 3);
         String bw = String.format(Locale.ROOT, "%.2f", seiteB), bh = String.format(Locale.ROOT, "%.2f", seiteH);
         String inhalt = String.format(Locale.ROOT, "q %.2f %.2f %.2f %.2f re W n %.2f 0 0 %.2f %.2f %.2f cm /B Do Q", schnitt.left, seiteH - schnitt.bottom, schnitt.width(), schnitt.height(), lage.width(), lage.height(), lage.left, seiteH - lage.bottom);
         String[] o = {"<</Type/Catalog/Pages 2 0 R" + (sig == null ? "" : "/Metadata 6 0 R") + ">>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
@@ -105,23 +113,30 @@ final class Export {
             String x = new String(sig.xmp(), StandardCharsets.UTF_8);
             o.write((sig.titel.isEmpty() ? "" : "<title>" + Store.xml(sig.titel) + "</title>\n") + "<desc>" + Store.xml(sig.rechte()) + "</desc>\n<metadata>" + x.substring(x.indexOf("<x:"), x.indexOf("\n<?xpacket end")) + "</metadata>\n");
         }
-        if (papier) o.write(String.format("<rect width=\"100%%\" height=\"100%%\" fill=\"#%06x\"/>\n", d.papier & 0xFFFFFF));
-        Layer basis = null;
+        if (papier) o.write(String.format(Locale.ROOT, "<rect width=\"100%%\" height=\"100%%\" fill=\"#%06x\"/>\n", d.papier & 0xFFFFFF));
+        // Sichtbare Ebenen, daneben ihre Basis, falls sie eine Schnittmaske haben
+        final List<Layer> l1 = new ArrayList<>(), l2 = new ArrayList<>();
+        Layer unten = null;
         for (Layer l : d.ebenen) {
-            boolean sch = l.schnitt && basis != null;
-            if (!sch) basis = l;
-            if (!l.sichtbar || sch && !basis.sichtbar) continue;
-            o.write("<g id=\"" + Store.xml(l.name).replace(' ', '_') + "\" opacity=\"" + l.deckkraft + "\" style=\"mix-blend-mode:" + Layer.CSS[l.modus] + "\">\n");
-            if (l.vec != null && !sch) for (Layer.VStroke s : l.vec) o.write(String.format("<path fill=\"#%06x\" d=\"%s\"/>\n", s.farbe & 0xFFFFFF, s.svg()));
-            else synchronized (l) {
-                Bitmap b = l.bmp;
-                if (sch) synchronized (basis) { b = l.bmp.copy(Bitmap.Config.ARGB_8888, true); Paint p = new Paint(); p.setBlendMode(BlendMode.DST_IN); new Canvas(b).drawBitmap(basis.bmp, 0, 0, p); }
-                ByteArrayOutputStream z = new ByteArrayOutputStream();
-                pruefe(b.compress(Bitmap.CompressFormat.PNG, 100, z));
-                o.write("<image width=\"" + d.w + "\" height=\"" + d.h + "\" xlink:href=\"data:image/png;base64," + Base64.encodeToString(z.toByteArray(), Base64.NO_WRAP) + "\"/>\n");
-            }
-            o.write("</g>\n");
+            boolean sch = l.schnitt && unten != null;
+            if (!sch) unten = l;
+            if (l.sichtbar && unten.sichtbar) { l1.add(l); l2.add(sch ? unten : null); }
         }
+        Strom.<String>verteilt(l1.size(), i -> {
+            Layer l = l1.get(i), basis = l2.get(i);
+            if (l.vec != null && basis == null) return null;
+            synchronized (l) {
+                Bitmap b = l.bmp;
+                if (basis != null) synchronized (basis) { b = l.bmp.copy(Bitmap.Config.ARGB_8888, true); Paint p = new Paint(); p.setBlendMode(BlendMode.DST_IN); new Canvas(b).drawBitmap(basis.bmp, 0, 0, p); }
+                return Base64.encodeToString(Store.png(b), Base64.NO_WRAP);
+            }
+        }, (i, bild) -> {
+            Layer l = l1.get(i);
+            o.write("<g id=\"" + Store.xml(l.name).replace(' ', '_') + "\" opacity=\"" + l.deckkraft + "\" style=\"mix-blend-mode:" + Layer.CSS[l.modus] + "\">\n");
+            if (bild != null) o.write("<image width=\"" + d.w + "\" height=\"" + d.h + "\" xlink:href=\"data:image/png;base64," + bild + "\"/>\n");
+            else for (Layer.VStroke v : l.vec) o.write(String.format(Locale.ROOT, "<path fill=\"#%06x\" d=\"%s\"/>\n", v.farbe & 0xFFFFFF, v.svg()));
+            o.write("</g>\n");
+        });
         o.write("</svg>\n");
         o.flush();
     }
@@ -142,7 +157,7 @@ final class Export {
         if (sig != null) { o.writeBytes("8BIM"); o.writeShort(1060); o.writeShort(0); o.writeInt(xmp.length); o.write(xmp); if ((xmp.length & 1) == 1) o.writeByte(0); }
         List<EbeneRoh> e = new ArrayList<>();
         if (papier) { Bitmap p = Px.neu(d.w, d.h); p.eraseColor(d.papier); e.add(roh("Papier", p, 0, 1, true, false, false)); p.recycle(); }
-        for (int i = 0; i < d.ebenen.size(); i++) { Layer l = d.ebenen.get(i); synchronized (l) { e.add(roh(l.name, l.bmp, l.modus, l.deckkraft, l.sichtbar, l.alphaSperre, l.schnitt && i > 0)); } }
+        Strom.<EbeneRoh>verteilt(d.ebenen.size(), i -> { Layer l = d.ebenen.get(i); synchronized (l) { return roh(l.name, l.bmp, l.modus, l.deckkraft, l.sichtbar, l.alphaSperre, l.schnitt && i > 0); } }, (i, r) -> e.add(r));
         ByteArrayOutputStream kopf = new ByteArrayOutputStream();
         DataOutputStream k = new DataOutputStream(kopf);
         k.writeShort(papier ? e.size() : -e.size());
@@ -167,19 +182,11 @@ final class Export {
         if (pad == 1) o.writeByte(0);
         o.writeInt(0);
         // Zusammengerechnetes Bild
-        int[] p = pixel(flach);
         // Im Gesamtbild erwartet Photoshop durchsichtige Farben auf Weiss gerechnet
-        for (int i = 0; i < p.length; i++) { int v = p[i], al = v >>> 24; if (al < 255) p[i] = al << 24 | matt(v >> 16 & 255, al) << 16 | matt(v >> 8 & 255, al) << 8 | matt(v & 255, al); }
-        int kan = papier ? 3 : 4;
+        Kanaele g = new Kanaele(flach, new Rect(0, 0, d.w, d.h), papier ? new int[]{16, 8, 0} : new int[]{16, 8, 0, 24}, true);
         o.writeShort(1);
-        ByteArrayOutputStream dat = new ByteArrayOutputStream();
-        byte[] z = new byte[d.w];
-        for (int c = 0; c < kan; c++) for (int y = 0; y < d.h; y++) {
-            int s = c == 3 ? 24 : 16 - 8 * c;
-            for (int x = 0; x < d.w; x++) z[x] = (byte) (p[y * d.w + x] >> s);
-            int v = dat.size(); packbits(z, d.w, dat); o.writeShort(dat.size() - v);
-        }
-        dat.writeTo(o);
+        for (ByteArrayOutputStream c : g.laengen) c.writeTo(o);
+        for (ByteArrayOutputStream c : g.daten) c.writeTo(o);
         o.flush();
     }
 
@@ -188,26 +195,35 @@ final class Export {
     private static EbeneRoh roh(String name, Bitmap b, int modus, float deck, boolean an, boolean sperre, boolean schnitt) throws IOException {
         EbeneRoh e = new EbeneRoh();
         e.name = name; e.modus = modus; e.deck = Math.round(deck * 255); e.flags = (an ? 0 : 2) | (sperre ? 1 : 0) | 8; e.schnitt = schnitt;
-        int w = b.getWidth(), h = b.getHeight();
-        int[] p = pixel(b);
-        int l = w, t = h, r = 0, u = 0;
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (p[y * w + x] >>> 24 != 0) { if (x < l) l = x; if (x >= r) r = x + 1; if (y < t) t = y; u = y + 1; }
-        if (r <= l) l = t = r = u = 0;
-        e.l = l; e.t = t; e.r = r; e.b = u;
-        int bw = r - l, bh = u - t;
-        byte[] z = new byte[bw];
+        Rect r = Px.grenzen(b);
+        e.l = r.left; e.t = r.top; e.r = r.right; e.b = r.bottom;
+        Kanaele k = new Kanaele(b, r, new int[]{24, 16, 8, 0}, false);
         for (int c = 0; c < 4; c++) {
-            ByteArrayOutputStream dat = new ByteArrayOutputStream(), kopf = new ByteArrayOutputStream();
-            DataOutputStream k = new DataOutputStream(kopf);
-            k.writeShort(1);
-            for (int y = 0; y < bh; y++) {
-                for (int x = 0; x < bw; x++) z[x] = (byte) (p[(y + t) * w + x + l] >> (24 - 8 * c));
-                int v = dat.size(); packbits(z, bw, dat); k.writeShort(dat.size() - v);
-            }
-            dat.writeTo(k);
-            e.k[c] = kopf.toByteArray();
+            ByteArrayOutputStream o = new ByteArrayOutputStream(2 + k.laengen[c].size() + k.daten[c].size());
+            o.write(0); o.write(1); k.laengen[c].writeTo(o); k.daten[c].writeTo(o);
+            e.k[c] = o.toByteArray();
         }
         return e;
+    }
+
+    /** Farbkanaele eines Ausschnitts, jede Zeile fuer sich gepackt. Liest Zeile fuer Zeile, damit grosse Bilder wenig Speicher brauchen. */
+    private static final class Kanaele {
+        final ByteArrayOutputStream[] laengen, daten;
+        Kanaele(Bitmap b, Rect r, int[] stelle, boolean aufWeiss) {
+            int n = stelle.length, w = r.width();
+            laengen = new ByteArrayOutputStream[n]; daten = new ByteArrayOutputStream[n];
+            for (int c = 0; c < n; c++) { laengen[c] = new ByteArrayOutputStream(); daten[c] = new ByteArrayOutputStream(); }
+            int[] p = new int[w]; byte[] z = new byte[w];
+            for (int y = r.top; y < r.bottom; y++) {
+                b.getPixels(p, 0, w, r.left, y, w, 1);
+                if (aufWeiss) for (int i = 0; i < w; i++) { int v = p[i], al = v >>> 24; if (al < 255) p[i] = al << 24 | matt(v >> 16 & 255, al) << 16 | matt(v >> 8 & 255, al) << 8 | matt(v & 255, al); }
+                for (int c = 0; c < n; c++) {
+                    for (int x = 0; x < w; x++) z[x] = (byte) (p[x] >> stelle[c]);
+                    int v = daten[c].size(); packbits(z, w, daten[c]); v = daten[c].size() - v;
+                    laengen[c].write(v >> 8); laengen[c].write(v);
+                }
+            }
+        }
     }
 
     static void packbits(byte[] z, int n, ByteArrayOutputStream o) {
@@ -226,15 +242,7 @@ final class Export {
     // ---------- TIFF (RGBA, Deflate, 300 dpi) ----------
     private static void tiff(Bitmap b, Signatur sig, OutputStream aus) throws IOException {
         int w = b.getWidth(), h = b.getHeight();
-        int[] p = pixel(b);
-        ByteArrayOutputStream dat = new ByteArrayOutputStream();
-        DeflaterOutputStream df = new DeflaterOutputStream(dat);
-        byte[] z = new byte[w * 4];
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) { int v = p[y * w + x]; z[x * 4] = (byte) (v >> 16); z[x * 4 + 1] = (byte) (v >> 8); z[x * 4 + 2] = (byte) v; z[x * 4 + 3] = (byte) (v >>> 24); }
-            df.write(z);
-        }
-        df.finish();
+        ByteArrayOutputStream dat = gepackt(b, 4);
         if ((dat.size() & 1) == 1) dat.write(0);
         DataOutputStream o = new DataOutputStream(aus);
         int n = 13, ex = 8 + dat.size(), text = ex + 24, ifd = text;
@@ -264,12 +272,13 @@ final class Export {
 
     private static void bmp(Bitmap b, OutputStream o) throws IOException {
         int w = b.getWidth(), h = b.getHeight(), z = (w * 3 + 3) / 4 * 4;
-        int[] p = pixel(b);
+        int[] p = new int[w];
         le(o, 0x4D42, 2); le(o, 54 + z * h, 4); le(o, 0, 4); le(o, 54, 4);
         le(o, 40, 4); le(o, w, 4); le(o, h, 4); le(o, 1, 2); le(o, 24, 2); le(o, 0, 4); le(o, z * h, 4); le(o, 11811, 4); le(o, 11811, 4); le(o, 0, 4); le(o, 0, 4);
         byte[] r = new byte[z];
         for (int y = h - 1; y >= 0; y--) {
-            for (int x = 0; x < w; x++) { int v = p[y * w + x]; r[x * 3] = (byte) v; r[x * 3 + 1] = (byte) (v >> 8); r[x * 3 + 2] = (byte) (v >> 16); }
+            zeile(b, y, p);
+            for (int x = 0; x < w; x++) { int v = p[x]; r[x * 3] = (byte) v; r[x * 3 + 1] = (byte) (v >> 8); r[x * 3 + 2] = (byte) (v >> 16); }
             o.write(r);
         }
     }
@@ -279,9 +288,8 @@ final class Export {
     // ---------- GIF: Median-Cut-Palette, Fehlerverteilung, LZW ----------
     private static void gif(Bitmap b, Signatur sig, OutputStream o) throws IOException {
         int w = b.getWidth(), h = b.getHeight();
-        int[] p = pixel(b);
-        int[] hist = new int[32768];
-        for (int v : p) if (v >>> 24 >= 128) hist[(v >> 9 & 0x7C00) | (v >> 6 & 0x3E0) | (v >> 3 & 31)]++;
+        int[] p = new int[w], hist = new int[32768];
+        for (int y = 0; y < h; y++) for (int v : zeile(b, y, p)) if (v >>> 24 >= 128) hist[(v >> 9 & 0x7C00) | (v >> 6 & 0x3E0) | (v >> 3 & 31)]++;
         List<int[]> kisten = new ArrayList<>();
         int m = 0;
         int[] alle = new int[32768];
@@ -322,8 +330,9 @@ final class Export {
         float[][] f0 = new float[3][w + 2], f1 = new float[3][w + 2];
         for (int y = 0; y < h; y++) {
             for (float[] f : f1) Arrays.fill(f, 0);
+            zeile(b, y, p);
             for (int x = 0; x < w; x++) {
-                int v = p[y * w + x];
+                int v = p[x];
                 if (v >>> 24 < 128) { idx[y * w + x] = (byte) 255; continue; }
                 int r = (int) Px.clamp((v >> 16 & 255) + f0[0][x + 1], 0, 255), g = (int) Px.clamp((v >> 8 & 255) + f0[1][x + 1], 0, 255), bl = (int) Px.clamp((v & 255) + f0[2][x + 1], 0, 255);
                 int key = r >> 3 << 10 | g >> 3 << 5 | bl >> 3, k = cache[key];

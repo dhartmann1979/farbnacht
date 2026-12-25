@@ -152,7 +152,7 @@ final class Signatur {
         try {
             String x = null;
             try (InputStream i = new FileInputStream(f)) {
-                if (i.read() == 'P' && i.read() == 'K') try (ZipFile z = new ZipFile(f)) { ZipEntry e = z.getEntry("META-INF/metadata.xmp"); if (e != null) x = new String(alles(z.getInputStream(e)), StandardCharsets.UTF_8); }
+                if (i.read() == 'P' && i.read() == 'K') try (ZipFile z = new ZipFile(f)) { ZipEntry e = z.getEntry("META-INF/metadata.xmp"); if (e != null) x = new String(Strom.alles(z.getInputStream(e), 1 << 20), StandardCharsets.UTF_8); }
             }
             if (x == null) x = xmpSuchen(f);
             if (x != null) { a.urheber = feld(x, "dc:creator"); a.rechte = feld(x, "dc:rights"); a.titel = feld(x, "dc:title"); a.programm = feld(x, "xmp:CreatorTool"); }
@@ -166,8 +166,6 @@ final class Signatur {
         return a;
     }
     private static String exifText(ExifInterface e, String t) { String s = e.getAttribute(t); return s == null ? "" : s.replace("\0", "").trim(); }
-
-    static byte[] alles(InputStream i) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] p = new byte[1 << 14]; int n; while ((n = i.read(p)) > 0 && o.size() < 1 << 20) o.write(p, 0, n); return o.toByteArray(); }
 
     /** XMP steht in allen Formaten im Klartext, deshalb reicht es, danach zu suchen. */
     private static String xmpSuchen(File f) throws IOException {

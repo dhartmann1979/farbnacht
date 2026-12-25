@@ -55,10 +55,7 @@ final class Store {
         ZipOutputStream z = new ZipOutputStream(aus);
         z.setLevel(1);
         byte[] m = "image/openraster".getBytes(StandardCharsets.US_ASCII);
-        ZipEntry e = new ZipEntry("mimetype");
-        CRC32 crc = new CRC32(); crc.update(m);
-        e.setMethod(ZipEntry.STORED); e.setSize(m.length); e.setCompressedSize(m.length); e.setCrc(crc.getValue());
-        z.putNextEntry(e); z.write(m); z.closeEntry();
+        fertig(z, "mimetype", m);
         StringBuilder x = new StringBuilder("<?xml version='1.0' encoding='UTF-8'?>\n<image version=\"0.0.3\" w=\"" + d.w + "\" h=\"" + d.h + "\"><stack>");
         for (int i = d.ebenen.size() - 1; i >= 0; i--) {
             Layer l = d.ebenen.get(i);
@@ -85,39 +82,52 @@ final class Store {
             }
             rein(z, "farbnacht.json", j.put("ebenen", a).toString().getBytes(StandardCharsets.UTF_8));
         } catch (JSONException ex) { throw new IOException(ex); }
-        for (int i = 0; i < d.ebenen.size(); i++) {
-            Layer l = d.ebenen.get(i);
-            synchronized (l) { bild(z, "data/ebene" + i + ".png", l.bmp); }
-        }
-        if (d.papierAn) { Bitmap p = Px.neu(d.w, d.h); p.eraseColor(d.papier); bild(z, "data/papier.png", p); p.recycle(); }
         if (sig != null) rein(z, "META-INF/metadata.xmp", sig.xmp());
-        bild(z, "mergedimage.png", flach);
-        bild(z, "Thumbnails/thumbnail.png", klein(flach, 256));
+        final int n = d.ebenen.size();
+        Strom.<byte[]>verteilt(n + (d.papierAn ? 3 : 2), i -> {
+            if (i < n) { Layer l = d.ebenen.get(i); synchronized (l) { return png(l.bmp); } }
+            if (i == n) return png(flach);
+            if (i == n + 1) return png(klein(flach, 256));
+            Bitmap p = Px.neu(d.w, d.h); p.eraseColor(d.papier);
+            byte[] b = png(p); p.recycle();
+            return b;
+        }, (i, b) -> fertig(z, i < n ? "data/ebene" + i + ".png" : i == n ? "mergedimage.png" : i == n + 1 ? "Thumbnails/thumbnail.png" : "data/papier.png", b));
         z.finish();
         z.flush();
     }
 
     private static void rein(ZipOutputStream z, String n, byte[] b) throws IOException { z.putNextEntry(new ZipEntry(n)); z.write(b); z.closeEntry(); }
 
-    private static void bild(ZipOutputStream z, String n, Bitmap b) throws IOException {
-        z.putNextEntry(new ZipEntry(n));
-        if (!b.compress(Bitmap.CompressFormat.PNG, 100, z)) throw new IOException("Bild konnte nicht gepackt werden");
-        z.closeEntry();
+    /** Legt schon Gepacktes unveraendert ab, noch einmal packen spart nichts. */
+    private static void fertig(ZipOutputStream z, String n, byte[] b) throws IOException {
+        ZipEntry e = new ZipEntry(n);
+        CRC32 crc = new CRC32(); crc.update(b);
+        e.setMethod(ZipEntry.STORED); e.setSize(b.length); e.setCompressedSize(b.length); e.setCrc(crc.getValue());
+        z.putNextEntry(e); z.write(b); z.closeEntry();
     }
 
     static String xml(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;"); }
+
+    /** PNG im Speicher, damit mehrere Ebenen gleichzeitig gepackt werden koennen. */
+    static byte[] png(Bitmap b) throws IOException {
+        ByteArrayOutputStream o = new ByteArrayOutputStream(1 << 16);
+        if (!b.compress(Bitmap.CompressFormat.PNG, 100, o)) throw new IOException("Bild konnte nicht gepackt werden");
+        return o.toByteArray();
+    }
 
     static Doc laden(File f) throws IOException {
         try (ZipFile z = new ZipFile(f)) {
             ZipEntry e = z.getEntry("farbnacht.json");
             if (e == null) return fremd(z);
-            JSONObject j = new JSONObject(new String(alles(z.getInputStream(e)), StandardCharsets.UTF_8));
+            JSONObject j = new JSONObject(new String(Strom.alles(z.getInputStream(e)), StandardCharsets.UTF_8));
             Doc d = new Doc(mass(j.getInt("w")), mass(j.getInt("h")));
             d.titel = j.optString("titel", "Ohne Titel"); d.papier = j.getInt("papier"); d.papierAn = j.getBoolean("papierAn");
             JSONArray a = j.getJSONArray("ebenen");
+            final Bitmap[] bild = new Bitmap[a.length()];
+            Strom.<Bitmap>verteilt(bild.length, i -> png(z, "data/ebene" + i + ".png", d, 0, 0), (i, b) -> bild[i] = b);
             for (int i = 0; i < a.length(); i++) {
                 JSONObject q = a.getJSONObject(i);
-                Layer l = new Layer(q.getString("name"), png(z, "data/ebene" + i + ".png", d, 0, 0));
+                Layer l = new Layer(q.getString("name"), bild[i]);
                 l.sichtbar = q.getBoolean("an"); l.deckkraft = (float) q.getDouble("deck"); l.modus = Px.clamp(q.getInt("modus"), 0, Layer.BM.length - 1);
                 l.alphaSperre = q.getBoolean("sperre"); l.schnitt = q.getBoolean("schnitt");
                 JSONArray v = q.optJSONArray("vek");
@@ -139,21 +149,18 @@ final class Store {
         } catch (JSONException ex) { throw new IOException("Datei ist beschädigt", ex); }
     }
 
-    private static byte[] alles(InputStream i) throws IOException {
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
-        byte[] p = new byte[1 << 16]; int n;
-        while ((n = i.read(p)) > 0) o.write(p, 0, n);
-        return o.toByteArray();
-    }
-
     private static int mass(int v) throws IOException { if (v < 1 || v > 12000) throw new IOException("Bildmaße ungültig"); return v; }
 
     private static Bitmap png(ZipFile z, String n, Doc d, int x, int y) throws IOException {
-        Bitmap b = Px.neu(d.w, d.h);
-        ZipEntry e = z.getEntry(n);
+        ZipEntry e = n == null ? null : z.getEntry(n);
         if (e == null) throw new IOException("Ebene fehlt: " + n);
-        Bitmap q = BitmapFactory.decodeStream(new BufferedInputStream(z.getInputStream(e)));
+        BitmapFactory.Options o = new BitmapFactory.Options(); o.inMutable = true;
+        Bitmap q;
+        try (InputStream i = new BufferedInputStream(z.getInputStream(e), 1 << 16)) { q = BitmapFactory.decodeStream(i, null, o); }
         if (q == null) throw new IOException("Ebene unlesbar: " + n);
+        // Eigene Dateien passen genau, dann ist das gelesene Bild schon die Ebene
+        if (x == 0 && y == 0 && q.getWidth() == d.w && q.getHeight() == d.h && q.isMutable() && q.getConfig() == Bitmap.Config.ARGB_8888 && q.getColorSpace() != null && q.getColorSpace().isSrgb()) { q.setHasAlpha(true); return q; }
+        Bitmap b = Px.neu(d.w, d.h);
         new Canvas(b).drawBitmap(q, x, y, null);
         q.recycle();
         return b;

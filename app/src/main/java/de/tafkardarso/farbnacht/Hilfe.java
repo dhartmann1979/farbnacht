@@ -2,7 +2,7 @@ package de.tafkardarso.farbnacht;
 
 import android.app.Activity;
 import android.content.*;
-import android.content.res.Configuration;
+import android.content.res.*;
 import android.graphics.*;
 import android.os.Bundle;
 import android.text.*;
@@ -34,7 +34,7 @@ public final class Hilfe extends Activity {
     /** Oeffnet das Handbuch, auf Wunsch gleich beim Kapitel mit diesem Titel. */
     static void zeigen(Activity a, String kapitel) { a.startActivity(new Intent(a, Hilfe.class).putExtra("kapitel", kapitel)); }
 
-    private boolean breit() { return getResources().getConfiguration().screenWidthDp >= 720; }
+    private boolean breit() { return Ui.breit(this); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -167,10 +167,16 @@ public final class Hilfe extends Activity {
 
     private void bild(LinearLayout l, String z) {
         String info = z.substring(2, z.indexOf("](")), datei = z.substring(z.indexOf("](") + 2, z.lastIndexOf(')'));
-        ImageView v = new ImageView(this);
-        try (InputStream i = getAssets().open(ORDNER + datei)) { v.setImageBitmap(BitmapFactory.decodeStream(i)); }
+        // Erst nur die Masse lesen: Die Seite steht sofort richtig, das Bild kommt nach
+        final BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
+        try (InputStream i = getAssets().open(ORDNER + datei)) { BitmapFactory.decodeStream(i, null, o); }
         catch (IOException e) { return; }
-        v.setAdjustViewBounds(true); v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageView v = new ImageView(this) {
+            @Override protected void onMeasure(int w, int h) { int b = MeasureSpec.getSize(w); setMeasuredDimension(b, Math.round(b * (float) o.outHeight / Math.max(1, o.outWidth))); }
+        };
+        final AssetManager quelle = getAssets();
+        Ui.nachladen(v, ORDNER + datei, () -> { try (InputStream i = quelle.open(ORDNER + datei)) { return BitmapFactory.decodeStream(i); } });
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
         v.setContentDescription(info);
         l.addView(v, ui.rand(ui.lp(-1, -2), 0, 6, 0, 4));
         TextView t = ui.text(info, 13, Ui.LEISE);

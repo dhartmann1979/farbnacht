@@ -12,6 +12,9 @@ Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 - Neue Vorlagen: A4, A5 und A6 hoch und quer, Bon und Etiketten in sechs Größen.
 - Neues Bild, Bild öffnen und das Handbuch stehen jetzt direkt im Menü des Ateliers.
 
+## 1.3.1
+- Impressum aktualisiert.
+
 ## 1.3.0
 - **Handbuch:** erklärt die ganze App mit Anleitungen, Tabellen und Bildern, vom ersten Strich bis zu den Füllmethoden. Du findest es auf der Startseite oben rechts und im Atelier unter Menü, Hilfe. Es funktioniert ohne Internet.
 - Dasselbe Handbuch steht auf GitHub.

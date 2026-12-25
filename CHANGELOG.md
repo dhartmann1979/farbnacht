@@ -2,6 +2,9 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
+## 1.3.1
+- Impressum aktualisiert.
+
 ## 1.3.0
 - **Handbuch:** erklärt die ganze App mit Anleitungen, Tabellen und Bildern, vom ersten Strich bis zu den Füllmethoden. Du findest es auf der Startseite oben rechts und im Atelier unter Menü, Hilfe. Es funktioniert ohne Internet.
 - Dasselbe Handbuch steht auf GitHub.

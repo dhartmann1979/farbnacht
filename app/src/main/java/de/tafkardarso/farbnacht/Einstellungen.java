@@ -292,7 +292,7 @@ public final class Einstellungen extends Activity {
         k.addView(ui.eintrag(R.drawable.ic_teilen, "Quellcode auf GitHub", "dhartmann1979/farbnacht", true, () -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Update.REPO))); } catch (ActivityNotFoundException e) { ui.toast("Kein Browser gefunden."); }
         }));
-        absatz("Impressum", "Dennis Prohl\ninfo(at)auf-der-nachtschicht.de");
+        absatz("Impressum", "Daniel Hartmann\ntafkardarso(at)web.de");
         absatz("Datenschutz", "Bilder, Farben und Stift-Einstellungen liegen nur auf diesem Gerät und werden nicht übertragen.\n\nFür Updates fragt Farbnacht beim Öffnen bei GitHub (GitHub, Inc., USA) nach der neuesten Version und lädt sie auf deinen Wunsch von dort. Dabei erfährt GitHub deine IP-Adresse. Die automatische Suche kannst du unter „Updates“ abschalten.\n\nIdeen und Fehler schickst du selbst im Browser ab, sie sind auf GitHub öffentlich sichtbar.\n\nBeim Deinstallieren werden deine Bilder in Farbnacht gelöscht, exportierte Dateien bleiben erhalten.");
         absatz("Schriften", "Exo 2, IBM Plex Sans und Sedgwick Ave Display, alle unter der SIL Open Font License 1.1.");
     }

@@ -208,7 +208,7 @@ public class T {
         tipp(e, "Graphit"); assertEquals(1, Optik.welt); shot(e, "71-optik-graphit"); tipp(e, "Tageslicht"); assertEquals(2, Optik.welt); tipp(e, "Glut"); shot(e, "72-optik-hell");
         tipp(e, "Farbnacht"); tipp(e, "Nachtlicht"); tipp(e, "Stift"); shot(e, "73-stift"); tipp(e, "Nur Stift"); assertEquals(1, Pen.laden(e).finger); tipp(e, "Automatisch");
         tipp(e, "Assistent starten"); assertEquals(Kalibrierung.class.getName(), Shadows.shadowOf(e).getNextStartedActivity().getComponent().getClassName());
-        tipp(e, "Updates"); shot(e, "74-updates"); tipp(e, "Über"); assertNotNull(finde(e.getWindow().getDecorView(), Einstellungen.WIDMUNG)); Einstellungen.Wandbild w = (Einstellungen.Wandbild) finde(e.getWindow().getDecorView(), "Graffiti: Für Meggy, von Tafkardarso"); assertEquals(1, w.weit, 0); w.leeren(); w.spruehen(.5f); shot(e, "75-widmung-halb"); w.spruehen(1);
+        tipp(e, "Updates"); shot(e, "74-updates"); tipp(e, "Über"); assertNotNull(finde(e.getWindow().getDecorView(), Einstellungen.WIDMUNG)); assertNotNull(finde(e.getWindow().getDecorView(), "Daniel Hartmann\ntafkardarso(at)web.de")); Einstellungen.Wandbild w = (Einstellungen.Wandbild) finde(e.getWindow().getDecorView(), "Graffiti: Für Meggy, von Tafkardarso"); assertEquals(1, w.weit, 0); w.leeren(); w.spruehen(.5f); shot(e, "75-widmung-halb"); w.spruehen(1);
         ShadowLooper.idleMainLooper(4, java.util.concurrent.TimeUnit.SECONDS); shot(e, "76-widmung");
     }
 

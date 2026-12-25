@@ -389,8 +389,6 @@ final class Tafeln {
         dazu(ui.text("Halte den Stift am Ende eines Strichs kurz still. Der Strich wird gerade und du kannst das Ende noch ziehen.", 14, Ui.LEISE));
         kopf("Formen");
         dazu(ui.eintrag(R.drawable.ic_form, "Linie, Rechteck, Ellipse", "Aufziehen mit dem aktuellen Pinsel", false, () -> { s.schliessen(); s.nimm(CanvasView.Werkzeug.FORM); }));
-        kopf("Stift und Finger");
-        dazu(ui.eintrag(R.drawable.ic_stift, "Stift und Kalibrierung", "Kennlinie, Tasten, Handballen, Finger", true, () -> s.einstellungen("stift")));
         return "Hilfen";
     }
 
@@ -478,7 +476,6 @@ final class Tafeln {
         kopf("Gesten");
         String[][] g = {{"1 Finger", "Verschieben, sobald ein Stift erkannt ist"}, {"2 Finger", "Verschieben, zoomen, drehen"}, {"2 Finger tippen", "Rückgängig"}, {"3 Finger tippen", "Wiederholen"}, {"4 Finger tippen", "Nur Leinwand"}, {"Finger halten", "Pipette"}, {"Stift stillhalten", "Strich wird gerade"}};
         for (String[] x : g) { LinearLayout z = ui.zeile(); z.addView(ui.fett(x[0], 14, Ui.EIS), ui.lp(128, -2)); z.addView(ui.text(x[1], 14, Ui.LEISE), ui.lp(0, -2, 1)); dazu(z); }
-        dazu(ui.knopf("Stift-Assistent öffnen", true, () -> s.startActivity(new Intent(s, Kalibrierung.class))));
         return "Hilfe";
     }
 

@@ -26,7 +26,7 @@ Dieses Handbuch liegt auch in der App: auf der Startseite oben rechts, im Atelie
 
 Farbnacht öffnet sich mit der Startseite. Von hier aus legst du ein neues Bild an, öffnest eine Datei oder malst an einem früheren Bild weiter. Oben rechts liegen die Ideen-Birne, dieses Handbuch und die Einstellungen.
 
-1. Tippe auf **Stift einrichten** und folge dem Assistenten. Das dauert etwa zwei Minuten. Ohne Stift kannst du mit dem Finger malen und den Schritt überspringen.
+1. Beim ersten Öffnen fragt Farbnacht nach deinem Stift. Tippe auf **Stift einrichten** und folge dem Assistenten. Das dauert etwa zwei Minuten. Mit **Später** überspringst du den Schritt und holst ihn in den Einstellungen unter „Stift“ nach. Malen kannst du auch mit dem Finger.
 2. Tippe auf **Neues Bild** und wähle eine Größe. Für das ArtPad Pro passt „ArtPad Pro quer“.
 3. Male los. Farbnacht sichert dein Bild von selbst, sobald du es verlässt.
 
@@ -108,6 +108,8 @@ Hinter den drei Punkten oben rechts findest du Neues Bild, Bild öffnen und Druc
 
 Der Assistent lernt deinen Stift kennen: wie leicht du aufsetzt, wie fest du drückst und wie du ihn hältst. Danach passt jeder Strich zu deiner Hand. Lade den Stift vorher auf und setz ihn auf das Display. Eine Kopplung über Bluetooth ist beim T-Pen zum Malen meist nicht nötig.
 
+Du findest den Assistenten in den **Einstellungen** unter **Stift**. Beim ersten Öffnen bietet Farbnacht ihn von selbst an.
+
 ![Der Assistent misst den Stift](stift-messen.webp)
 
 1. **Stift erkennen:** Male ein paar Striche mit wechselndem Druck. Farbnacht zeigt, wie viele Druckstufen ankommen.
@@ -147,7 +149,7 @@ Jede Taste und das Radierer-Ende kannst du mit einer dieser Aktionen belegen: Ra
 
 ![Alle Werte zum Stift in den Einstellungen](einstellungen-stift.webp)
 
-Tippe im Atelier auf die Druckanzeige oder öffne im Menü „Stift und Kalibrierung“. Dort siehst du deine Messwerte, änderst die Tasten und startest den Assistenten neu. **Kennlinie feinabstimmen** führt direkt zur Druckkurve.
+Öffne die Einstellungen und dort **Stift**. Auf der Startseite ist das der Knopf ganz oben rechts, im Atelier steht „Stift und Kalibrierung“ im Menü. Ein Tipp auf die Druckanzeige im Atelier führt an dieselbe Stelle. Dort siehst du deine Messwerte, änderst die Tasten und startest den Assistenten neu. **Kennlinie feinabstimmen** führt direkt zur Druckkurve.
 
 ## Pinsel
 

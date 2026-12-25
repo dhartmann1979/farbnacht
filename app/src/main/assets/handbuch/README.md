@@ -1,6 +1,6 @@
 # Handbuch zu Farbnacht
 
-Dieses Handbuch liegt auch in der App unter „Hilfe“: auf der Startseite oben rechts, im Atelier über das Menü. Dort lässt es sich ohne Internet lesen.
+Dieses Handbuch liegt auch in der App: auf der Startseite oben rechts, im Atelier im Menü unter „Handbuch“. Dort lässt es sich ohne Internet lesen.
 
 - [Erste Schritte](#erste-schritte)
 - [Das Atelier](#das-atelier)
@@ -15,6 +15,7 @@ Dieses Handbuch liegt auch in der App unter „Hilfe“: auf der Startseite oben
 - [3D-Maus](#3d-maus)
 - [Speichern und teilen](#speichern-und-teilen)
 - [Signatur und Wasserzeichen](#signatur-und-wasserzeichen)
+- [Drucken](#drucken)
 - [Kurse](#kurse)
 - [Einstellungen](#einstellungen)
 - [Updates und Ideen](#updates-und-ideen)
@@ -40,15 +41,19 @@ Wer lieber ausprobiert als liest, startet unter „Lernen“ einen Kurs. Mehr da
 |---|---|
 | ArtPad Pro, Dieses Display | Malen in der Auflösung des Bildschirms |
 | Quadrat | Profilbilder und soziale Netze |
-| A4 mit 200 dpi | Skizzen und einfache Ausdrucke |
-| A4 mit 300 dpi | Saubere Drucke, braucht mehr Speicher |
+| A4, A5, A6, hoch oder quer | Ausdrucke mit 300 dpi |
+| A4 sparsam | Skizzen mit 200 dpi, lässt mehr Ebenen zu |
+| Bon 58 mm, Bon 80 mm | Rollenpapier für Bondrucker |
+| Etiketten | Für Labeldrucker, von 40 × 12 bis 100 × 150 mm |
 | Full HD, 4K | Hintergründe und Videos |
 
 Unter **Eigene Größe in Pixel** gibst du Breite und Höhe selbst ein. Erlaubt sind 16 bis 8000 Pixel je Seite und zusammen höchstens 24 Megapixel. Je größer das Bild, desto weniger Ebenen passen in den Speicher. Die Größe lässt sich später nicht mehr ändern.
 
+Im Atelier legst du ein neues Bild über das Menü an. Dein aktuelles Bild wird vorher gesichert.
+
 ### Eine Datei öffnen
 
-**Datei öffnen** nimmt Bilder wie PNG, JPG und WebP an und legt sie als eigene Ebene in ein neues Bild. ORA-Dateien aus Farbnacht, Krita oder GIMP behalten ihre Ebenen. Sehr große Bilder werden auf 4096 Pixel verkleinert. PSD-Dateien kann Farbnacht schreiben, aber nicht öffnen.
+**Datei öffnen** auf der Startseite und **Bild öffnen** im Menü des Ateliers nehmen Bilder wie PNG, JPG und WebP an und legen sie als eigene Ebene in ein neues Bild. ORA-Dateien aus Farbnacht, Krita oder GIMP behalten ihre Ebenen. Sehr große Bilder werden auf 4096 Pixel verkleinert. PSD-Dateien kann Farbnacht schreiben, aber nicht öffnen.
 
 ## Das Atelier
 
@@ -75,7 +80,7 @@ Tippe mit vier Fingern auf das Blatt oder nimm den Knopf im Kopf. Dann verschwin
 
 ![Das Menü](menue.webp)
 
-Hinter den drei Punkten oben rechts findest du Bild und Text einfügen, Umbenennen, die Ansicht, die Einstellungen, die Hilfe und Updates. Ganz unten steht, wie groß dein Bild ist und wie viele Ebenen es hat.
+Hinter den drei Punkten oben rechts findest du Neues Bild, Bild öffnen und Drucken. Darunter folgen Bild und Text einfügen, Umbenennen, die Ansicht, die Einstellungen, dieses Handbuch, die Hilfe mit Kursen und Gesten und Updates. Ganz unten steht, wie groß dein Bild ist und wie viele Ebenen es hat.
 
 ### Gesten
 
@@ -391,6 +396,7 @@ Auf der Startseite steht „Drive“ unter dem Bild. „Drive ausstehend“ hei�
 - **In die Galerie** legt ein PNG im Ordner Bilder/Farbnacht ab.
 - **Ein Format aus der Liste** öffnet die Dateiauswahl. Auch dort kannst du Drive als Ziel nehmen.
 - **Teilen** schickt das Bild an eine andere App.
+- **Drucken** öffnet das Druckmenü, siehe Kapitel „Drucken“.
 - **Papier mitspeichern** ausschalten, wenn der Hintergrund durchsichtig sein soll. JPG, BMP und PDF können das nicht.
 
 | Format | Wofür |
@@ -454,6 +460,45 @@ Bilder unter etwa 256 Pixeln Kantenlänge sind für das Zeichen zu klein. Durchs
 Tippe in den Einstellungen unter „Signatur“ auf **Datei prüfen** oder unten auf der Startseite auf **Bild auf Wasserzeichen prüfen**. Aus einer anderen App teilst du das Bild einfach an „Wasserzeichen prüfen“. Farbnacht zeigt den gefundenen Namen, das Datum, die Größe seit dem Speichern und den Urheber aus den Bildeigenschaften. Alles passiert auf deinem Gerät.
 
 Bei einem veränderten Bild probiert Farbnacht viele Größen durch, das kann bis zu einer Minute dauern. TIFF, PSD, PDF und SVG kann Android nicht anzeigen, dort liest die Prüfung nur die Bildeigenschaften.
+
+## Drucken
+
+Das Druckmenü öffnest du im Atelier über das Menü oder beim Speichern über **Drucken**. Links siehst du, was aus dem Drucker kommt. Oben wählst du zwischen einem normalen Drucker und einem Thermodrucker. Ein Bild aus einer Bon- oder Etikettenvorlage startet gleich mit dem Thermodrucker und dem passenden Papier.
+
+### Normale Drucker
+
+![Das Druckmenü mit Vorschau auf A4](drucken.webp)
+
+1. Wähle das Papier: A4, A5, A6 oder 10 × 15.
+2. Lege fest, ob das Bild ganz zu sehen sein soll, die Seite füllt oder in Originalgröße erscheint.
+3. Tippe auf **Drucken**. Es öffnet sich das Druckfenster von Android. Dort wählst du Drucker, Anzahl und Farbe oder speicherst die Seite als PDF.
+
+Fehlt dein Drucker in der Liste, installiere die Druck-App des Herstellers. **Papierfarbe mitdrucken** erscheint, wenn dein Bild auf farbigem Papier liegt. Ausgeschaltet bleibt der Grund weiß. Drucke tragen keine Signatur. Brauchst du sie im PDF, nimm PDF in der Tafel „Speichern“.
+
+### Thermodrucker über Bluetooth
+
+![Ein Etikett für den Thermodrucker](drucken-thermo.webp)
+
+Farbnacht spricht direkt mit Bon- und Etikettendruckern, die Bluetooth LE können. Eine Kopplung in den Android-Einstellungen ist nicht nötig.
+
+1. Schalte den Drucker ein und leg Papier ein. Schließe die App des Herstellers, denn der Drucker spricht nur mit einer App zugleich.
+2. Tippe auf **Drucker suchen** und erlaube den Zugriff auf Geräte in der Nähe. Unter Android 10 und 11 heißt die Frage „Standort“, und der Standort muss eingeschaltet sein.
+3. Wähle das Papier. Bei **Etikett** stellst du die genaue Größe ein.
+4. Drucke zuerst einen **Probestreifen**. Er zeigt, ob Sprache, Breite und Schwärze stimmen.
+5. Tippe auf **Drucken**.
+
+| Sprache | Drucker |
+|---|---|
+| Bondrucker | Kassen- und Bondrucker mit ESC/POS |
+| Etikettendrucker | Etiketten- und Versanddrucker mit TSPL |
+| Mini-Drucker | Kleine Drucker der Reihen GB, GT und MX |
+| Phomemo Rolle | M02, T02, M03, M04, M08 |
+| Phomemo Etikett | M110, M120, M200, M220 |
+| NIIMBOT | B1, B21, D11, D110 und verwandte |
+
+Farbnacht erkennt die Sprache am Namen des Druckers. Kennt sie ihn nicht, wählst du sie selbst.
+
+Thermodrucker kennen nur Schwarz und Weiß. **Foto** eignet sich für weiche Übergänge, **Punktraster** für gleichmäßige Flächen und **Strich** für Schrift und klare Linien. Mit **Helligkeit** holst du Zeichnung aus dunklen Stellen.
 
 ## Kurse
 
@@ -524,6 +569,18 @@ Sobald ein Stift erkannt ist, verschiebt der Finger das Blatt. Stelle in den Ein
 ### Alle Werkzeuge sind weg
 
 Du bist in „Nur Leinwand“. Tippe auf das Kreuz oben am Rand oder mit vier Fingern auf das Blatt.
+
+### Der Thermodrucker wird nicht gefunden
+
+- Schalte Bluetooth und den Drucker ein und leg ihn neben das Tablet.
+- Schließe die App des Herstellers oder trenne den Drucker dort.
+- Drucker, die nur das ältere Bluetooth ohne LE können, unterstützt Farbnacht nicht.
+
+### Der Thermodrucker druckt Unsinn oder leeres Papier
+
+- Wähle unter „Sprache“ eine andere und drucke einen Probestreifen.
+- Bleibt das Papier leer, liegt die Rolle vielleicht falsch herum. Nur eine Seite wird schwarz.
+- Ist der Druck zu breit oder zu schmal, prüfe das Papier und die Auflösung.
 
 ### Es lassen sich keine Ebenen mehr anlegen
 

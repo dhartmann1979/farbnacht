@@ -39,8 +39,10 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     private final Map<String, Bitmap> proben = new HashMap<>();
     private final Map<String, View> marken = new HashMap<>();
     List<Integer> zuletzt = new ArrayList<>();
-    private static final int BILD = 1, SPEICHERN = 2, DRIVE = 3;
+    private static final int BILD = 1, SPEICHERN = 2, DRIVE = 3, OEFFNEN = 4;
     private boolean driveDannZu;
+    /** Wie es nach der Frage zu Drive weitergeht, sonst schliesst das Atelier. */
+    private Runnable driveDanach;
 
     boolean breit() { Configuration c = getResources().getConfiguration(); return c.screenWidthDp >= 720 && c.screenHeightDp >= 480; }
 
@@ -666,6 +668,31 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
     // ---------- Laden, Speichern, Exportieren ----------
     void bildWaehlen() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), BILD); }
 
+    /** Das jetzige Bild wird beim Verlassen gesichert, das neue bekommt ein eigenes Atelier. */
+    void neuesBild() { Runnable r = () -> Neu.zeigen(this, ui, this::finish); if (!driveFragen(r)) r.run(); }
+
+    void oeffnen() { if (!driveFragen(this::dateiWaehlen)) dateiWaehlen(); }
+
+    private void dateiWaehlen() {
+        try { startActivityForResult(Galerie.dateiwahl(), OEFFNEN); } catch (ActivityNotFoundException e) { hinweis("Auf diesem Gerät fehlt eine Dateiauswahl."); }
+    }
+
+    private boolean druckt;
+
+    void drucken() {
+        if (d == null || druckt) return;
+        druckt = true;
+        ui.toast("Druck wird vorbereitet …");
+        final Doc g = d.schnappschuss(true);
+        final String n = dateiname();
+        Store.HG.execute(() -> {
+            String f = null;
+            try { Drucken.ablegen(this, g); } catch (IOException | RuntimeException | OutOfMemoryError e) { f = "" + e.getMessage(); } finally { g.freigeben(); }
+            final String fehler = f;
+            runOnUiThread(() -> { druckt = false; if (isDestroyed()) return; if (fehler != null) hinweis("Drucken fehlgeschlagen: " + fehler); else startActivity(new Intent(this, Drucken.class).putExtra("titel", n)); });
+        });
+    }
+
     String dateiname() { String s = d.titel.replaceAll("[^\\p{L}\\p{N}._ -]", "").trim(); return s.isEmpty() ? "Farbnacht" : s; }
 
     void exportieren(Export.Fmt f, boolean papier) {
@@ -709,6 +736,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         // Android hatte die App waehrend der Auswahl beendet: erst laden, dann weitermachen
         if (d == null) { spaeter = () -> onActivityResult(rq, rs, i); return; }
         final Uri u = i.getData();
+        if (rq == OEFFNEN) { startActivity(new Intent(this, Studio.class).setData(u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); finish(); return; }
         if (rq == DRIVE) { driveVerbinden(u); return; }
         if (rq == BILD) Store.HG.execute(() -> {
             try { Bitmap b = bild(ImageDecoder.createSource(getContentResolver(), u), Math.max(d.w, d.h)); runOnUiThread(() -> einsetzen("Bild", b)); }
@@ -749,19 +777,20 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
             if (!isDestroyed() && "export".equals(offen)) tafelNeu();
         }));
         ereignis("export");
-        if (driveDannZu) { driveDannZu = false; finish(); }
+        if (driveDannZu) { driveDannZu = false; if (driveDanach != null) driveDanach.run(); else finish(); }
     }
 
     /** Fragt beim ersten Verlassen eines Bildes, ob es nach Drive soll. */
-    private boolean driveFragen() {
+    private boolean driveFragen(Runnable danach) {
         if (d == null || laedt) return false;
         sichern();
         if (d.id == null || getIntent().getIntExtra("kurs", -1) >= 0 || !Drive.fragen(this, d.id)) return false;
+        driveDanach = danach;
         final android.app.Dialog[] f = new android.app.Dialog[1];
         LinearLayout v = ui.spalte();
         v.addView(ui.text("Wähle einmal den Ordner. Danach hält Farbnacht die Datei in Drive bei jedem Speichern aktuell, mit allen Ebenen.", 15, Ui.LEISE), ui.rand(ui.lp(-1, -2), 0, 0, 0, 14));
         v.addView(ui.knopf("In Google Drive sichern", true, () -> { f[0].dismiss(); driveWaehlen(true); }), ui.rand(ui.lp(-1, -2), 0, 0, 0, 8));
-        v.addView(ui.knopf("Nur auf diesem Gerät", false, () -> { f[0].dismiss(); Drive.nurHier(this, d.id); finish(); }));
+        v.addView(ui.knopf("Nur auf diesem Gerät", false, () -> { f[0].dismiss(); Drive.nurHier(this, d.id); if (danach != null) danach.run(); else finish(); }));
         f[0] = ui.dialog("Wohin mit deinem Bild?", v, null, null, "Weitermalen");
         return true;
     }
@@ -794,7 +823,7 @@ public final class Studio extends Activity implements CanvasView.Wirt, SpaceMous
         if (offen != null) { schliessen(); return; }
         if (frei) { freieLeinwand(false); return; }
         if (lw.trafo != null) { lw.trafo.verwerfen(); waehle(lw.pinsel); zustand(); return; }
-        if (driveFragen()) return;
+        if (driveFragen(null)) return;
         finish();
     }
 

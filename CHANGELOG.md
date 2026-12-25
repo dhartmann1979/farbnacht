@@ -2,12 +2,22 @@
 
 Der Abschnitt der neuen Version erscheint im GitHub-Release und in der App.
 
-## 1.6.0
+## 1.7.0
 **3D-Maus**
 - **SpaceMouse von 3Dconnexion:** Schieben bewegt das Blatt, Hochziehen und Herunterdrücken zoomt, Drehen dreht. Steck Kabel oder Funkempfänger in den USB-Anschluss und erlaube den Zugriff.
 - **Tasten:** links öffnet das neue Werkzeugmenü, rechts das Farbmenü. In den Einstellungen unter „3D-Maus“ belegst du jede Taste mit einer von 16 Aktionen, zum Beispiel Rückgängig oder Radierer, solange du sie hältst.
 - Tempo und Richtung stellst du für Verschieben, Zoomen und Drehen getrennt ein. Ein kleines Blatt zeigt dir, ob alles ankommt.
 - Bisher nur mit nachgebildeten Daten getestet, noch nicht mit einer echten SpaceMouse. Über Bluetooth klappt es nur, wenn Android sie als Joystick erkennt.
+
+## 1.6.0
+**Drucken**
+- **Druckmenü mit Vorschau:** im Atelier unter Menü, Drucken. Normale Drucker bekommen A4, A5, A6 oder 10 × 15, eingepasst, seitenfüllend oder in Originalgröße.
+- **Thermodrucker über Bluetooth LE:** Bondrucker mit 58 und 80 mm, Etikettendrucker, Mini-Drucker, Phomemo und NIIMBOT, dazu Thermopapier in A6, A5 und A4. Farbnacht erkennt die Sprache am Namen, ein Probestreifen hilft beim Einrichten.
+- Der Druck auf Thermodrucker ist bisher nur mit nachgebauten Geräten getestet. Klappt etwas nicht, melde es bitte mit dem Modell über die Ideen-Birne.
+
+**Neu und Öffnen**
+- Neue Vorlagen: A4, A5 und A6 hoch und quer, Bon und Etiketten in sechs Größen.
+- Neues Bild, Bild öffnen und das Handbuch stehen jetzt direkt im Menü des Ateliers.
 
 ## 1.5.1
 - **Stiftkalibrierung in den Einstellungen:** Assistent, Kennlinie, Tasten und Messwerte liegen jetzt gesammelt unter Einstellungen, Stift. Die Knöpfe auf der Startseite, in den Hilfen und unter Hilfe sind weg.

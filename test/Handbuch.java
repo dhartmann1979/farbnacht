@@ -139,6 +139,14 @@ public class Handbuch {
         for (int i = 0; i < 5; i++) T.strich(k.feld, T.linie(80, 130 + i * 150, 850, 150 + i * 150, .05f, .3f + i * .1f), 100, .5f, 0); foto(k, "stift-kurve");
     }
 
+    @Test public void drucken() throws Exception {
+        Context c = app(); sichern(c, see(), 7); Drucken p = Druck.menue(offen("w7")); foto(p, "drucken"); p.finish();
+        d = Doc.neu(800, 480); d.titel = "Etikett"; e = new Engine(d); int s = 0xFF1D1B1A;
+        for (int k = 0; k < 6; k++) { double w = k * Math.PI / 3; zug(b("tusche", 16), s, t -> new float[]{190 + (float) (Math.cos(w) * 80 + Math.cos(t * 6.5) * 52), 210 + (float) (Math.sin(w) * 80 + Math.sin(t * 6.5) * 52), .6f}, 60); }
+        zug(b("tusche", 46), s, l(188, 210, 192, 210, 1, 1), 4); zug(b("feder", 20), s, t -> new float[]{390 + t * 330, 250 - (float) Math.sin(t * 25) * 70 * (1 - t * .5f), .8f}, 160); zug(b("airbrush", 130), s, l(360, 390, 740, 390, .3f, .5f), 60);
+        sichern(c, d, 8); p = Druck.menue(offen("w8")); foto(p, "drucken-thermo");
+    }
+
     @Test public void einstellungen() throws Exception {
         app(); for (String n : new String[]{"optik", "stift", "maus"}) { Einstellungen x = Robolectric.buildActivity(Einstellungen.class, new Intent().putExtra("seite", n)).setup().get(); foto(x, "einstellungen-" + n); }
     }

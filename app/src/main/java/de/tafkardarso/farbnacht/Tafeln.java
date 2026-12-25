@@ -485,6 +485,7 @@ final class Tafeln {
         if (sig.isEmpty()) dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur einrichten", "Dein Name als unsichtbares Wasserzeichen", true, () -> s.einstellungen("signatur")));
         else dazu(ui.schalter("Mit Signatur", sig + ", unsichtbar im Bild", Signatur.an(s), v -> Pen.sp(s).edit().putBoolean("sig.an", v).apply()));
         dazu(ui.raster(2, ui.knopf("In die Galerie", false, () -> s.galerie(papier, false)), ui.knopf("Teilen", false, () -> s.galerie(papier, true))));
+        dazu(ui.eintrag(R.drawable.ic_drucken, "Drucken", "Drucker oder Thermodrucker", true, s::drucken));
         gruppe("Zum Zeigen", Export.Fmt.PNG, Export.Fmt.JPG, Export.Fmt.WEBP, Export.Fmt.GIF);
         gruppe("Zum Weiterarbeiten", Export.Fmt.PSD, Export.Fmt.ORA, Export.Fmt.SVG);
         gruppe("Zum Drucken und Archivieren", Export.Fmt.PDF, Export.Fmt.TIFF, Export.Fmt.BMP);
@@ -521,6 +522,9 @@ final class Tafeln {
 
     // ---------- Mehr ----------
     private String mehr() {
+        dazu(ui.eintrag(R.drawable.ic_plus, "Neues Bild", "Bildschirm, A4, A5, A6, Bon oder Etikett", true, s::neuesBild));
+        dazu(ui.eintrag(R.drawable.ic_oeffnen, "Bild öffnen", "PNG, JPG, WebP oder ORA", true, s::oeffnen));
+        dazu(ui.eintrag(R.drawable.ic_drucken, "Drucken", "Drucker oder Thermodrucker", true, s::drucken));
         kopf("Bild");
         dazu(ui.eintrag(R.drawable.ic_bild, "Bild einfügen", "Foto oder Vorlage auf eine neue Ebene", false, s::bildWaehlen));
         dazu(ui.eintrag(R.drawable.ic_text, "Text einfügen", "In der aktuellen Farbe", false, this::text));
@@ -534,7 +538,8 @@ final class Tafeln {
         dazu(ui.eintrag(R.drawable.ic_spacemouse, "3D-Maus", "SpaceMouse: Tasten und Tempo", true, () -> s.einstellungen("maus")));
         dazu(ui.eintrag(R.drawable.ic_signatur, "Signatur und Wasserzeichen", "Name einbetten, Bilder prüfen", true, () -> s.einstellungen("signatur")));
         kopf("Farbnacht");
-        dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Handbuch, Kurse und Gesten", true, () -> s.tafel("lernen")));
+        dazu(ui.eintrag(R.drawable.ic_buch, "Handbuch", "Alles erklärt, mit Bildern", true, () -> Hilfe.zeigen(s, null)));
+        dazu(ui.eintrag(R.drawable.ic_hilfe, "Hilfe", "Kurse und Gesten", true, () -> s.tafel("lernen")));
         dazu(ui.eintrag(R.drawable.ic_idee, "Idee oder Fehler melden", null, false, () -> Idee.zeigen(s, ui)));
         dazu(ui.eintrag(R.drawable.ic_laden, "Updates", null, true, () -> s.einstellungen("updates")));
         dazu(ui.eintrag(R.drawable.ic_herz, "Über Farbnacht", "Widmung, Impressum, Datenschutz", true, () -> s.einstellungen("info")));

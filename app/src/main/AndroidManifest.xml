@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.tafkardarso.farbnacht" android:versionCode="10" android:versionName="1.6.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.tafkardarso.farbnacht" android:versionCode="11" android:versionName="1.7.0">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <!-- Updates aus den GitHub-Releases -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Thermodrucker ueber Bluetooth LE. Bis Android 11 verlangt die Suche die Standortfreigabe, danach nicht mehr. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
     <!-- Nur um zu sehen, ob Google Drive installiert ist -->
     <queries><package android:name="com.google.android.apps.docs" /></queries>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -28,6 +37,8 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+        <activity android:name=".Drucken" android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
         <activity android:name=".Pruefen" android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
             <intent-filter android:label="Wasserzeichen prüfen">

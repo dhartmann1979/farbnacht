@@ -59,7 +59,10 @@ final class Export {
     private static int[] pixel(Bitmap b) { int[] p = new int[b.getWidth() * b.getHeight()]; b.getPixels(p, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight()); return p; }
 
     /** Eine Seite mit dem Bild, verlustfrei gepackt, 300 Pixel je Zoll. */
-    private static void pdf(Bitmap b, Signatur sig, OutputStream aus) throws IOException {
+    private static void pdf(Bitmap b, Signatur sig, OutputStream aus) throws IOException { float w = b.getWidth() * .24f, h = b.getHeight() * .24f; pdf(b, w, h, new RectF(0, 0, w, h), new RectF(0, 0, w, h), sig, aus); }
+
+    /** Bild an einer Stelle der Seite, beschnitten auf einen Ausschnitt. Alle Masse in Punkt (1/72 Zoll), gerechnet von oben links. */
+    static void pdf(Bitmap b, float seiteB, float seiteH, RectF lage, RectF schnitt, Signatur sig, OutputStream aus) throws IOException {
         int w = b.getWidth(), h = b.getHeight();
         int[] p = pixel(b);
         ByteArrayOutputStream dat = new ByteArrayOutputStream();
@@ -70,7 +73,8 @@ final class Export {
             df.write(z);
         }
         df.finish();
-        String bw = String.format(Locale.ROOT, "%.2f", w * .24), bh = String.format(Locale.ROOT, "%.2f", h * .24), inhalt = "q " + bw + " 0 0 " + bh + " 0 0 cm /B Do Q";
+        String bw = String.format(Locale.ROOT, "%.2f", seiteB), bh = String.format(Locale.ROOT, "%.2f", seiteH);
+        String inhalt = String.format(Locale.ROOT, "q %.2f %.2f %.2f %.2f re W n %.2f 0 0 %.2f %.2f %.2f cm /B Do Q", schnitt.left, seiteH - schnitt.bottom, schnitt.width(), schnitt.height(), lage.width(), lage.height(), lage.left, seiteH - lage.bottom);
         String[] o = {"<</Type/Catalog/Pages 2 0 R" + (sig == null ? "" : "/Metadata 6 0 R") + ">>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
                 "<</Type/Page/Parent 2 0 R/MediaBox[0 0 " + bw + " " + bh + "]/Resources<</XObject<</B 5 0 R>>>>/Contents 4 0 R>>",
                 "<</Length " + inhalt.length() + ">>stream\n" + inhalt + "\nendstream",
